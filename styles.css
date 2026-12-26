@@ -4223,3 +4223,42 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
  .diet-top-actions .diet-open-generator .diet-action-content{gap:6px!important;}
  .diet-top-actions .diet-open-generator .diet-action-icon{flex-basis:16px!important;width:16px!important;height:16px!important;font-size:15px!important;}
 }
+
+
+/* v1.8.2 — Dieta: o brilho integra a primeira linha do rótulo; o texto centraliza por linha. */
+.diet-top-actions .diet-open-generator .diet-action-content{
+ display:block!important;
+ flex:1 1 100%!important;
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+ margin:0!important;
+ text-align:center!important;
+ white-space:normal!important;
+ line-height:1.2!important;
+}
+.diet-top-actions .diet-open-generator .diet-action-icon{
+ display:inline-block!important;
+ position:static!important;
+ float:none!important;
+ flex:none!important;
+ width:1em!important;
+ height:1em!important;
+ margin:0 .34em 0 0!important;
+ vertical-align:-.08em!important;
+ font-size:1em!important;
+ line-height:1!important;
+ text-align:center!important;
+}
+.diet-top-actions .diet-open-generator .diet-action-label{
+ display:inline!important;
+ position:static!important;
+ float:none!important;
+ flex:none!important;
+ width:auto!important;
+ min-width:0!important;
+ margin:0!important;
+ text-align:inherit!important;
+ white-space:normal!important;
+ line-height:1.2!important;
+}
