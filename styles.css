@@ -4262,3 +4262,27 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
  white-space:normal!important;
  line-height:1.2!important;
 }
+
+
+/* v1.9.0 — opções de descanso por grupo muscular */
+.workout-preference-row.rest-pattern-setting{
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  gap:8px;
+  padding:12px 0;
+}
+.rest-pattern-options{display:grid;grid-template-columns:1fr;gap:7px;width:100%;}
+.rest-pattern-options button{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;min-width:0;min-height:43px;padding:9px 12px;
+  border:1px solid var(--line);border-radius:10px;
+  background:var(--panel);color:var(--txt);text-align:left;
+  font:inherit;font-size:calc(11px * var(--font-scale,1));font-weight:750;
+}
+.rest-pattern-options button span{color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:650;text-align:right;}
+.rest-pattern-options button.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink,var(--accent));}
+.rest-pattern-options button.selected span{color:inherit;opacity:.9;}
+@media(max-width:360px){
+ .rest-pattern-options button{gap:6px;padding:8px 9px;font-size:calc(10px * var(--font-scale,1));}
+ .rest-pattern-options button span{font-size:calc(9px * var(--font-scale,1));}
+}

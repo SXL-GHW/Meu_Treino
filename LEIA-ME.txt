@@ -1,37 +1,42 @@
-MEU TREINO — PATCH INCREMENTAL v1.8.3
-Base: v1.8.2
+MEU TREINO — PATCH INCREMENTAL v1.9.0
+Base: v1.8.3
 
-MELHORIA — ÍCONE FLAT + SÍMBOLO METÁLICO 3D APROVADO
-- Atualizado o ícone instalado com fundo grafite escuro, mais flat e uniforme.
-- Símbolo de halteres integrado ao ECG em prata metálica, mantendo relevo, reflexos e sombra discreta.
-- Símbolo reduzido e centralizado, com margem para a máscara adaptativa do Android.
-- Arte quadrada de ponta a ponta, sem cantos arredondados ou moldura desenhados no PNG; o launcher aplica a máscara nativa.
-- Nome “Meu Treino” permanece fora da imagem, pois o Android exibe o rótulo separadamente.
-- Atualizados ícones 180, 192, 512 e maskable 512. Ícone monocromático do sistema preservado.
-- Ícone do cabeçalho e ícones internos dos módulos não foram alterados.
+NOVA FUNCIONALIDADE — PADRÃO DE TEMPO DE DESCANSO
+Na seção “Padrões dos exercícios”, foi acrescentada a escolha do tempo de descanso:
+1) 1 min para superiores e 1,5 min para inferiores.
+2) 1,5 min para superiores e 2 min para inferiores.
+3) 2 min para superiores e 2,5 min para inferiores.
+
+COMPORTAMENTO
+- A preferência fica salva junto aos padrões do gerador de treinos.
+- Aplica-se aos exercícios dos novos treinos gerados e aos exercícios adicionados posteriormente pela biblioteca ou pelo formulário de adição.
+- Superiores: exercícios não classificados como membros inferiores (inclui core/abdômen, já que as opções solicitadas contemplam superiores e inferiores). A opção inicial é 1 min superiores / 1,5 min inferiores, por ser a mais próxima dos intervalos comuns anteriores.
+- Inferiores: quadríceps, posteriores, glúteos, adutores e panturrilhas.
+- Cardio: sem indicação de descanso, sem botão de iniciar descanso e sem disparo automático do cronômetro.
+- A tela de detalhes também omite o descanso para cardio.
+- Treinos já existentes não são modificados retroativamente; descansos personalizados e históricos são preservados.
+- O cronômetro e a sincronização com o complemento de relógio recebem os tempos em segundos corretamente, inclusive valores fracionários em minutos.
 
 PRESERVAÇÃO
-- Mantida a correção de alinhamento do botão “Atualizar sugestão de dieta” da v1.8.2.
+- Mantido o ícone aprovado: fundo grafite flat e símbolo metálico 3D reduzido.
+- Mantida a correção estrutural do botão “Atualizar sugestão de dieta” da v1.8.2.
 - Mantida a ocultação do backup Google na PWA e o backup local por arquivo.
-- Mantidos dados locais, ID do PWA, rotinas e demais módulos.
-- Cache atualizado para forge-treino-v1-8-3.
+- Nenhuma chave de armazenamento existente foi removida.
 
-ARQUIVOS
-- index.html, app.js, styles.css, manifest.webmanifest, sw.js, LEIA-ME.txt
-- assets/icon-180.png, icon-192.png, icon-512.png, icon-maskable-512.png, icon-monochrome-512.png
+ARQUIVOS INCLUÍDOS
+- index.html, app.js, styles.css, manifest.webmanifest, sw.js e este LEIA-ME.txt.
+- Não inclui nem substitui assets; ícones e imagens da v1.8.3 permanecem como estão.
 
 INSTALAÇÃO
 1. Faça backup do repositório e exporte um backup local dos dados.
-2. Extraia a pasta patch-v1.8.3.
+2. Extraia a pasta patch-v1.9.0.
 3. Substitua na raiz os cinco arquivos: index.html, app.js, styles.css, manifest.webmanifest e sw.js.
-4. Mescle assets e substitua somente os arquivos de ícone listados. Não apague assets/exercises.
-5. Publique no GitHub Pages e abra o app online para atualizar o cache.
-6. Se o launcher mantiver o ícone antigo, aguarde a atualização ou reinstale o atalho PWA; não limpe os dados do Meu Treino.
+4. Não substitua a pasta assets nem apague assets/exercises.
+5. Publique no GitHub Pages e abra o app online para atualização do cache.
 
-VALIDAÇÃO
-- Sintaxe JavaScript do app.js e sw.js validada com Node.js.
-- Manifesto validado como JSON e ID do PWA comparado com a base.
-- PNGs conferidos quanto a dimensões e decodificação.
-- Ícone maskable tem fundo opaco, sem moldura externa embutida; símbolo centrado e contido na zona segura central.
-- Correção CSS do botão da v1.8.2 preservada por comparação de arquivo.
-- Teste no launcher Samsung real ainda depende da publicação no aparelho.
+VALIDAÇÃO TÉCNICA
+- Sintaxe de app.js e sw.js verificada com Node.js.
+- Manifesto validado como JSON.
+- Referências de versão e chave de cache atualizadas para v1.9.0.
+- Integridade do ZIP conferida.
+- Comportamento visual final e execução do cronômetro devem ser confirmados no Android após publicação.
