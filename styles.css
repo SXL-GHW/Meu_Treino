@@ -4394,3 +4394,109 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
   .set-entry-sheet .app-dialog-actions{grid-template-columns:1fr 1fr!important;}
   .set-entry-sheet .app-dialog-actions button{font-size:calc(11px * var(--font-scale,1))!important;padding:7px 5px!important;}
 }
+
+
+/* v1.9.2 — popup de cardio compacto, ações persistentes e confirmação na cor do tema */
+.cardio-entry-sheet{
+  width:min(100%,520px)!important;
+  padding:14px!important;
+  border-radius:20px!important;
+}
+.cardio-entry-sheet .modal-head{
+  align-items:center!important;
+  gap:8px!important;
+  margin-bottom:7px!important;
+}
+.cardio-entry-sheet .modal-head small{
+  font-size:calc(9px * var(--font-scale,1))!important;
+  line-height:1.15!important;
+  letter-spacing:1.1px!important;
+}
+.cardio-entry-sheet .modal-head h2{
+  margin:3px 0 2px!important;
+  font-size:calc(19px * var(--font-scale,1))!important;
+  line-height:1.16!important;
+}
+.cardio-entry-sheet .modal-close{
+  width:34px!important;height:34px!important;min-width:34px!important;flex-basis:34px!important;
+}
+.cardio-entry-intro{
+  margin:0 0 7px!important;
+  color:var(--muted)!important;
+  font-size:calc(10px * var(--font-scale,1))!important;
+  line-height:1.25!important;
+}
+.cardio-entry-sheet .cardio-entry-fields{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin:5px 0 8px!important;
+}
+.cardio-entry-sheet .cardio-entry-fields label,
+.cardio-entry-sheet .cardio-calorie-field{
+  display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;
+  color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.2!important;
+}
+.cardio-entry-sheet .cardio-entry-fields input,
+.cardio-entry-sheet .cardio-calorie-field input{
+  width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;max-height:40px!important;
+  padding:7px 9px!important;border:1px solid var(--line)!important;border-radius:9px!important;
+  background:var(--panel2)!important;color:var(--txt)!important;font:inherit!important;
+  font-size:calc(14px * var(--font-scale,1))!important;
+}
+.cardio-entry-sheet .cardio-calorie-field{margin:0 0 7px!important;}
+.cardio-level-hint{
+  margin:0 0 7px!important;color:var(--muted)!important;
+  font-size:calc(9px * var(--font-scale,1))!important;line-height:1.25!important;
+}
+.cardio-entry-sheet .cardio-estimate-preview{
+  margin:0 0 8px!important;padding:8px 10px!important;border-radius:9px!important;
+  font-size:calc(10px * var(--font-scale,1))!important;line-height:1.3!important;
+}
+.cardio-notes-details{
+  margin:0 0 7px!important;padding:8px 10px!important;border:1px solid var(--line)!important;
+  border-radius:9px!important;background:var(--panel2)!important;
+}
+.cardio-notes-details summary{
+  color:var(--accent)!important;font-size:calc(10px * var(--font-scale,1))!important;
+  font-weight:850!important;cursor:pointer!important;list-style-position:inside;
+}
+.cardio-notes-details textarea{
+  display:block!important;width:100%!important;min-height:54px!important;margin-top:7px!important;
+  padding:8px!important;border:1px solid var(--line)!important;border-radius:8px!important;
+  background:var(--panel)!important;color:var(--txt)!important;font:inherit!important;
+  font-size:calc(12px * var(--font-scale,1))!important;resize:vertical!important;
+}
+.cardio-entry-sheet .set-entry-unmark{
+  margin:0 0 6px!important;min-height:30px!important;font-size:calc(10px * var(--font-scale,1))!important;
+}
+.cardio-entry-sheet .app-dialog-actions{
+  position:sticky!important;bottom:-14px!important;z-index:8!important;
+  display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)!important;
+  gap:8px!important;margin:7px -2px -2px!important;padding:9px 2px 2px!important;
+  background:var(--panel)!important;
+  border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)!important;
+}
+.cardio-entry-sheet .app-dialog-actions button{
+  min-width:0!important;min-height:42px!important;padding:8px 9px!important;
+  border-radius:10px!important;font-size:calc(12px * var(--font-scale,1))!important;line-height:1.15!important;
+}
+.cardio-entry-sheet .app-dialog-actions .app-dialog-confirm{
+  margin:0!important;background:var(--accent)!important;color:var(--accent-button-text,var(--accent-ink,#071421))!important;
+  border:1px solid var(--accent)!important;font-weight:900!important;
+}
+.cardio-entry-sheet .app-dialog-actions .app-dialog-cancel{
+  background:var(--panel2)!important;color:var(--txt)!important;border:1px solid var(--line)!important;
+}
+:root[data-theme="light"] .cardio-entry-sheet .app-dialog-actions{background:#fff!important;}
+@media(max-width:390px){
+  .cardio-entry-sheet{padding:12px!important;}
+  .cardio-entry-sheet .cardio-entry-fields{gap:7px!important;}
+  .cardio-entry-sheet .cardio-entry-fields input,
+  .cardio-entry-sheet .cardio-calorie-field input{height:38px!important;min-height:38px!important;max-height:38px!important;padding:6px 8px!important;}
+  .cardio-entry-sheet .app-dialog-actions{bottom:-12px!important;}
+}
+@media(max-width:340px){
+  .cardio-entry-sheet .app-dialog-actions{grid-template-columns:1fr 1.15fr!important;}
+  .cardio-entry-sheet .app-dialog-actions button{font-size:calc(11px * var(--font-scale,1))!important;padding:7px 5px!important;}
+}

@@ -1,43 +1,48 @@
-MEU TREINO — PATCH INCREMENTAL v1.9.1
-Base: v1.9.0
+MEU TREINO — PATCH INCREMENTAL v1.9.2
+Base: v1.9.1
 
-CORREÇÃO 1 — TEMPO DE DESCANSO EM LISTA
-- O campo “Tempo de descanso” em “Padrões dos exercícios” agora usa uma lista suspensa integrada ao visual do aplicativo.
-- A lista contém as três combinações existentes:
-  1) 1 min superiores · 1,5 min inferiores.
-  2) 1,5 min superiores · 2 min inferiores.
-  3) 2 min superiores · 2,5 min inferiores.
-- A seleção continua sendo salva nas preferências do gerador e mantém a aplicação aos novos treinos/exercícios.
+MELHORIA 1 — POPUP DE REGISTRO DE CARDIO
+- Popup mais compacto, com cabeçalho e instrução reduzidos.
+- Campos do equipamento organizados em duas colunas, com alturas e espaçamentos menores.
+- Observações opcionais recolhidas por padrão; registros já existentes com observações abrem a seção automaticamente.
+- Prévia de distância, velocidade e calorias mais curta.
+- Ações Cancelar / Concluir atividade permanecem em faixa fixa ao final do popup durante a rolagem.
+- O botão de conclusão usa a cor de destaque selecionada no tema.
 
-CORREÇÃO 2 — POPUP DE REGISTRO DO EXERCÍCIO
-- Removido o texto explicativo longo que ocupava espaço sem acrescentar informação essencial.
-- Cabeçalho, identificação da série, rótulos, campos e nota auxiliar ficaram mais compactos.
-- Campos de repetições/duração e carga continuam lado a lado, com valores preservados.
-- O botão “Concluir série” permanece em uma faixa de ações fixa durante a rolagem do conteúdo do popup, para reduzir a necessidade de rolar a tela.
-- A ação “Desmarcar esta série”, quando aplicável, foi posicionada antes da faixa de ações.
-- A gravação de repetições, carga, conclusão da série e início do descanso mantém a lógica existente.
+MELHORIA 2 — ESTIMATIVA DE CALORIAS COM NÍVEL / RESISTÊNCIA
+- Bicicleta, elíptico, simulador de escada, remo e outros equipamentos que exibem campo de nível/resistência agora consideram esse valor na estimativa.
+- Números de 1 a 10 são tratados como escala de 10 níveis; números de 11 a 20 como escala de 20 níveis. Para escalas diferentes, informe no formato explícito, por exemplo 6/20.
+- Também são reconhecidas descrições simples de intensidade baixa/leve, moderada ou alta/intensa.
+- O nível ajusta o MET-base em uma faixa aproximada de -20% a +20%, recalculando as calorias ativas com o peso e a duração já usados pelo aplicativo.
+- A prévia informa quando houve ajuste pelo nível/resistência e apresenta o MET estimado.
+- O campo é opcional; quando vazio ou não reconhecido, mantém-se a estimativa anterior baseada no equipamento e, quando disponível, na velocidade.
+- Calorias digitadas manualmente continuam prevalecendo sobre a estimativa.
+- O valor original de nível/resistência continua salvo junto ao registro; registros antigos não são recalculados retroativamente.
+
+OBSERVAÇÃO SOBRE A ESTIMATIVA
+- Escalas de resistência variam entre marcas e equipamentos. O ajuste é uma aproximação de intensidade, não uma medição de potência ou calorimetria. Para escalas que não sejam 1–10 ou 1–20, informe o valor no formato nível/total (por exemplo, 6/20).
 
 PRESERVAÇÃO
-- Nenhuma estrutura de dados, chave de armazenamento ou histórico foi removido.
-- Mantidas as três opções de descanso e a regra de ausência de descanso em cardio.
-- Mantidas as demais funções, o ícone aprovado e a ocultação do backup Google na PWA.
-- Os arquivos da pasta assets não são incluídos nem alterados neste patch.
+- Mantidas as opções de descanso, histórico, dados locais, integração visual aprovada e ocultação do backup Google na PWA.
+- Nenhuma chave de armazenamento ou estrutura de registro existente foi removida.
+- A pasta assets não é incluída nem alterada neste patch.
 
 ARQUIVOS INCLUÍDOS
 - index.html, app.js, styles.css, manifest.webmanifest, sw.js e este LEIA-ME.txt.
 
 INSTALAÇÃO
 1. Faça backup do repositório e exporte um backup local dos dados.
-2. Extraia a pasta patch-v1.9.1.
+2. Extraia a pasta patch-v1.9.2.
 3. Substitua na raiz os cinco arquivos: index.html, app.js, styles.css, manifest.webmanifest e sw.js.
 4. Não substitua a pasta assets nem apague assets/exercises.
-5. Publique no GitHub Pages e abra o app online para atualização do cache.
+5. Publique no GitHub Pages e abra o app para atualizar o cache.
 
 VALIDAÇÃO TÉCNICA
-- Sintaxe JavaScript de app.js e sw.js verificada.
+- Sintaxe JavaScript de app.js e sw.js verificada com Node.js.
 - Manifesto validado como JSON.
-- Referências de versão e chave de cache atualizadas para v1.9.1.
-- Verificada a existência das três opções na lista e do evento de alteração da preferência.
-- Verificada a estrutura do popup, preservando os IDs usados pela gravação da série.
+- Versões dos arquivos e chave de cache atualizadas para v1.9.2.
+- Verificados os três tipos de campo de equipamento e os eventos de recálculo.
+- Testados os fatores de intensidade em escalas 1–10 e 1–20, descrições baixa/moderada/alta e entradas inválidas.
+- Verificada a persistência dos dados de cardio, calorias manuais e MET estimado.
 - Integridade do ZIP conferida.
-- A aparência final e a área visível do botão ainda devem ser confirmadas no Android após publicação.
+- Aparência final, sticky footer e cor do botão ainda devem ser confirmadas no Android após a publicação.

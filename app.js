@@ -1651,13 +1651,47 @@ function cardioActivityType(item){
  if(name.includes('esteira')||name.includes('treadmill'))return /corrida|tiro|intervalado|trote/.test(name)?'corrida':'caminhada';
  return 'outra';
 }
-function estimateCardioSession(item,durationMinutes,speedKmh){
+function cardioEffortAdjustment(rawValue){
+ const raw=String(rawValue??'').trim();
+ if(!raw)return null;
+ const normalized=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const fraction=normalized.match(/(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/);
+ const numberMatch=normalized.match(/\d+(?:[.,]\d+)?/);
+ if(fraction){
+  const level=Number(fraction[1].replace(',','.')),scale=Number(fraction[2].replace(',','.'));
+  if(!Number.isFinite(level)||!Number.isFinite(scale)||scale<=1||level<1||level>scale)return {invalid:true};
+  const ratio=Math.min(1,Math.max(0,(level-1)/(scale-1)));
+  return {multiplier:0.8+ratio*0.4,label:`nível ${level}/${scale}`,numeric:true};
+ }
+ if(numberMatch){
+  const level=Number(numberMatch[0].replace(',','.'));
+  if(!Number.isFinite(level)||level<1||level>20)return {invalid:true};
+  const scale=level<=10?10:20;
+  const ratio=Math.min(1,Math.max(0,(level-1)/(scale-1)));
+  return {multiplier:0.8+ratio*0.4,label:`nível ${level}/${scale}`,numeric:true};
+ }
+ if(/baixo|baixa|leve|low/.test(normalized))return {multiplier:0.8,label:'intensidade baixa',numeric:false};
+ if(/alto|alta|forte|intenso|intensa|high/.test(normalized))return {multiplier:1.2,label:'intensidade alta',numeric:false};
+ if(/medio|media|moderado|moderada|medium/.test(normalized))return {multiplier:1,label:'intensidade moderada',numeric:false};
+ return null;
+}
+function estimateCardioSession(item,durationMinutes,speedKmh,effortValue=''){
  const type=cardioActivityType(item);
- if(type!=='outra')return estimateFreeActivity(type,durationMinutes,speedKmh);
- const name=String(item?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const met=name.includes('escada')||name.includes('stair')?8.8:name.includes('remo')||name.includes('rowing')?7:5.5;
- const weight=Number(bodyProfile.weight)||0,calories=weight>0?calculateMETCalories(met,weight,durationMinutes):null;
- return {distanceKm:null,caloriesActive:calories?.active??null,met,weightKg:weight||null,caloriesEstimateBasis:'moderate-default',assumption:name.includes('escada')?'intensidade moderada no simulador de escada':name.includes('remo')?'intensidade moderada no remo':'intensidade moderada de cardio'};
+ let base;
+ if(type!=='outra')base=estimateFreeActivity(type,durationMinutes,speedKmh);
+ else{
+  const name=String(item?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const met=name.includes('escada')||name.includes('stair')?8.8:name.includes('remo')||name.includes('rowing')?7:5.5;
+  const weight=Number(bodyProfile.weight)||0,calories=weight>0?calculateMETCalories(met,weight,durationMinutes):null;
+  base={distanceKm:null,caloriesActive:calories?.active??null,met,weightKg:weight||null,caloriesEstimateBasis:'moderate-default',assumption:name.includes('escada')?'intensidade moderada no simulador de escada':name.includes('remo')?'intensidade moderada no remo':'intensidade moderada de cardio'};
+ }
+ const adjustment=cardioEffortAdjustment(effortValue);
+ if(!adjustment||!Number.isFinite(Number(base.met))||Number(base.met)<=0)return base;
+ const adjustedMet=Number((Number(base.met)*adjustment.multiplier).toFixed(2));
+ const weight=Number(bodyProfile.weight)||0;
+ const calories=weight>0?calculateMETCalories(adjustedMet,weight,durationMinutes):null;
+ const factorLabel=adjustment.label;
+ return {...base,met:adjustedMet,caloriesActive:calories?.active??null,weightKg:weight||null,caloriesEstimateBasis:'effort-adjusted',effortAdjustment:adjustment.multiplier,assumption:`estimativa ajustada por ${factorLabel}`};
 }
 function cardioSummaryMarkup(data){
  if(!data)return '<p class="cardio-summary-empty">Registre duração e os dados da atividade.</p>';
@@ -1675,16 +1709,18 @@ function cardioSummaryMarkup(data){
 function openCardioDetailsDialog(key){
  const item=current?.items.find(entry=>entry.uid===key);if(!item||item.kind!=='cardio'){showAppToast('Não foi possível identificar esta atividade de cardio.');return;}
  const profile=cardioProfile(item),saved=setDetails[key]?.[0]||{};
+ const effortField=profile.fields.find(([id])=>id==='resistance'||id==='level');
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet cardio-entry-sheet" role="dialog" aria-modal="true" aria-label="Registrar atividade cardiovascular">
   <div class="modal-head"><div><small>REGISTRO CARDIOVASCULAR</small><h2>${escapeHtml(item.name)}</h2><span class="set-entry-badge">${profile.title}</span></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
-  <p class="app-dialog-message">Registre os dados realizados nesta atividade. Os campos variam conforme o equipamento.</p>
-  <div class="cardio-entry-fields">${profile.fields.map(([id,label,type,step])=>`<label>${label}<input id="cardio-${id}" type="${type}" ${step?`step="${step}"`:''} min="0" value="${escapeHtml(saved[id]??'')}" placeholder="${type==='number'?'0':'Opcional'}"></label>`).join('')}</div>
-  <label class="cardio-calorie-field">Calorias gastas (estimativa ajustável)<input id="cardio-calories" type="number" inputmode="numeric" min="0" max="10000" value="${escapeHtml(saved.caloriesActive??'')}" placeholder="Calculadas automaticamente"></label>
-  <p id="cardio-estimate-preview" class="note cardio-estimate-preview">Informe a duração para visualizar a estimativa antes de concluir.</p>
-  <label class="cardio-notes-label">Observações (opcional)<textarea id="cardio-notes" rows="2" placeholder="Como foi a atividade?">${escapeHtml(saved.notes||'')}</textarea></label>
-  <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">${(checks[key]||[]).includes(0)?'Salvar alterações':'Concluir atividade'}</button></div>
+  <p class="cardio-entry-intro">Informe a duração e os dados disponíveis no equipamento.</p>
+  <div class="cardio-entry-fields">${profile.fields.map(([id,label,type,step])=>`<label>${label}<input id="cardio-${id}" type="${type}" ${step?`step="${step}"`:''} ${id==='resistance'||id==='level'?'inputmode="decimal"':''} min="0" value="${escapeHtml(saved[id]??'')}" placeholder="${id==='resistance'||id==='level'?'Ex.: 6 ou 6/10':type==='number'?'0':'Opcional'}"></label>`).join('')}</div>
+  <label class="cardio-calorie-field">Calorias gastas (kcal)<input id="cardio-calories" type="number" inputmode="numeric" min="0" max="10000" value="${escapeHtml(saved.caloriesActive??'')}" placeholder="Estimativa automática"></label>
+  ${effortField?'<p class="cardio-level-hint">O nível/resistência ajusta a estimativa de forma aproximada. Informe, por exemplo, 6 ou 6/20 conforme a escala do equipamento.</p>':''}
+  <p id="cardio-estimate-preview" class="note cardio-estimate-preview">Informe a duração para visualizar a estimativa.</p>
+  <details class="cardio-notes-details" ${(saved.notes||'')?'open':''}><summary>Observações (opcional)</summary><textarea id="cardio-notes" rows="2" placeholder="Como foi a atividade?">${escapeHtml(saved.notes||'')}</textarea></details>
   ${(checks[key]||[]).includes(0)?'<button type="button" class="set-entry-unmark">Desmarcar atividade</button>':''}
+  <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">${(checks[key]||[]).includes(0)?'Salvar alterações':'Concluir atividade'}</button></div>
  </section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;
@@ -1694,6 +1730,7 @@ function openCardioDetailsDialog(key){
  if(saved.caloriesManual===true||(saved.caloriesActive!=null&&saved.caloriesEstimated!==true&&saved.caloriesManual!==false)){caloriesInput.dataset.userEdited='true';}
  let cardioCalcMode=saved.calculationMode||(saved.speedKmh?'speed':saved.distanceKm?'distance':'');
  const cardioDuration=()=>parsePtNumber(cardioField('durationMinutes')?.value||'0')||0;
+ const cardioEffortValue=()=>cardioField('resistance')?.value||cardioField('level')?.value||'';
  const updateCardioMetrics=(changed='')=>{
   const speedInput=cardioField('speedKmh'),distanceInput=cardioField('distanceKm'),duration=cardioDuration();
   if(changed==='speed')cardioCalcMode='speed';
@@ -1706,16 +1743,16 @@ function openCardioDetailsDialog(key){
  };
  const updateCardioEstimatePreview=()=>{
   const duration=cardioDuration(),speedValue=cardioField('speedKmh')?.value.trim()||'',speed=speedValue?parsePtNumber(speedValue):null;
-  const estimate=estimateCardioSession(item,duration,speed);
+  const estimate=estimateCardioSession(item,duration,speed,cardioEffortValue());
   if(caloriesInput.dataset.userEdited!=='true')caloriesInput.value=estimate.caloriesActive!=null?String(estimate.caloriesActive):'';
   const distance=cardioField('distanceKm')?.value.trim()||'';
   const parts=[];if(distance)parts.push(`Distância: ${distance} km`);if(speedValue)parts.push(`Velocidade: ${speedValue} km/h`);
   if(caloriesInput.dataset.userEdited==='true'&&caloriesInput.value.trim()!=='')parts.push(`Calorias ajustadas: ${Math.round(Number(caloriesInput.value))} kcal`);
-  else if(estimate.caloriesActive!=null)parts.push(`Gasto ativo estimado: ${estimate.caloriesActive} kcal${estimate.assumption?` (${estimate.assumption})`:''}`);
+  else if(estimate.caloriesActive!=null)parts.push(`Gasto ativo estimado: ${estimate.caloriesActive} kcal${estimate.assumption?` (${estimate.assumption})`:''}${estimate.met?` · MET ${Number(estimate.met).toFixed(1)}`:''}`);
   else parts.push('Informe o peso no Perfil ou ajuste as calorias manualmente.');
-  const preview=modal.querySelector('#cardio-estimate-preview');preview.textContent=duration>0?`${parts.join(' · ')}. A distância e a velocidade são calculadas automaticamente uma a partir da outra; as calorias aparecem antes de concluir e podem ser ajustadas.`:'Informe a duração para visualizar a estimativa antes de concluir.';
+  const preview=modal.querySelector('#cardio-estimate-preview');preview.textContent=duration>0?parts.join(' · '):'Informe a duração para visualizar a estimativa.';
  };
- ['durationMinutes','speedKmh','distanceKm'].forEach(id=>{const field=cardioField(id);if(field)field.addEventListener('input',()=>updateCardioMetrics(id==='speedKmh'?'speed':id==='distanceKm'?'distance':'duration'));});
+ profile.fields.forEach(([id])=>{const field=cardioField(id);if(!field)return;field.addEventListener('input',()=>updateCardioMetrics(id==='speedKmh'?'speed':id==='distanceKm'?'distance':id==='durationMinutes'?'duration':''));});
  caloriesInput.addEventListener('input',()=>{caloriesInput.dataset.userEdited='true';updateCardioEstimatePreview();});
  updateCardioMetrics();
  modal.querySelector('.app-dialog-confirm').onclick=()=>{
@@ -1728,7 +1765,10 @@ function openCardioDetailsDialog(key){
   const distance=data.distanceKm!==undefined?parsePtNumber(data.distanceKm):null;
   if(data.speedKmh!==undefined&&(speed<=0||speed>100)){showAppToast('Informe uma velocidade entre 0 e 100 km/h.');cardioField('speedKmh')?.focus();return;}
   if(data.distanceKm!==undefined&&(distance<=0||distance>500)){showAppToast('Informe uma distância maior que zero e menor ou igual a 500 km.');cardioField('distanceKm')?.focus();return;}
-  const estimate=estimateCardioSession(item,duration,speed);
+  const effortValue=data.resistance||data.level||'';
+  const effortAdjustment=cardioEffortAdjustment(effortValue);
+  if(effortAdjustment?.invalid){showAppToast('Informe um nível entre 1 e 20, ou deixe o campo em branco.');cardioField(data.resistance?'resistance':'level')?.focus();return;}
+  const estimate=estimateCardioSession(item,duration,speed,effortValue);
   const calorieRaw=caloriesInput.value.trim(),calorieManual=caloriesInput.dataset.userEdited==='true'&&calorieRaw!==''?Number(calorieRaw):null;
   if(calorieManual!==null&&(!Number.isFinite(calorieManual)||calorieManual<0||calorieManual>10000)){showAppToast('Informe calorias entre 0 e 10.000.');caloriesInput.focus();return;}
   if(distance===null&&estimate.distanceKm!==null)data.distanceKm=String(estimate.distanceKm);
@@ -1738,10 +1778,12 @@ function openCardioDetailsDialog(key){
   data.caloriesMet=estimate.met||null;
   data.caloriesEstimateBasis=calorieManual===null?estimate.caloriesEstimateBasis:'user-entered';
   data.weightAtEstimate=estimate.weightKg||null;
+  data.calorieIntensityAdjustment=calorieManual===null?(estimate.effortAdjustment||1):null;
   setDetails[key]??={};setDetails[key][0]=data;checks[key]=[0];saveSetDetails();saveChecks();renderWorkout();syncWorkoutStateToWatch();close();showAppToast('Detalhes do cardio registrados.','success');promptFinishWhenComplete();
  };
  const unmark=modal.querySelector('.set-entry-unmark');if(unmark)unmark.onclick=()=>{checks[key]=(checks[key]||[]).filter(value=>value!==0);saveChecks();renderWorkout();close();showAppToast('Registro desmarcado.');};
 }
+
 function openSetCompletionDialog(key,n){
  const item=current?.items.find(entry=>entry.uid===key);
  if(!item||n<0||n>=effectiveSeries(item))return;
