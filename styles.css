@@ -4178,3 +4178,48 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
  .library-heading .heading-back-tile span,
  .diet-catalog-heading .heading-back-tile span{font-size:16px!important;}
 }
+
+
+/* v1.8.1 — Centralização conjunta do ícone e do texto no botão de dieta. */
+.diet-top-actions .diet-open-generator{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ text-align:center!important;
+}
+.diet-top-actions .diet-open-generator .diet-action-content{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:8px!important;
+ width:max-content!important;
+ max-width:100%!important;
+ min-width:0!important;
+ margin-inline:auto!important;
+ flex:0 1 auto!important;
+}
+.diet-top-actions .diet-open-generator .diet-action-icon{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ flex:0 0 18px!important;
+ width:18px!important;
+ height:18px!important;
+ margin:0!important;
+ font-size:16px!important;
+ line-height:1!important;
+ text-align:center!important;
+}
+.diet-top-actions .diet-open-generator .diet-action-label{
+ display:block!important;
+ flex:0 1 auto!important;
+ min-width:0!important;
+ width:auto!important;
+ margin:0!important;
+ text-align:center!important;
+ line-height:1.2!important;
+}
+@media(max-width:390px){
+ .diet-top-actions .diet-open-generator .diet-action-content{gap:6px!important;}
+ .diet-top-actions .diet-open-generator .diet-action-icon{flex-basis:16px!important;width:16px!important;height:16px!important;font-size:15px!important;}
+}

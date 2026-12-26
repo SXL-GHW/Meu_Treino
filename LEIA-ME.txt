@@ -1,49 +1,56 @@
-MEU TREINO — PATCH DE MELHORIA v1.8.0
-Base de desenvolvimento: v1.7.1
+MEU TREINO — PATCH INCREMENTAL v1.8.1
+Base: v1.8.0
 
-MELHORIA — ÍCONE DO APLICATIVO (ANDROID / PWA)
-- Atualizada a identidade do ícone instalado para o acabamento 3D grafite e prata aprovado.
-- O símbolo combina halteres e traçado de ECG em acabamento metálico com relevo, sombras e reflexos.
-- O arquivo maskable é quadrado, opaco e sem moldura arredondada desenhada nas bordas externas. O Android/Chrome aplica a máscara nativa do launcher apenas uma vez.
-- O símbolo foi reduzido e centralizado para caber na zona segura do ícone maskable: círculo central com 80% do diâmetro do arquivo.
-- O nome “Meu Treino” não foi incluído na imagem; o Android exibe o nome do aplicativo separadamente.
-- Atualizados também os ícones de 180, 192 e 512 px e o favicon, mantendo o ícone do cabeçalho e os símbolos dos módulos do aplicativo sem alterações.
-- O ícone monocromático para temas do sistema foi preservado.
+ALTERAÇÕES
+
+1. BACKUP GOOGLE DRIVE ADIADO NA PWA
+- A seção de conexão/backup/restauração Google Drive foi removida da interface web/PWA.
+- A PWA não carrega o Google Identity Services para o recurso Drive.
+- A verificação automática/agendada de backup Google foi desativada na PWA.
+- O código de integração foi mantido inativo para referência e retomada no desenvolvimento da versão nativa Android.
+- Nenhuma conta foi desconectada, nenhuma permissão foi revogada e nenhum arquivo do Google Drive foi excluído.
+- Nenhuma chave ou metadado googleDrive* existente no armazenamento local foi apagado.
+- Os controles de backup local por arquivo (Exportar backup / Importar backup) continuam disponíveis.
+
+2. BOTÃO “ATUALIZAR SUGESTÃO DE DIETA”
+- Ícone e texto agora são agrupados em uma única unidade flexível.
+- O grupo é centralizado horizontal e verticalmente no botão.
+- O texto permanece centralizado quando quebra em duas linhas, inclusive em telas estreitas.
+- O estilo, tamanho, cor e dimensões gerais do botão foram preservados.
 
 PRESERVAÇÃO
-- Base incremental: v1.7.1.
-- Não foram alterados app.js, styles.css ou as rotinas de armazenamento, backup, restauração e Google Drive.
-- Não foram alterados os dados locais, exercícios, catálogo de alimentos, biblioteca, treinos, dieta, atividades ou progresso.
-- O identificador estável do PWA foi preservado para evitar que a atualização seja instalada como um aplicativo diferente.
-- Nova chave de cache: forge-treino-v1-8-0.
+- Base incremental: v1.8.0.
+- Ícones adaptativos 3D da v1.8.0 permanecem inalterados.
+- Ícone do cabeçalho, ícones dos módulos e demais componentes preservados.
+- Dados locais, exercícios, treinos, dieta, catálogo de alimentos, atividades e progresso não são apagados nem migrados.
+- Identificador do PWA preservado: não instala o app como uma aplicação diferente.
+- Backup local exportar/importar permanece ativo.
 
-ARQUIVOS INCLUÍDOS
+ARQUIVOS NESTE PATCH
 - index.html
+- app.js
+- styles.css
 - manifest.webmanifest
 - sw.js
 - LEIA-ME.txt
-- assets/icon.svg
-- assets/icon-180.png
-- assets/icon-192.png
-- assets/icon-512.png
-- assets/icon-maskable-512.png
-- assets/icon-monochrome-512.png (mantido)
 
 INSTALAÇÃO
-1. Faça backup do repositório e exporte um backup local dos dados do aplicativo.
-2. Extraia a pasta patch-v1.8.0 deste ZIP.
-3. Copie e substitua na raiz do repositório: index.html, manifest.webmanifest e sw.js.
-4. Mescle a pasta assets e substitua somente os seis arquivos de ícone de mesmo nome. Não apague nem substitua assets/exercises.
-5. Publique no GitHub Pages e abra o PWA conectado à internet para ativar o novo cache.
-6. Em alguns aparelhos Android, o launcher mantém o ícone antigo em cache. Se isso acontecer, feche o app, atualize/limpe somente o cache do launcher ou remova e instale novamente o atalho PWA. Não limpe os dados do Meu Treino.
+1. Guarde uma cópia do repositório antes de substituir arquivos.
+2. Extraia a pasta patch-v1.8.1 deste ZIP.
+3. Copie e substitua na raiz do repositório os cinco arquivos: index.html, app.js, styles.css, manifest.webmanifest e sw.js.
+4. Não substitua nem apague a pasta assets. Os ícones aprovados da v1.8.0 continuam válidos e não precisam ser copiados novamente.
+5. Publique no GitHub Pages e abra o app com internet para ativar o novo cache.
+6. Não limpe os dados do aplicativo nem o armazenamento do navegador.
 
-OBSERVAÇÃO SOBRE ANDROID
-Este é um PWA. Para PWA no Android, o manifesto fornece um PNG maskable de camada única (fundo opaco + símbolo em área segura); o Android aplica a máscara do launcher. Os dois PNGs separados de foreground/background usados por um APK Android nativo não fazem parte deste patch.
-
-VALIDAÇÃO EXECUTADA NESTA SESSÃO
+VALIDAÇÃO EXECUTADA
+- Sintaxe JavaScript validada com Node.js.
 - JSON do manifesto validado.
-- Sintaxe do service worker validada.
-- Todas as imagens de ícone verificadas quanto a dimensões e leitura PNG.
-- Ícone maskable gerado com fundo opaco e conteúdo principal dentro da zona segura circular de 80%.
-- Preservação do identificador PWA e das rotinas do aplicativo conferida por comparação com a base v1.7.1.
-- Teste visual no launcher Samsung/Android real não executado neste ambiente; validar após publicar no aparelho.
+- Sintaxe do service worker validada com Node.js.
+- Chave de cache atualizada para forge-treino-v1-8-1.
+- Referências versionadas de CSS/JS/ícones atualizadas para v1.8.1.
+- Confirmado que a seção Google Drive não é gerada na PWA.
+- Confirmado que a execução automática do Drive está protegida por flag desativada.
+- Confirmado que nenhuma remoção de metadados googleDrive* foi acrescentada.
+- Confirmado que Exportar backup / Importar backup permanecem no código.
+- Confirmado que o manifesto mantém o mesmo id de instalação e os ícones maskable existentes.
+- Teste visual real em Android não executado neste ambiente; conferir o alinhamento final no aparelho após publicar.
