@@ -961,11 +961,7 @@ function openWorkoutGeneratorModal(){
   <section class="generator-modal-group"><div class="generator-modal-heading"><span class="workout-preferences-icon">${settingsSectionIcon('workout')}</span><div><strong>Padrões dos exercícios</strong><small>Valores iniciais para os novos treinos</small></div></div>
    <div class="workout-preference-row"><div><strong>Séries padrão</strong><small>Quantidade por exercício</small></div><div class="segmented">${[3,4,5].map(n=>`<button type="button" data-modal-series="${n}" class="${Number(prefs.series)===n?'selected':''}" aria-pressed="${Number(prefs.series)===n}">${n}</button>`).join('')}</div></div>
    <div class="workout-preference-row"><div><strong>Repetições padrão</strong><small>Meta por série</small></div><div class="segmented">${[8,10,12,15].map(n=>`<button type="button" data-modal-reps="${n}" class="${Number(prefs.reps)===n?'selected':''}" aria-pressed="${Number(prefs.reps)===n}">${n}</button>`).join('')}</div></div>
-   <div class="workout-preference-row rest-pattern-setting"><div><strong>Tempo de descanso</strong><small>Escolha a pausa entre as séries</small></div><div class="rest-pattern-options" role="group" aria-label="Padrão de descanso por grupo muscular">
-    <button type="button" data-rest-pattern="short" class="${normalizeRestPattern(prefs.restPattern)==='short'?'selected':''}" aria-pressed="${normalizeRestPattern(prefs.restPattern)==='short'}"><b>1 min superiores</b><span>1,5 min inferiores</span></button>
-    <button type="button" data-rest-pattern="standard" class="${normalizeRestPattern(prefs.restPattern)==='standard'?'selected':''}" aria-pressed="${normalizeRestPattern(prefs.restPattern)==='standard'}"><b>1,5 min superiores</b><span>2 min inferiores</span></button>
-    <button type="button" data-rest-pattern="long" class="${normalizeRestPattern(prefs.restPattern)==='long'?'selected':''}" aria-pressed="${normalizeRestPattern(prefs.restPattern)==='long'}"><b>2 min superiores</b><span>2,5 min inferiores</span></button>
-   </div></div>
+   <div class="workout-preference-row rest-pattern-setting"><div><strong>Tempo de descanso</strong><small>Selecione uma das três combinações para superiores e inferiores.</small></div>${appSelectMarkup('restPatternSelect','Padrão de descanso',prefs.restPattern,[{value:'short',label:'1 min superiores · 1,5 min inferiores'},{value:'standard',label:'1,5 min superiores · 2 min inferiores'},{value:'long',label:'2 min superiores · 2,5 min inferiores'}])}</div>
    <div class="workout-preference-row"><div><strong>Séries personalizadas</strong><small>Permitir repetições e cargas por série</small></div><label class="app-switch"><input id="modalCustomSeriesSwitch" type="checkbox" role="switch" aria-label="Ativar séries personalizadas" ${prefs.customSeries!==false?'checked':''}><span class="app-switch-track"><i></i></span></label></div>
   </section>
   <div class="workout-generator-actions"><button type="button" class="primary-btn workout-generator-submit" id="generatePlan">✦ Gerar meu treino</button><button type="button" class="app-dialog-cancel workout-generator-cancel">Cancelar</button></div>
@@ -976,7 +972,7 @@ function openWorkoutGeneratorModal(){
  const updateChoices=(selector,value)=>modal.querySelectorAll(selector).forEach(button=>{const chosen=Number(button.dataset.modalSeries??button.dataset.modalReps)===Number(value);button.classList.toggle('selected',chosen);button.setAttribute('aria-pressed',String(chosen));});
  modal.querySelectorAll('[data-modal-series]').forEach(button=>button.onclick=()=>{draftSeries=Number(button.dataset.modalSeries);updateChoices('[data-modal-series]',draftSeries);});
  modal.querySelectorAll('[data-modal-reps]').forEach(button=>button.onclick=()=>{draftReps=Number(button.dataset.modalReps);updateChoices('[data-modal-reps]',draftReps);});
- modal.querySelectorAll('[data-rest-pattern]').forEach(button=>button.onclick=()=>{draftRestPattern=normalizeRestPattern(button.dataset.restPattern);modal.querySelectorAll('[data-rest-pattern]').forEach(option=>{const active=option.dataset.restPattern===draftRestPattern;option.classList.toggle('selected',active);option.setAttribute('aria-pressed',String(active));});});
+ const restPatternField=modal.querySelector('#restPatternSelect');if(restPatternField)restPatternField.addEventListener('change',()=>{draftRestPattern=normalizeRestPattern(restPatternField.value);});
  const customSwitch=modal.querySelector('#modalCustomSeriesSwitch');customSwitch.onchange=()=>{draftCustom=customSwitch.checked;};
  bindAppSelects();
  let draftAdvancedCardioDays=Math.min(2,Math.max(1,Number(prefs.advancedCardioDays)||2));
@@ -1758,15 +1754,14 @@ function openSetCompletionDialog(key,n){
  const modal=document.createElement('div');
  modal.className='app-modal app-dialog-overlay';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet set-entry-sheet" role="dialog" aria-modal="true" aria-label="Registrar série ${n+1}">
-  <div class="modal-head"><div><small>REGISTRO DO EXERCÍCIO</small><h2>${escapeHtml(item.name)}</h2><span class="set-entry-badge">Série ${n+1} de ${effectiveSeries(item)}</span></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
-  <p class="app-dialog-message">Registre as repetições realizadas e a carga utilizada nesta série. Ao concluir, os dados serão salvos e o descanso começará automaticamente.</p>
+  <div class="modal-head"><div><small>SÉRIE ${n+1} DE ${effectiveSeries(item)}</small><h2>${escapeHtml(item.name)}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <div class="set-entry-fields">
    <label>Reps. / duração<input id="setEntryReps" type="text" inputmode="text" maxlength="24" value="${escapeHtml(repsValue)}" ${canCustomize?'':'disabled'}></label>
-   <label>Carga utilizada (kg)<input id="setEntryLoad" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 12,5" value="${loadValue===null||loadValue===undefined?'':escapeHtml(formatLoad(loadValue))}" ${canCustomize?'':'disabled'}></label>
+   <label>Carga (kg)<input id="setEntryLoad" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 12,5" value="${loadValue===null||loadValue===undefined?'':escapeHtml(formatLoad(loadValue))}" ${canCustomize?'':'disabled'}></label>
   </div>
-  <p class="set-entry-note">${canCustomize?'Cada série guarda seus próprios valores, sem alterar as outras séries.':'A personalização por série está desativada nos Ajustes. Os valores padrão serão registrados.'}</p>
-  <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">${wasDone?'Salvar alterações':'Concluir série'}</button></div>
+  <p class="set-entry-note">${canCustomize?'Os valores ficam registrados somente nesta série.':'A personalização está desativada; serão usados os valores padrão.'}</p>
   ${wasDone?'<button type="button" class="set-entry-unmark">Desmarcar esta série</button>':''}
+  <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">${wasDone?'Salvar alterações':'Concluir série'}</button></div>
  </section>`;
  document.body.append(modal);
  requestAnimationFrame(()=>modal.classList.add('is-visible'));

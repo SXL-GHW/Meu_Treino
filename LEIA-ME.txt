@@ -1,42 +1,43 @@
-MEU TREINO — PATCH INCREMENTAL v1.9.0
-Base: v1.8.3
+MEU TREINO — PATCH INCREMENTAL v1.9.1
+Base: v1.9.0
 
-NOVA FUNCIONALIDADE — PADRÃO DE TEMPO DE DESCANSO
-Na seção “Padrões dos exercícios”, foi acrescentada a escolha do tempo de descanso:
-1) 1 min para superiores e 1,5 min para inferiores.
-2) 1,5 min para superiores e 2 min para inferiores.
-3) 2 min para superiores e 2,5 min para inferiores.
+CORREÇÃO 1 — TEMPO DE DESCANSO EM LISTA
+- O campo “Tempo de descanso” em “Padrões dos exercícios” agora usa uma lista suspensa integrada ao visual do aplicativo.
+- A lista contém as três combinações existentes:
+  1) 1 min superiores · 1,5 min inferiores.
+  2) 1,5 min superiores · 2 min inferiores.
+  3) 2 min superiores · 2,5 min inferiores.
+- A seleção continua sendo salva nas preferências do gerador e mantém a aplicação aos novos treinos/exercícios.
 
-COMPORTAMENTO
-- A preferência fica salva junto aos padrões do gerador de treinos.
-- Aplica-se aos exercícios dos novos treinos gerados e aos exercícios adicionados posteriormente pela biblioteca ou pelo formulário de adição.
-- Superiores: exercícios não classificados como membros inferiores (inclui core/abdômen, já que as opções solicitadas contemplam superiores e inferiores). A opção inicial é 1 min superiores / 1,5 min inferiores, por ser a mais próxima dos intervalos comuns anteriores.
-- Inferiores: quadríceps, posteriores, glúteos, adutores e panturrilhas.
-- Cardio: sem indicação de descanso, sem botão de iniciar descanso e sem disparo automático do cronômetro.
-- A tela de detalhes também omite o descanso para cardio.
-- Treinos já existentes não são modificados retroativamente; descansos personalizados e históricos são preservados.
-- O cronômetro e a sincronização com o complemento de relógio recebem os tempos em segundos corretamente, inclusive valores fracionários em minutos.
+CORREÇÃO 2 — POPUP DE REGISTRO DO EXERCÍCIO
+- Removido o texto explicativo longo que ocupava espaço sem acrescentar informação essencial.
+- Cabeçalho, identificação da série, rótulos, campos e nota auxiliar ficaram mais compactos.
+- Campos de repetições/duração e carga continuam lado a lado, com valores preservados.
+- O botão “Concluir série” permanece em uma faixa de ações fixa durante a rolagem do conteúdo do popup, para reduzir a necessidade de rolar a tela.
+- A ação “Desmarcar esta série”, quando aplicável, foi posicionada antes da faixa de ações.
+- A gravação de repetições, carga, conclusão da série e início do descanso mantém a lógica existente.
 
 PRESERVAÇÃO
-- Mantido o ícone aprovado: fundo grafite flat e símbolo metálico 3D reduzido.
-- Mantida a correção estrutural do botão “Atualizar sugestão de dieta” da v1.8.2.
-- Mantida a ocultação do backup Google na PWA e o backup local por arquivo.
-- Nenhuma chave de armazenamento existente foi removida.
+- Nenhuma estrutura de dados, chave de armazenamento ou histórico foi removido.
+- Mantidas as três opções de descanso e a regra de ausência de descanso em cardio.
+- Mantidas as demais funções, o ícone aprovado e a ocultação do backup Google na PWA.
+- Os arquivos da pasta assets não são incluídos nem alterados neste patch.
 
 ARQUIVOS INCLUÍDOS
 - index.html, app.js, styles.css, manifest.webmanifest, sw.js e este LEIA-ME.txt.
-- Não inclui nem substitui assets; ícones e imagens da v1.8.3 permanecem como estão.
 
 INSTALAÇÃO
 1. Faça backup do repositório e exporte um backup local dos dados.
-2. Extraia a pasta patch-v1.9.0.
+2. Extraia a pasta patch-v1.9.1.
 3. Substitua na raiz os cinco arquivos: index.html, app.js, styles.css, manifest.webmanifest e sw.js.
 4. Não substitua a pasta assets nem apague assets/exercises.
 5. Publique no GitHub Pages e abra o app online para atualização do cache.
 
 VALIDAÇÃO TÉCNICA
-- Sintaxe de app.js e sw.js verificada com Node.js.
+- Sintaxe JavaScript de app.js e sw.js verificada.
 - Manifesto validado como JSON.
-- Referências de versão e chave de cache atualizadas para v1.9.0.
+- Referências de versão e chave de cache atualizadas para v1.9.1.
+- Verificada a existência das três opções na lista e do evento de alteração da preferência.
+- Verificada a estrutura do popup, preservando os IDs usados pela gravação da série.
 - Integridade do ZIP conferida.
-- Comportamento visual final e execução do cronômetro devem ser confirmados no Android após publicação.
+- A aparência final e a área visível do botão ainda devem ser confirmadas no Android após publicação.

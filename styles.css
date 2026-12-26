@@ -4286,3 +4286,111 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
  .rest-pattern-options button{gap:6px;padding:8px 9px;font-size:calc(10px * var(--font-scale,1));}
  .rest-pattern-options button span{font-size:calc(9px * var(--font-scale,1));}
 }
+
+
+/* v1.9.1 — lista compacta do padrão de descanso */
+.workout-preference-row.rest-pattern-setting{
+  grid-template-columns:minmax(0,1fr)!important;
+  align-items:stretch!important;
+  gap:7px!important;
+}
+.rest-pattern-setting .app-select-field{width:100%;gap:0!important;min-width:0;}
+.rest-pattern-setting .app-select-label{display:none!important;}
+.rest-pattern-setting .app-select-trigger{
+  min-height:48px!important;
+  padding:9px 12px!important;
+  font-size:calc(12px * var(--font-scale,1))!important;
+}
+.rest-pattern-setting .app-select-current{
+  display:block!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  line-height:1.25!important;
+  padding:2px 0;
+}
+.rest-pattern-setting .app-select-menu{max-height:min(220px,40dvh)!important;}
+.rest-pattern-setting .app-select-option{min-height:42px;padding:9px 10px;font-size:calc(12px * var(--font-scale,1));line-height:1.25;}
+
+/* v1.9.1 — popup de registro de série mais compacto, com ação sempre acessível */
+.set-entry-sheet{
+  width:min(100%,470px)!important;
+  padding:13px 14px!important;
+}
+.set-entry-sheet .modal-head{
+  align-items:center!important;
+  gap:8px!important;
+  margin-bottom:8px!important;
+  padding-top:1px!important;
+  padding-bottom:6px!important;
+}
+.set-entry-sheet .modal-head small{
+  font-size:calc(9px * var(--font-scale,1))!important;
+  letter-spacing:1px!important;
+  line-height:1.2!important;
+}
+.set-entry-sheet .modal-head h2{
+  margin:3px 0 0!important;
+  font-size:calc(18px * var(--font-scale,1))!important;
+  line-height:1.15!important;
+}
+.set-entry-sheet .modal-close{width:34px!important;height:34px!important;min-width:34px!important;flex-basis:34px!important;font-size:calc(22px * var(--font-scale,1))!important;}
+.set-entry-sheet .set-entry-fields{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:9px!important;
+  margin:2px 0 7px!important;
+}
+.set-entry-sheet .set-entry-fields label{
+  gap:4px!important;
+  font-size:calc(10px * var(--font-scale,1))!important;
+  line-height:1.15!important;
+  white-space:normal!important;
+}
+.set-entry-sheet .set-entry-fields label input{
+  height:43px!important;
+  min-height:43px!important;
+  max-height:43px!important;
+  padding:7px 9px!important;
+  font-size:calc(15px * var(--font-scale,1))!important;
+}
+.set-entry-sheet .set-entry-note{
+  margin:0!important;
+  font-size:calc(10px * var(--font-scale,1))!important;
+  line-height:1.25!important;
+}
+.set-entry-sheet .set-entry-unmark{
+  min-height:34px!important;
+  margin:5px 0 0!important;
+  font-size:calc(10px * var(--font-scale,1))!important;
+}
+.set-entry-sheet .app-dialog-actions{
+  position:sticky!important;
+  bottom:-13px!important;
+  z-index:7!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)!important;
+  gap:8px!important;
+  margin:8px -2px -2px!important;
+  padding:9px 2px 2px!important;
+  background:var(--panel)!important;
+  border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important;
+}
+.set-entry-sheet .app-dialog-actions button{
+  min-height:42px!important;
+  padding:8px 9px!important;
+  border-radius:10px!important;
+  font-size:calc(12px * var(--font-scale,1))!important;
+  line-height:1.15!important;
+}
+:root[data-theme="light"] .set-entry-sheet .app-dialog-actions{background:#fff!important;}
+@media(max-width:390px){
+  .set-entry-sheet{padding:11px 12px!important;}
+  .set-entry-sheet .modal-head{margin-bottom:6px!important;}
+  .set-entry-sheet .set-entry-fields{gap:7px!important;}
+  .set-entry-sheet .set-entry-fields label input{height:41px!important;min-height:41px!important;max-height:41px!important;padding:6px 7px!important;}
+  .set-entry-sheet .app-dialog-actions{bottom:-11px!important;}
+}
+@media(max-width:340px){
+  .set-entry-sheet .app-dialog-actions{grid-template-columns:1fr 1fr!important;}
+  .set-entry-sheet .app-dialog-actions button{font-size:calc(11px * var(--font-scale,1))!important;padding:7px 5px!important;}
+}
