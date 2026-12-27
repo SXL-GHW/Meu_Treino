@@ -1008,7 +1008,7 @@ function openWorkoutGeneratorModal(){
    <div class="workout-preference-row"><div><strong>Séries padrão</strong><small>Quantidade por exercício</small></div><div class="segmented">${[3,4,5].map(n=>`<button type="button" data-modal-series="${n}" class="${Number(prefs.series)===n?'selected':''}" aria-pressed="${Number(prefs.series)===n}">${n}</button>`).join('')}</div></div>
    <div class="workout-preference-row"><div><strong>Repetições padrão</strong><small>Meta por série</small></div><div class="segmented">${[8,10,12,15].map(n=>`<button type="button" data-modal-reps="${n}" class="${Number(prefs.reps)===n?'selected':''}" aria-pressed="${Number(prefs.reps)===n}">${n}</button>`).join('')}</div></div>
    <div class="workout-preference-row rest-pattern-setting"><div><strong>Tempo de descanso</strong><small>Selecione uma das três combinações para superiores e inferiores.</small></div>${appSelectMarkup('restPatternSelect','Padrão de descanso',prefs.restPattern,[{value:'short',label:'1 min superiores · 1,5 min inferiores'},{value:'standard',label:'1,5 min superiores · 2 min inferiores'},{value:'long',label:'2 min superiores · 2,5 min inferiores'}])}</div>
-   <div class="workout-preference-row"><div><strong>Séries personalizadas</strong><small>Permitir repetições e cargas por série</small></div><label class="app-switch"><input id="modalCustomSeriesSwitch" type="checkbox" role="switch" aria-label="Ativar séries personalizadas" ${prefs.customSeries!==false?'checked':''}><span class="app-switch-track"><i></i></span></label></div>
+   <div class="workout-preference-row"><div><strong>Séries personalizadas</strong><small>Permite informar repetições e cargas diferentes entre as séries, mantendo como o novo padrão do seu treino.</small></div><label class="app-switch"><input id="modalCustomSeriesSwitch" type="checkbox" role="switch" aria-label="Ativar séries personalizadas" ${prefs.customSeries!==false?'checked':''}><span class="app-switch-track"><i></i></span></label></div>
   </section>
   <div class="workout-generator-actions"><button type="button" class="primary-btn workout-generator-submit" id="generatePlan">✦ Gerar meu treino</button><button type="button" class="app-dialog-cancel workout-generator-cancel">Cancelar</button></div>
  </section>`;
@@ -1161,6 +1161,21 @@ function favoritePlanMatchesCurrent(favorite){
   return JSON.stringify({workouts:favorite.workouts||[],weekSchedule:favorite.weekSchedule||[],planWeeks:Number(favorite.planWeeks)||12,planStartDate:favorite.planStartDate||''})===JSON.stringify({workouts,weekSchedule,planWeeks:Number(planWeeks)||12,planStartDate:planStartDate||''});
  }catch(error){return false;}
 }
+function syncWeeklyDayCardHeights(){
+ const favoritesCard=$('#days .week-favorites-card');
+ if(!favoritesCard)return;
+ const sync=()=>{
+  const height=Math.ceil(favoritesCard.getBoundingClientRect().height);
+  if(!Number.isFinite(height)||height<=0)return;
+  document.querySelectorAll('#days>.day:not(.week-favorites-card)').forEach(card=>{card.style.minHeight=`${height}px`;});
+ };
+ sync();
+ if(typeof ResizeObserver==='function'){
+  if(window.__weeklyDayCardResizeObserver)window.__weeklyDayCardResizeObserver.disconnect();
+  window.__weeklyDayCardResizeObserver=new ResizeObserver(()=>requestAnimationFrame(sync));
+  window.__weeklyDayCardResizeObserver.observe(favoritesCard);
+ }
+}
 function renderFavoritePlansCard(){
  const rows=favoritePlans.map((favorite,index)=>{
   const number=index+1;
@@ -1229,6 +1244,7 @@ function renderDays(){
   </article>`;
  }).join('');
  $('#days').innerHTML=`<div class="week-schedule-note"><strong>Programação semanal</strong><span>${workouts.length} dia(s) de treino distribuídos na semana. Use as setas para trocar treinos e descansos entre dias vizinhos.</span></div>${renderFavoritePlansCard()}${dayCards}`;
+ syncWeeklyDayCardHeights();
  bindFavoritePlanActions();
  renderWorkoutHistory();
  document.querySelectorAll('.day-main').forEach(btn=>btn.onclick=()=>openWorkout(Number(btn.dataset.id)));
@@ -3318,7 +3334,7 @@ function settingsSectionIcon(name){
  };
  return `<span class="settings-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.data}</svg></span>`;
 }
-function settingsPanel(name,title,content){return `<section class="view-card settings-panel"><h3 class="settings-panel-title">${settingsSectionIcon(name)}<span>${title}</span></h3><div class="settings-panel-content">${content}</div></section>`;}
+function settingsPanel(name,title,content){return `<section class="view-card settings-panel settings-panel-${name}"><h3 class="settings-panel-title">${settingsSectionIcon(name)}<span>${title}</span></h3><div class="settings-panel-content">${content}</div></section>`;}
 function renderSettings(){
  if(GOOGLE_DRIVE_BACKUP_ENABLED && driveClientId())loadGoogleIdentityServices().catch(()=>{});
  const bmi=bmiValue();
@@ -3748,7 +3764,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.14.9</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.15.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -3782,6 +3798,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.14.8',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.15.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
