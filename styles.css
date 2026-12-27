@@ -4574,3 +4574,12 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
 .favorite-manager-save{width:100%;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));}
 .favorite-manager-sheet .app-dialog-actions{margin-top:8px;}
 @media(max-width:390px){.favorite-manager-row{padding:10px}.favorite-manager-actions{gap:5px}.favorite-manager-actions button{padding:7px 6px;font-size:calc(9px * var(--font-scale,1));}}
+
+
+/* 1.14.4 — texto dos favoritos com quebra automática e ação Gerenciar sem contorno */
+#days .week-favorites-card .day-card-top .num{flex:1;min-width:0;overflow:visible;text-overflow:clip;white-space:normal;font-size:calc(9px * var(--font-scale,1));line-height:1.15;letter-spacing:.25px;}
+#days .week-favorites-manage{flex:0 0 auto;min-width:0;padding:3px 2px;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;color:var(--accent);font-size:calc(8px * var(--font-scale,1));line-height:1.15;font-weight:900;white-space:nowrap;text-transform:none;}
+#days .week-favorites-manage:active{border:0!important;background:transparent!important;color:var(--accent);}
+#days .week-favorites-quick{overflow:visible;}
+#days .week-favorite-quick-copy{flex:1;min-width:0;overflow:visible;}
+#days .week-favorite-quick-copy strong{display:block;max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.15;}

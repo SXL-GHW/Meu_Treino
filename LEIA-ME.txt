@@ -1,33 +1,20 @@
-MEU TREINO — VERSÃO 1.14.3
+MEU TREINO — VERSÃO 1.14.4
 
-AJUSTES INCLUÍDOS
-
-1. Programação semanal restaurada
-O card “Programação semanal” voltou para a posição original: logo abaixo dos botões “Gerar treinos” e “Biblioteca de exercícios”, ocupando toda a largura disponível. Abaixo dele aparece a grade dos favoritos e dos sete dias da semana.
-
-2. Treinos Favoritos compactado
-O card de Favoritos continua na primeira célula da grade e agora acompanha as dimensões dos cards dos dias da semana. Os quatro botões internos foram compactados, removendo as linhas de texto secundárias. Ao salvar ou substituir um favorito, o nome digitado passa a ser o título do botão. O limite é de 18 caracteres para evitar quebra do layout. O botão “Gerenciar” também recebeu ajuste de largura e tipografia para manter o texto visível.
-
-3. Texto “Atalhos rápidos”
-O Menu Principal agora usa “atalhos rápidos” no texto explicativo sobre os acessos da navegação inferior.
-
-4. Tempo estimado do treino recalculado
-O tempo exibido no card do dia e no cabeçalho do treino passa a ser atualizado quando o usuário adiciona ou remove exercícios ou altera séries e repetições. A estimativa considera aquecimento, tempo aproximado de execução e intervalos de descanso. A duração real continua sendo registrada ao concluir o treino.
-
-5. Opção “Peso corporal”
-No registro de cada série, o usuário pode marcar “Peso corporal (sem carga externa)”. A opção desativa o campo de carga, salva essa informação no exercício e não exige informar peso externo. Quando todos os exercícios de musculação do treino estão marcados como peso corporal, a opção de intensidade “Peso corporal (MET 3,0)” é selecionada por padrão na finalização; ela ainda pode ser alterada pelo usuário.
-
-OBSERVAÇÃO SOBRE CALORIAS
-A estimativa atual do gasto do treino usa a duração, o peso corporal cadastrado no Perfil e a intensidade (MET) escolhida na finalização. Ela não calcula calorias de cada série individual a partir da carga digitada. A nova marcação “Peso corporal” registra corretamente a modalidade sem carga externa e ajuda a escolher o MET padrão quando todo o treino usa peso corporal.
+AJUSTES DESTA VERSÃO
+- Limite do tamanho dos textos corrigido para 100% a 150%, com padrão inicial de 125%. Preferências antigas acima de 150% são limitadas a 150%.
+- Card de Favoritos: título encurtado para evitar corte, nomes personalizados com quebra automática de linha e ação “Gerenciar” sem contorno.
 
 INSTALAÇÃO DO PATCH
-1. Extraia meu-treino-web-v1.14.3-patch.zip.
-2. Abra a pasta patch-v1.14.3.
-3. Copie os arquivos para a raiz do repositório do GitHub Pages, substituindo os arquivos existentes.
-4. Faça commit e aguarde a publicação.
-5. Reabra o app e confirme Meu Treino · v1.14.3 no Menu Principal.
+1. Faça backup local pelo menu Perfil e ajustes > Exportar backup.
+2. Extraia o conteúdo de patch-v1.14.4.zip.
+3. Copie e substitua os arquivos index.html, app.js, styles.css, manifest.webmanifest e sw.js na raiz do repositório GitHub Pages.
+4. Publique as alterações no GitHub Pages.
+5. Abra o aplicativo e aguarde a atualização do cache. Caso a versão antiga permaneça, feche e reabra o navegador/aplicativo; não apague os dados do site.
 
-Não apague os dados do navegador nem o armazenamento local. As chaves existentes de favoritos, treinos, cargas, séries, histórico, perfil e progresso foram preservadas.
+ATUALIZAÇÃO E DADOS
+- A identificação do PWA foi preservada.
+- As chaves do localStorage e os dados de treinos, favoritos, perfil, dieta, cargas e histórico foram mantidos.
+- Somente o valor salvo de escala de texto pode ser limitado a 150% na primeira abertura desta versão.
 
 VALIDAÇÃO
-Os arquivos JavaScript e o Service Worker foram validados sintaticamente; o manifesto, o conteúdo dos ZIPs e a lista de precache foram conferidos. O teste visual final deve ser feito no navegador/Android após a publicação.
+A sintaxe do JavaScript, integridade dos ZIPs, lista de arquivos do cache e testes funcionais serão conferidos antes da entrega.
