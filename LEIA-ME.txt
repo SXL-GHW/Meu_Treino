@@ -1,21 +1,21 @@
-MEU TREINO — VERSÃO 1.17.0
+MEU TREINO — VERSÃO 1.17.1
 
-ALTERAÇÃO DESTA VERSÃO
+ALTERAÇÕES
 
-Ícones 3D compactos foram aplicados aos atalhos principais de Treinos, Atividades, Dieta e Progresso, além dos ícones correspondentes no Menu Principal. Os ícones mantêm dimensões reduzidas para preservar a altura, o alinhamento, o texto, as setas e os contadores dos botões atuais. O brilho discreto acompanha a cor de destaque do tema.
+1. Ícones dos botões revertidos ao padrão simples anterior à versão 1.17.0. O símbolo de Minhas conquistas utiliza o troféu clássico, mantendo o alinhamento e o contador.
+2. Campos de data agora permitem digitação no formato DD/MM/AAAA, com máscara automática e validação de datas reais.
+3. O calendário continua abrindo somente ao tocar no botão com ícone de calendário. Ao selecionar uma data no calendário, o campo digitável é atualizado.
 
-INSTALAÇÃO DO PATCH
+CAMPOS CONTEMPLADOS
+- Data de início do plano.
+- Data de nascimento no Perfil.
+- Data do registro de progresso semanal.
+- Data das atividades livres.
 
-1. Extraia o arquivo meu-treino-web-v1.17.0-patch.zip.
-2. Copie os arquivos e a pasta assets/ui-icons para a raiz do repositório do GitHub Pages, mantendo a estrutura de pastas.
-3. Aceite substituir index.html, app.js, styles.css, sw.js e manifest.webmanifest.
-4. Publique as alterações.
-5. Abra o aplicativo novamente com conexão à internet para receber os novos arquivos do cache.
+INSTALAÇÃO
+1. Faça uma cópia de segurança pelo menu Perfil e ajustes > Dados e backup.
+2. Para atualizar a versão publicada, copie os arquivos do patch para a raiz do repositório GitHub Pages, substituindo os existentes.
+3. Publique e abra o aplicativo com conexão à internet para receber o novo cache.
 
-DADOS
-
-Esta atualização não altera as chaves de armazenamento local nem os registros de treinos, favoritos, atividades, dieta, progresso ou conquistas. Não limpe os dados do navegador.
-
-NOTA
-
-Os ícones são arquivos locais incluídos no cache offline do PWA. Os contornos e o realce dos botões continuam usando as cores configuradas no tema. A conferência visual final deve ser feita no aparelho após a publicação.
+IMPORTANTE
+Não limpe o armazenamento local nem os dados do aplicativo. A atualização preserva os registros existentes.
