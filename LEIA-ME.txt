@@ -1,21 +1,15 @@
-MEU TREINO — VERSÃO 1.17.1
+MEU TREINO — VERSÃO 1.17.2
 
-ALTERAÇÕES
+Ajuste desta versão:
+- Substituição do emoji de troféu por um ícone SVG desenhado, no mesmo padrão linear dos demais símbolos do aplicativo.
+- O ícone aparece no botão “Minhas conquistas” da tela Meu Progresso e no resumo da coleção.
+- Cor vinculada à cor de destaque do tema.
+- Dimensões e alinhamento do botão preservados.
 
-1. Ícones dos botões revertidos ao padrão simples anterior à versão 1.17.0. O símbolo de Minhas conquistas utiliza o troféu clássico, mantendo o alinhamento e o contador.
-2. Campos de data agora permitem digitação no formato DD/MM/AAAA, com máscara automática e validação de datas reais.
-3. O calendário continua abrindo somente ao tocar no botão com ícone de calendário. Ao selecionar uma data no calendário, o campo digitável é atualizado.
+Instalação:
+1. Faça backup dos arquivos atuais do repositório.
+2. Extraia o conteúdo do patch 1.17.2 na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+3. Publique as alterações.
+4. Abra o aplicativo com conexão à internet para receber o novo cache.
 
-CAMPOS CONTEMPLADOS
-- Data de início do plano.
-- Data de nascimento no Perfil.
-- Data do registro de progresso semanal.
-- Data das atividades livres.
-
-INSTALAÇÃO
-1. Faça uma cópia de segurança pelo menu Perfil e ajustes > Dados e backup.
-2. Para atualizar a versão publicada, copie os arquivos do patch para a raiz do repositório GitHub Pages, substituindo os existentes.
-3. Publique e abra o aplicativo com conexão à internet para receber o novo cache.
-
-IMPORTANTE
-Não limpe o armazenamento local nem os dados do aplicativo. A atualização preserva os registros existentes.
+Não limpe os dados do navegador nem o armazenamento local. A atualização não altera os registros do usuário.

@@ -4807,7 +4807,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .achievement-back-button{width:100%;margin:0 0 12px;min-height:42px;}
 .achievement-summary-card{padding:16px!important;margin-bottom:14px;background:linear-gradient(135deg,var(--panel2),var(--panel))!important;}
 .achievement-summary-top{display:flex;align-items:center;gap:13px;}
-.achievement-trophy{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border-radius:16px;background:var(--accent-soft);font-size:32px;}
+.achievement-trophy{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink,var(--accent));}.achievement-trophy svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 .achievement-summary-top h3{margin:3px 0 2px;font-size:calc(20px * var(--font-scale,1));font-weight:950;}
 .achievement-summary-top p{margin:0;color:var(--muted);font-size:calc(12px * var(--font-scale,1));font-weight:800;}
 .achievement-summary-track,.achievement-progress-track{height:8px;overflow:hidden;border-radius:99px;background:var(--panel3,var(--line));}
@@ -4859,7 +4859,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .progress-top-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important;gap:8px!important;width:100%!important;margin:8px 0 14px!important;}
 .progress-top-actions>.workout-generator-shortcut{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;width:100%!important;min-width:0!important;min-height:52px!important;height:auto!important;margin:0!important;padding:9px 10px!important;box-sizing:border-box!important;white-space:normal!important;text-align:left!important;line-height:1.18!important;font-size:calc(11px * var(--font-scale,1))!important;}
 .progress-top-actions .progress-action-label{display:block!important;flex:1 1 auto!important;min-width:0!important;font-size:inherit!important;line-height:inherit!important;overflow-wrap:anywhere!important;}
-.progress-top-actions .progress-achievement-icon{flex:0 0 auto!important;width:auto!important;font-size:17px!important;line-height:1!important;}
+.progress-top-actions .progress-achievement-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 20px!important;width:20px!important;height:20px!important;color:var(--accent-ink,var(--accent))!important;line-height:1!important;}.progress-top-actions .progress-achievement-icon svg{display:block!important;width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
 .progress-top-actions .progress-achievement-trigger>b{flex:0 0 auto!important;margin-left:auto!important;color:var(--accent-ink)!important;font-size:calc(11px * var(--font-scale,1))!important;font-weight:950!important;white-space:nowrap!important;}
 .progress-top-actions .progress-register-trigger{justify-content:flex-start!important;}
 .achievement-library-heading{margin:8px 0 12px!important;}
@@ -4875,7 +4875,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .achievement-grand-copy small{display:block!important;margin-top:5px!important;color:var(--muted)!important;font-size:calc(9px * var(--font-scale,1))!important;font-weight:850!important;}
 .achievement-grand-progress{height:5px!important;overflow:hidden!important;border-radius:99px!important;background:var(--line)!important;}
 .achievement-grand-progress i{display:block!important;height:100%!important;border-radius:inherit!important;background:#c49b35!important;}
-@media(max-width:370px){.progress-top-actions{gap:6px!important}.progress-top-actions>.workout-generator-shortcut{gap:5px!important;padding:8px 7px!important;font-size:calc(10px * var(--font-scale,1))!important}.progress-top-actions .progress-achievement-icon{font-size:15px!important}.achievement-sort-control{align-items:flex-start!important;flex-direction:column!important}.achievement-sort-control select{width:100%!important;max-width:100%!important;flex-basis:auto!important}}
+@media(max-width:370px){.progress-top-actions{gap:6px!important}.progress-top-actions>.workout-generator-shortcut{gap:5px!important;padding:8px 7px!important;font-size:calc(10px * var(--font-scale,1))!important}.progress-top-actions .progress-achievement-icon{flex-basis:18px!important;width:18px!important;height:18px!important}.progress-top-actions .progress-achievement-icon svg{width:18px!important;height:18px!important}.achievement-sort-control{align-items:flex-start!important;flex-direction:column!important}.achievement-sort-control select{width:100%!important;max-width:100%!important;flex-basis:auto!important}}
 
 
 /* v1.17.1 — Data digitável com máscara DD/MM/AAAA e calendário acionado pelo ícone. */
