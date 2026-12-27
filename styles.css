@@ -4598,3 +4598,25 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
 #days .week-favorite-quick.is-active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink,var(--accent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent);}
 #days .week-favorite-quick.is-active .week-favorite-quick-copy strong,#days .week-favorite-quick.is-active .week-favorite-quick-mark{color:var(--accent);}
 #days .week-favorite-quick.is-active .week-favorite-quick-index{background:var(--accent);color:#fff;}
+
+
+/* 1.14.7 — favoritos com melhor leitura e cabeçalhos diários alinhados ao topo */
+#days .week-favorite-quick{grid-template-columns:22px minmax(0,1fr) 16px;gap:8px;padding:5px 10px;}
+#days .week-favorite-quick-copy strong{font-size:calc(10px * var(--font-scale,1));line-height:1.12;}
+#days .week-favorite-quick.is-filled .week-favorite-quick-copy strong,
+#days .week-favorite-quick.is-active .week-favorite-quick-copy strong{color:var(--txt);}
+#days .week-favorite-quick.is-active .week-favorite-quick-mark{color:var(--accent);}
+#days .day-card-top{align-items:flex-start;}
+#days .day-card-top .day-status{align-self:flex-start;margin-top:0;}
+@media(min-width:700px){
+ #days .week-favorite-quick{grid-template-columns:22px minmax(0,1fr) 16px;gap:8px;padding:5px 10px;}
+}
+@media(max-width:520px){
+ #days .week-favorite-quick{gap:7px;padding:5px 9px;}
+}
+@media(max-width:390px){
+ #days .week-favorite-quick{grid-template-columns:20px minmax(0,1fr) 14px;gap:6px;padding:5px 8px;height:46px;min-height:46px;}
+ #days .week-favorite-quick-index{width:20px;height:20px;font-size:calc(9px * var(--font-scale,1));}
+ #days .week-favorite-quick-copy strong{font-size:calc(9.5px * var(--font-scale,1));line-height:1.1;}
+ #days .week-favorite-quick-mark{font-size:calc(14px * var(--font-scale,1));}
+}
