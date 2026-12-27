@@ -1,22 +1,34 @@
-MEU TREINO — VERSÃO 1.17.3
+MEU TREINO — VERSÃO 1.17.4
 
-ALTERAÇÕES
-1. Tela Meu Progresso: botão “Registrar progresso da semana” centralizado.
-2. Botão “Minhas conquistas”: ícone de troféu desenhado posicionado junto ao início do texto; conjunto de ícone e texto centralizado, com contador preservado à direita.
-3. Tela Minhas Conquistas: resumo da coleção mantém o emoji de troféu, conforme solicitado.
-4. Datas: exibição de datas salvas agora utiliza ano com quatro dígitos (DD/MM/AAAA).
+O QUE FOI ATUALIZADO
 
-INSTALAÇÃO PELO PATCH
-1. Baixe e extraia meu-treino-web-v1.17.3-patch.zip.
-2. Copie os arquivos extraídos para a raiz do repositório do GitHub Pages, substituindo os arquivos de mesmo nome.
-3. Faça commit/push e aguarde a publicação do GitHub Pages.
-4. Abra o aplicativo com internet para receber a nova versão e o cache atualizado.
+1. Revisão de imagens com versões masculina e feminina:
+   - Remada cavalinho (T-Bar Row)
+   - Cadeira do Capitão (elevação de joelhos)
+   - Elevação de pernas suspenso (barra fixa)
 
-INSTALAÇÃO PELO PACOTE COMPLETO
-O ZIP completo contém a aplicação inteira. Publique o conteúdo da pasta meu-treino-web-v1.17.3 na raiz do repositório, preservando a estrutura de pastas.
+2. As seis imagens substituídas seguem a proporção horizontal 16:9 e resolução 1600 × 900 px. As versões masculina e feminina foram mantidas em arquivos separados e com enquadramento equivalente.
 
-PRESERVAÇÃO DE DADOS
-A identidade do PWA e as chaves de armazenamento local existentes foram mantidas. Não é necessário limpar os dados do navegador ou do aplicativo.
+3. Janela “Ver detalhes”: a imagem agora usa uma área horizontal responsiva 16:9 e object-fit: contain, para não cortar corpo, equipamento ou movimento. Imagens antigas com outra proporção também são preservadas sem deformação.
 
-VALIDAÇÃO
-A validação estática da versão inclui sintaxe JavaScript e Service Worker, estrutura do manifesto, unicidade e existência dos arquivos precacheados e integridade dos arquivos ZIP. A conferência visual e de interação deve ser feita no dispositivo após a publicação.
+INSTALAÇÃO DO PATCH
+
+1. Faça uma cópia de segurança do repositório, se desejar.
+2. Extraia o ZIP do patch.
+3. Copie os arquivos mantendo as pastas e subpastas para a raiz do repositório GitHub Pages, sobrescrevendo os arquivos existentes.
+4. Publique normalmente no GitHub Pages.
+5. Abra o aplicativo com conexão à internet para receber os arquivos atualizados.
+
+ARQUIVOS DO PATCH
+
+- index.html, app.js, styles.css, manifest.webmanifest e sw.js
+- seis arquivos WebP em assets/exercises/
+- este arquivo de instruções
+
+PRESERVAÇÃO
+
+A identidade do PWA, as chaves de armazenamento local, treinos, favoritos, histórico, perfil, dieta, progresso e conquistas não foram alterados. Não limpe os dados do navegador nem desinstale o PWA para atualizar.
+
+OBSERVAÇÃO SOBRE A REVISÃO
+
+Esta etapa atualiza três pares (seis imagens). O par do Tríceps Testa com Barra W e os demais pares permanecem para revisão posterior; as imagens atuais desses exercícios não foram substituídas nesta versão.
