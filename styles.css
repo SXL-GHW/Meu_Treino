@@ -4853,3 +4853,26 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .achievement-footnote{margin:14px 2px 4px;}
 @media(min-width:650px){.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.achievement-card{min-height:150px;}}
 @media(max-width:380px){.achievement-card{gap:9px;padding:10px;}.achievement-medal{width:54px;height:54px;flex-basis:54px;}.achievement-medal>span{font-size:24px;}.achievement-card-top{align-items:flex-start;flex-direction:column;gap:3px;}}
+
+
+/* v1.16.1 — Ações de progresso lado a lado, ordenação das conquistas e insígnia final. */
+.progress-top-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important;gap:8px!important;width:100%!important;margin:8px 0 14px!important;}
+.progress-top-actions>.workout-generator-shortcut{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;width:100%!important;min-width:0!important;min-height:52px!important;height:auto!important;margin:0!important;padding:9px 10px!important;box-sizing:border-box!important;white-space:normal!important;text-align:left!important;line-height:1.18!important;font-size:calc(11px * var(--font-scale,1))!important;}
+.progress-top-actions .progress-action-label{display:block!important;flex:1 1 auto!important;min-width:0!important;font-size:inherit!important;line-height:inherit!important;overflow-wrap:anywhere!important;}
+.progress-top-actions .progress-achievement-icon{flex:0 0 auto!important;width:auto!important;font-size:17px!important;line-height:1!important;}
+.progress-top-actions .progress-achievement-trigger>b{flex:0 0 auto!important;margin-left:auto!important;color:var(--accent-ink)!important;font-size:calc(11px * var(--font-scale,1))!important;font-weight:950!important;white-space:nowrap!important;}
+.progress-top-actions .progress-register-trigger{justify-content:flex-start!important;}
+.achievement-library-heading{margin:8px 0 12px!important;}
+.achievement-sort-control{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:4px 1px 12px!important;color:var(--muted)!important;font-size:calc(11px * var(--font-scale,1))!important;font-weight:850!important;}
+.achievement-sort-control select{flex:0 1 62%!important;min-width:0!important;max-width:62%!important;padding:9px 10px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--panel2)!important;color:var(--txt)!important;font:inherit!important;font-size:calc(10px * var(--font-scale,1))!important;font-weight:850!important;}
+.achievement-grand-badge{display:flex!important;align-items:center!important;gap:13px!important;margin:16px 0 8px!important;padding:14px!important;border:1px dashed var(--line)!important;border-radius:15px!important;background:var(--panel2)!important;opacity:.78!important;}
+.achievement-grand-badge.is-earned{border:1px solid #d8aa37!important;background:linear-gradient(120deg,rgba(216,170,55,.20),var(--panel))!important;opacity:1!important;box-shadow:0 8px 22px rgba(0,0,0,.14)!important;}
+.achievement-grand-medal{display:grid!important;place-items:center!important;flex:0 0 58px!important;width:58px!important;height:58px!important;border:3px solid #9a7625!important;border-radius:50%!important;background:radial-gradient(circle at 30% 25%,#fff0a6,#d6a52d 65%,#815b12)!important;filter:grayscale(1)!important;opacity:.55!important;font-size:30px!important;}
+.achievement-grand-badge.is-earned .achievement-grand-medal{filter:none!important;opacity:1!important;box-shadow:inset 0 0 0 3px rgba(255,255,255,.22),0 4px 12px rgba(0,0,0,.2)!important;}
+.achievement-grand-copy{flex:1!important;min-width:0!important;}
+.achievement-grand-copy h3{margin:2px 0 3px!important;color:var(--txt)!important;font-size:calc(15px * var(--font-scale,1))!important;font-weight:950!important;}
+.achievement-grand-copy p{margin:0 0 7px!important;color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.35!important;}
+.achievement-grand-copy small{display:block!important;margin-top:5px!important;color:var(--muted)!important;font-size:calc(9px * var(--font-scale,1))!important;font-weight:850!important;}
+.achievement-grand-progress{height:5px!important;overflow:hidden!important;border-radius:99px!important;background:var(--line)!important;}
+.achievement-grand-progress i{display:block!important;height:100%!important;border-radius:inherit!important;background:#c49b35!important;}
+@media(max-width:370px){.progress-top-actions{gap:6px!important}.progress-top-actions>.workout-generator-shortcut{gap:5px!important;padding:8px 7px!important;font-size:calc(10px * var(--font-scale,1))!important}.progress-top-actions .progress-achievement-icon{font-size:15px!important}.achievement-sort-control{align-items:flex-start!important;flex-direction:column!important}.achievement-sort-control select{width:100%!important;max-width:100%!important;flex-basis:auto!important}}

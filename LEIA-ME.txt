@@ -1,28 +1,29 @@
-MEU TREINO — VERSÃO 1.16.0
+MEU TREINO — VERSÃO 1.16.1
 
-NOVIDADE: SISTEMA DE CONQUISTAS
+NOVIDADES
 
-• Novo botão “Minhas Conquistas” na tela Meu Progresso.
-• Coleção com 40 objetivos em sete categorias: Treinamento, Cardio e atividades, Constância, Alimentação, Evolução pessoal, Explorador e Distância.
-• Insígnias bloqueadas, em andamento e desbloqueadas, com níveis Bronze, Prata, Ouro e Diamante e pontuação por raridade.
-• Progresso calculado automaticamente a partir dos registros existentes no aparelho.
-• Histórico anterior reconhecido na primeira abertura; não é necessário começar do zero.
-• Conquistas desbloqueadas e datas ficam salvas localmente e permanecem na coleção mesmo após alterações posteriores dos registros.
+1. MEU PROGRESSO
+- Os botões “Registrar progresso da semana” e “Minhas conquistas” agora ficam lado a lado, com o mesmo padrão visual.
+- O botão de conquistas traz o troféu à esquerda e o contador à direita.
 
-INSTALAÇÃO DO PATCH
-1. Baixe o arquivo meu-treino-web-v1.16.0-patch.zip.
-2. Extraia o conteúdo na pasta raiz do repositório GitHub Pages, substituindo os arquivos com o mesmo nome.
-3. Publique as alterações no GitHub Pages.
-4. Abra o aplicativo com conexão à internet para receber os novos arquivos e atualizar o cache.
+2. TELA MINHAS CONQUISTAS
+- O cabeçalho e o botão “Voltar” seguem o padrão da Biblioteca de exercícios: seta à direita, alinhada ao título.
+- Novo seletor de ordenação: ordem original, bloqueadas primeiro, em andamento primeiro ou desbloqueadas primeiro.
+- A coleção foi ampliada de 40 para 60 conquistas regulares.
+- Os 40 IDs, raridades e pontuações anteriores foram preservados para manter as conquistas já obtidas.
+- Nova categoria “Versatilidade”, com objetivos por quantidade de planos de treino diferentes concluídos.
+- Nova insígnia especial “Lenda do Meu Treino”, desbloqueada ao completar as 60 conquistas. Ela é exibida à parte e não altera o total de 60.
 
-INSTALAÇÃO COMPLETA
-Use o ZIP completo para substituir o projeto publicado, mantendo as configurações de publicação já utilizadas.
+PRESERVAÇÃO DOS DADOS
+- Mantida a chave achievementUnlocksV1 e todos os IDs das 40 conquistas existentes.
+- As 20 novas conquistas têm IDs inéditos.
+- A insígnia especial usa a chave achievementCompletionBadgeV1.
+- O manifesto mantém a identidade instalada do PWA.
+- Não limpe os dados do navegador ou do aplicativo durante a atualização.
 
-DADOS E COMPATIBILIDADE
-• A versão mantém a identidade do PWA e as chaves de armazenamento de treinos, favoritos, dieta, atividades, peso e medidas.
-• A nova coleção usa a chave local achievementUnlocksV1.
-• Não limpe o armazenamento local nem os dados do navegador durante a atualização.
-• As conquistas ficam no armazenamento local deste aparelho/navegador; inclua-as no backup do app quando exportar os dados.
+INSTALAÇÃO
+- Patch incremental: copie/substitua os arquivos incluídos no ZIP na raiz do repositório GitHub Pages.
+- Pacote completo: publique o conteúdo da pasta do aplicativo.
+- Após publicar, abra o app conectado à internet para receber a atualização do Service Worker.
 
-VALIDAÇÃO
-A validação técnica inclui sintaxe de JavaScript e Service Worker, integridade dos ZIPs, manifesto, unicidade e existência dos arquivos do cache. A aparência e o fluxo devem ser conferidos no navegador/celular após a publicação.
+VERSÃO 1.16.1 — 27/12/2026
