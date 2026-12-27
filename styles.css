@@ -4647,3 +4647,44 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
   max-width:37px!important;
   max-height:37px!important;
 }
+
+
+/* v1.14.9 — navegação inferior somente com ícones, sem rótulos visíveis.
+   Aumenta os três ícones menores e uniformiza o tamanho dos cinco módulos. */
+html body nav.bottom-nav button.nav-item{
+  height:62px!important;
+  min-width:0!important;
+  padding:0 2px!important;
+  gap:0!important;
+  justify-content:center!important;
+}
+html body nav.bottom-nav button.nav-item > small{display:none!important;}
+html body nav.bottom-nav button.nav-item > .nav-icon{
+  width:56px!important;
+  height:56px!important;
+  flex:0 0 56px!important;
+  margin:0!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+  border-radius:14px!important;
+}
+html body nav.bottom-nav button.nav-item[data-view="inicio"] .nav-icon svg,
+html body nav.bottom-nav button.nav-item[data-view="treinos"] .nav-icon svg,
+html body nav.bottom-nav button.nav-item[data-view="atividades"] .nav-icon svg,
+html body nav.bottom-nav button.nav-item[data-view="progresso"] .nav-icon svg,
+html body nav.bottom-nav button.nav-item[data-view="dieta"] .nav-icon svg{
+  display:block!important;
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  min-height:40px!important;
+  max-width:40px!important;
+  max-height:40px!important;
+  transform:none!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.9!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}

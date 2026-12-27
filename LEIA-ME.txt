@@ -1,17 +1,29 @@
-MEU TREINO — VERSÃO 1.14.8
+MEU TREINO — VERSÃO 1.14.9
 
-AJUSTE DESTA VERSÃO
-- Os rótulos textuais da navegação inferior foram ocultados; a navegação rápida passa a exibir somente os ícones.
-- Os ícones foram ampliados para aproveitar o espaço e facilitar o toque.
-- Cada botão mantém um nome acessível (aria-label) para leitores de tela.
-- A ordem e a seleção personalizável dos atalhos rápidos foram preservadas.
+CORREÇÃO DA NAVEGAÇÃO INFERIOR
+
+- Removidos do HTML os rótulos visíveis Início, Treinos, Atividades, Progresso e Dieta.
+- Mantidos aria-label e title nos botões para acessibilidade e identificação.
+- Ícones dos cinco módulos uniformizados em 40 px; os ícones de Treinos, Atividades e Dieta deixam de usar as dimensões menores impostas por regras antigas de CSS.
+- Mantidos a ordem personalizável, o destaque do módulo ativo e as cores do tema.
+- Versão e cache offline atualizados para 1.14.9.
+- Identidade do PWA e dados locais preservados.
 
 INSTALAÇÃO
-1. Faça uma cópia de segurança do repositório antes de substituir arquivos.
-2. Para atualização incremental, extraia o ZIP do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique as alterações e abra o aplicativo conectado à internet para receber a nova versão e atualizar o cache offline.
 
-IMPORTANTE
-- Não limpe os dados do navegador nem o armazenamento do aplicativo.
-- O manifesto mantém a identidade instalada do PWA; os dados locais e as preferências de ordem dos atalhos não são alterados.
-- A aparência final deve ser conferida no aparelho após a publicação.
+1. Faça uma cópia de segurança do repositório atual.
+2. Para atualização incremental, copie os arquivos deste patch para a raiz do repositório, substituindo os anteriores.
+3. Publique no GitHub Pages.
+4. Abra o aplicativo e atualize a página. Não limpe o armazenamento local nem os dados do aplicativo.
+
+VALIDAÇÃO REALIZADA
+
+- node --check app.js: aprovado.
+- node --check sw.js: aprovado.
+- Manifesto JSON: válido; identificador do PWA mantido.
+- Os cinco rótulos visuais não estão mais presentes no HTML; aria-label e title foram preservados.
+- Os cinco ícones têm regra final explícita de 40 px.
+- Cache offline: 139 entradas únicas, todas apontando para arquivos presentes.
+- ZIP incremental e ZIP completo: teste de integridade aprovado.
+
+A conferência visual final no aparelho deve ser realizada após a publicação no GitHub Pages.
