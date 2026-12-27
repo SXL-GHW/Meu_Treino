@@ -1,21 +1,28 @@
-MEU TREINO — VERSÃO 1.15.0
+MEU TREINO — VERSÃO 1.16.0
 
-Base: versão 1.14.9 aprovada.
+NOVIDADE: SISTEMA DE CONQUISTAS
 
-AJUSTES CONSOLIDADOS
-1. Série personalizada: texto atualizado para “Permite informar repetições e cargas diferentes entre as séries, mantendo como o novo padrão do seu treino.”
-2. Tela inicial: saudação ampliada, preservando a quebra de linha e o destaque de “Vamos treinar?”.
-3. Cabeçalho: slogan “SEU TREINO • SUA EVOLUÇÃO” e marca “MEU TREINO” ampliados com limites responsivos.
-4. Perfil: espaçamentos verticais reduzidos entre campos e seções; tamanho da foto preservado.
-5. Treinos Favoritos: estrelas sempre amarelas, preenchidas ou contornadas, independentemente do tema e de o favorito estar aplicado.
-6. Dias da semana: altura-base uniformizada com a dimensão compacta do card de Favoritos; conteúdo e controles permanecem disponíveis.
-7. Navegação inferior: mantidos somente os ícones, sem rótulos visíveis, com nomes acessíveis e ordem personalizável.
+• Novo botão “Minhas Conquistas” na tela Meu Progresso.
+• Coleção com 40 objetivos em sete categorias: Treinamento, Cardio e atividades, Constância, Alimentação, Evolução pessoal, Explorador e Distância.
+• Insígnias bloqueadas, em andamento e desbloqueadas, com níveis Bronze, Prata, Ouro e Diamante e pontuação por raridade.
+• Progresso calculado automaticamente a partir dos registros existentes no aparelho.
+• Histórico anterior reconhecido na primeira abertura; não é necessário começar do zero.
+• Conquistas desbloqueadas e datas ficam salvas localmente e permanecem na coleção mesmo após alterações posteriores dos registros.
 
-INSTALAÇÃO
-- Para atualizar o repositório GitHub Pages, extraia o ZIP incremental e copie os arquivos para a raiz do projeto, substituindo os anteriores.
-- O ZIP completo contém o projeto inteiro.
-- Não apague os dados do navegador nem o armazenamento local do aplicativo.
-- Após publicar, aguarde a atualização da página e confira no aparelho: cabeçalho, saudação, Perfil e cards dos treinos.
+INSTALAÇÃO DO PATCH
+1. Baixe o arquivo meu-treino-web-v1.16.0-patch.zip.
+2. Extraia o conteúdo na pasta raiz do repositório GitHub Pages, substituindo os arquivos com o mesmo nome.
+3. Publique as alterações no GitHub Pages.
+4. Abra o aplicativo com conexão à internet para receber os novos arquivos e atualizar o cache.
 
-PRESERVAÇÃO
-As chaves de armazenamento local, os favoritos, os planos, o histórico e a identidade do PWA foram mantidos. O identificador do aplicativo instalado não foi alterado.
+INSTALAÇÃO COMPLETA
+Use o ZIP completo para substituir o projeto publicado, mantendo as configurações de publicação já utilizadas.
+
+DADOS E COMPATIBILIDADE
+• A versão mantém a identidade do PWA e as chaves de armazenamento de treinos, favoritos, dieta, atividades, peso e medidas.
+• A nova coleção usa a chave local achievementUnlocksV1.
+• Não limpe o armazenamento local nem os dados do navegador durante a atualização.
+• As conquistas ficam no armazenamento local deste aparelho/navegador; inclua-as no backup do app quando exportar os dados.
+
+VALIDAÇÃO
+A validação técnica inclui sintaxe de JavaScript e Service Worker, integridade dos ZIPs, manifesto, unicidade e existência dos arquivos do cache. A aparência e o fluxo devem ser conferidos no navegador/celular após a publicação.

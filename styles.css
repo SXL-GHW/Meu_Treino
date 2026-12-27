@@ -4793,3 +4793,63 @@ html body #days .week-favorite-quick.is-filled .week-favorite-quick-mark,
 html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
   color:#f2c94c!important;
 }
+
+
+/* Conquistas: coleção de insígnias no estilo game achievement, adaptada ao tema Meu Treino. */
+.achievement-launch-card{width:100%;display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:13px 14px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(115deg,var(--panel2),var(--panel));color:var(--txt);text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.12);}
+.achievement-launch-icon{width:46px;height:46px;display:grid;place-items:center;flex:0 0 46px;border-radius:13px;background:var(--accent-soft);font-size:27px;}
+.achievement-launch-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;}
+.achievement-launch-copy strong{font-size:calc(15px * var(--font-scale,1));font-weight:950;}
+.achievement-launch-copy small{font-size:calc(11px * var(--font-scale,1));line-height:1.35;color:var(--muted);}
+.achievement-launch-card>b{font-size:calc(13px * var(--font-scale,1));font-weight:950;color:var(--accent);white-space:nowrap;}
+.achievement-launch-arrow{font-size:28px;line-height:1;color:var(--muted);}
+.achievement-view-heading{margin-bottom:10px!important;}
+.achievement-back-button{width:100%;margin:0 0 12px;min-height:42px;}
+.achievement-summary-card{padding:16px!important;margin-bottom:14px;background:linear-gradient(135deg,var(--panel2),var(--panel))!important;}
+.achievement-summary-top{display:flex;align-items:center;gap:13px;}
+.achievement-trophy{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border-radius:16px;background:var(--accent-soft);font-size:32px;}
+.achievement-summary-top h3{margin:3px 0 2px;font-size:calc(20px * var(--font-scale,1));font-weight:950;}
+.achievement-summary-top p{margin:0;color:var(--muted);font-size:calc(12px * var(--font-scale,1));font-weight:800;}
+.achievement-summary-track,.achievement-progress-track{height:8px;overflow:hidden;border-radius:99px;background:var(--panel3,var(--line));}
+.achievement-summary-track{margin-top:15px;}
+.achievement-summary-track i,.achievement-progress-track i{display:block;height:100%;border-radius:inherit;background:var(--accent);}
+.achievement-summary-foot{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:800;}
+.achievement-category-filters{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 10px;margin:0 0 8px;scrollbar-width:thin;}
+.achievement-filter{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-height:34px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:850;white-space:nowrap;cursor:pointer;}
+.achievement-filter span{padding:2px 5px;border-radius:99px;background:rgba(127,140,160,.14);font-size:.92em;}
+.achievement-filter.is-active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink,var(--accent));}
+.achievement-collection-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 2px 9px;}
+.achievement-collection-heading h3{margin:0;font-size:calc(16px * var(--font-scale,1));font-weight:950;}
+.achievement-collection-heading>span{color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:800;}
+.achievement-grid{display:grid;grid-template-columns:1fr;gap:9px;}
+.achievement-card{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);}
+.achievement-card.is-unlocked{border-color:color-mix(in srgb,var(--accent) 40%,var(--line));background:linear-gradient(115deg,var(--accent-soft),var(--panel));}
+.achievement-medal{position:relative;display:grid;place-items:center;flex:0 0 62px;width:62px;height:62px;border-radius:50%;border:3px solid #777;background:radial-gradient(circle at 35% 28%,#c4c8cf,#666d78 72%,#434954);box-shadow:inset 0 0 0 3px rgba(255,255,255,.15),0 4px 10px rgba(0,0,0,.2);filter:grayscale(1);opacity:.55;}
+.achievement-medal>span{font-size:28px;line-height:1;filter:grayscale(1);}
+.achievement-medal>i{position:absolute;bottom:-4px;width:19px;height:12px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:11px solid #777;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25));}
+.achievement-medal.achievement-bronze{border-color:#a66b43;background:radial-gradient(circle at 32% 25%,#f3c18f,#a96b43 66%,#6d402b);}
+.achievement-medal.achievement-bronze>i{border-top-color:#a66b43;}
+.achievement-medal.achievement-silver{border-color:#aeb8c5;background:radial-gradient(circle at 32% 25%,#fff,#aeb8c5 65%,#697789);}
+.achievement-medal.achievement-silver>i{border-top-color:#aeb8c5;}
+.achievement-medal.achievement-gold{border-color:#d6a52d;background:radial-gradient(circle at 32% 25%,#fff0a6,#d6a52d 65%,#8a5b0c);}
+.achievement-medal.achievement-gold>i{border-top-color:#d6a52d;}
+.achievement-medal.achievement-diamond{border-color:#77dbe8;background:radial-gradient(circle at 32% 25%,#efffff,#77dbe8 58%,#327d9c);}
+.achievement-medal.achievement-diamond>i{border-top-color:#77dbe8;}
+.achievement-medal.is-earned{filter:none;opacity:1;animation:achievement-medal-in .38s ease-out both;}
+.achievement-medal.is-earned>span{filter:none;}
+@keyframes achievement-medal-in{0%{transform:scale(.82);filter:brightness(1.45)}100%{transform:scale(1);filter:brightness(1)}}
+.achievement-copy{flex:1;min-width:0;}
+.achievement-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 4px;}
+.achievement-rarity{color:var(--muted);font-size:calc(9px * var(--font-scale,1));font-weight:950;text-transform:uppercase;letter-spacing:.45px;}
+.achievement-state{padding:3px 6px;border-radius:99px;background:rgba(127,140,160,.13);color:var(--muted);font-size:calc(9px * var(--font-scale,1));font-weight:900;white-space:nowrap;}
+.achievement-state.state-earned{background:var(--accent-soft);color:var(--accent-ink,var(--accent));}
+.achievement-copy h3{margin:0 0 3px;font-size:calc(14px * var(--font-scale,1));line-height:1.2;font-weight:950;}
+.achievement-copy p{margin:0 0 8px;color:var(--muted);font-size:calc(10px * var(--font-scale,1));line-height:1.4;}
+.achievement-progress-line{display:flex;justify-content:space-between;gap:6px;margin:0 0 4px;color:var(--muted);font-size:calc(9px * var(--font-scale,1));font-weight:850;}
+.achievement-progress-line b{color:var(--txt);}
+.achievement-progress-track{height:5px;}
+.achievement-progress-track i{background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 70%,white));}
+.achievement-date{display:block;margin-top:6px;color:var(--muted);font-size:calc(9px * var(--font-scale,1));font-weight:750;}
+.achievement-footnote{margin:14px 2px 4px;}
+@media(min-width:650px){.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.achievement-card{min-height:150px;}}
+@media(max-width:380px){.achievement-card{gap:9px;padding:10px;}.achievement-medal{width:54px;height:54px;flex-basis:54px;}.achievement-medal>span{font-size:24px;}.achievement-card-top{align-items:flex-start;flex-direction:column;gap:3px;}}

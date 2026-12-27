@@ -1276,9 +1276,9 @@ function renderMainView(view,focusId=null){
   $('#days').classList.remove('hidden');$('#workoutListHead').classList.remove('hidden');$('#workoutHistory')?.classList.remove('hidden');setActiveNav('treinos');renderDays();
   const libraryShortcut=$('#openLibraryFromList');if(libraryShortcut)libraryShortcut.onclick=()=>showMain('biblioteca');
   const generatorShortcut=$('#openWorkoutGenerator');if(generatorShortcut)generatorShortcut.onclick=openWorkoutGeneratorModal;
- }else if(view==='progresso'||view==='ajustes'||view==='biblioteca'||view==='corridas'||view==='atividades'||view==='dieta'||view==='alimentos'||view==='mensal'||view==='energia'||view==='semanal'){
-  extraView.classList.remove('hidden');setActiveNav(view==='biblioteca'?'treinos':view==='corridas'?'atividades':(view==='mensal'||view==='energia'||view==='semanal'?'progresso':view==='alimentos'?'dieta':view));
-  if(view==='progresso')renderProgress();if(view==='ajustes')renderSettings();if(view==='biblioteca')renderLibrary();if(view==='corridas'||view==='atividades')renderActivities();if(view==='dieta')renderDiet();if(view==='alimentos')renderDietFoodCatalog();if(view==='mensal')renderMonthlyDetail();if(view==='energia')renderEnergyDetail();if(view==='semanal')renderWeeklyDetail();
+ }else if(view==='progresso'||view==='conquistas'||view==='ajustes'||view==='biblioteca'||view==='corridas'||view==='atividades'||view==='dieta'||view==='alimentos'||view==='mensal'||view==='energia'||view==='semanal'){
+  extraView.classList.remove('hidden');setActiveNav(view==='biblioteca'?'treinos':view==='corridas'?'atividades':(view==='mensal'||view==='energia'||view==='semanal'||view==='conquistas'?'progresso':view==='alimentos'?'dieta':view));
+  if(view==='progresso')renderProgress();if(view==='conquistas')renderAchievements();if(view==='ajustes')renderSettings();if(view==='biblioteca')renderLibrary();if(view==='corridas'||view==='atividades')renderActivities();if(view==='dieta')renderDiet();if(view==='alimentos')renderDietFoodCatalog();if(view==='mensal')renderMonthlyDetail();if(view==='energia')renderEnergyDetail();if(view==='semanal')renderWeeklyDetail();
  }
  if(view==='progresso'&&focusId){
   requestAnimationFrame(()=>{
@@ -2867,6 +2867,127 @@ function openDietOptionEditor(mealId){
  };
 }
 
+// --- Conquistas: insígnias colecionáveis calculadas a partir dos registros do Meu Treino ---
+const ACHIEVEMENT_RARITIES={bronze:{label:'Bronze',points:10},silver:{label:'Prata',points:25},gold:{label:'Ouro',points:50},diamond:{label:'Diamante',points:100}};
+const ACHIEVEMENT_CATEGORIES=['Todas','Treinamento','Cardio e atividades','Constância','Alimentação','Evolução pessoal','Explorador','Distância'];
+function achievementDateKey(value){
+ if(!value)return '';
+ const raw=String(value);
+ if(/^\d{4}-\d{2}-\d{2}/.test(raw))return raw.slice(0,10);
+ const date=new Date(raw);return Number.isNaN(date.getTime())?'':localDateValue(date);
+}
+function achievementSortedEvents(rows){return rows.map(row=>({date:achievementDateKey(row.date),row})).filter(item=>item.date).sort((a,b)=>a.date.localeCompare(b.date));}
+function achievementRarity(index,total){
+ if(index===0)return 'bronze';
+ if(total>=4&&index===total-1)return 'diamond';
+ if(index===1)return 'silver';
+ return 'gold';
+}
+function achievementMilestones({prefix,category,title,description,icon,events,targets,unit='registros'}){
+ const sorted=achievementSortedEvents(events||[]),current=sorted.length;
+ return targets.map((target,index)=>{
+  const rarity=achievementRarity(index,targets.length);
+  return {id:`${prefix}-${target}`,category,title:typeof title==='function'?title(target):title,description:typeof description==='function'?description(target):description,icon,rarity,points:ACHIEVEMENT_RARITIES[rarity].points,current,target,progressText:`${Math.min(current,target)} de ${target} ${unit}`,unlockedAt:current>=target?sorted[target-1]?.date||localDateValue():null};
+ });
+}
+function achievementLongestWeeklyStreak(rows){
+ const weeks=new Map();
+ achievementSortedEvents(rows).forEach(item=>{
+  const date=new Date(`${item.date}T12:00:00`);date.setDate(date.getDate()-((date.getDay()+6)%7));
+  const key=localDateValue(date);if(!weeks.has(key))weeks.set(key,[]);weeks.get(key).push(item.date);
+ });
+ const keys=[...weeks.keys()].sort(),firstDateForLength={};let best=0,run=0,previous='';
+ keys.forEach(key=>{
+  if(previous){const expected=new Date(`${previous}T12:00:00`);expected.setDate(expected.getDate()+7);run=localDateValue(expected)===key?run+1:1;}else run=1;
+  best=Math.max(best,run);
+  if(!firstDateForLength[run])firstDateForLength[run]=weeks.get(key).sort().slice(-1)[0];
+  previous=key;
+ });
+ const weekEvents=Array.from({length:best},(_,index)=>({date:firstDateForLength[index+1]})).filter(item=>item.date);
+ return {best,weekEvents};
+}
+function buildAchievementCatalog(){
+ const workoutEvents=achievementSortedEvents(activityLog).map(item=>({date:item.date}));
+ const freeEvents=achievementSortedEvents([...runLog,...freeActivityLog]).map(item=>({date:item.date}));
+ const cardioWorkoutEvents=achievementSortedEvents(activityLog.filter(row=>{
+  const savedWorkout=getWorkout(row.workoutId);
+  return /cardio/i.test(String(row.name||''))||(savedWorkout?.items||[]).some(item=>item.kind==='cardio');
+ })).map(item=>({date:item.date}));
+ const cardioEvents=achievementSortedEvents([...cardioWorkoutEvents,...freeEvents]).map(item=>({date:item.date}));
+ const activityEvents=achievementSortedEvents([...activityLog,...runLog,...freeActivityLog]).map(item=>({date:item.date}));
+ const streak=achievementLongestWeeklyStreak(activityEvents);
+ const meals=typeof dietConsumptionRecords==='function'?dietConsumptionRecords():[];
+ const mealEvents=achievementSortedEvents(meals).map(item=>({date:item.date}));
+ const dietDays=[...new Set(meals.map(item=>achievementDateKey(item.date)).filter(Boolean))].sort().map(date=>({date}));
+ const weeklyWeights=achievementSortedEvents(weightLog.filter(row=>!row.isBaseline));
+ const measurementEvents=achievementSortedEvents(measureLog);
+ const distanceRows=achievementSortedEvents([...runLog,...freeActivityLog].filter(row=>Number(row.distanceKm)>0));
+ const distanceMilestones=[10,50,100,250].map(target=>{
+  let cumulative=0,achievedAt=null;
+  for(const item of distanceRows){cumulative+=Number(item.row.distanceKm)||0;if(cumulative>=target){achievedAt=item.date;break;}}
+  return {target,achievedAt};
+ });
+ const totalDistance=[...runLog,...freeActivityLog].reduce((sum,row)=>sum+Math.max(0,Number(row.distanceKm)||0),0);
+ const entries=[];
+ entries.push(...achievementMilestones({prefix:'workouts',category:'Treinamento',title:t=>t===1?'Primeiro passo':`${t} treinos concluídos`,description:t=>t===1?'Conclua e salve seu primeiro treino.':`Conclua e salve ${t} treinos no aplicativo.`,icon:'🏋️',events:workoutEvents,targets:[1,10,25,50,100,250]}));
+ entries.push(...achievementMilestones({prefix:'cardio',category:'Cardio e atividades',title:t=>t===1?'Movimento começou':`${t} atividades registradas`,description:t=>t===1?'Registre sua primeira sessão de cardio ou atividade livre.':`Registre ${t} sessões de cardio ou atividades livres.`,icon:'👟',events:cardioEvents,targets:[1,5,10,25,50]}));
+ entries.push(...achievementMilestones({prefix:'streak',category:'Constância',title:t=>`${t} semanas em movimento`,description:t=>`Complete ao menos uma atividade em ${t} semanas consecutivas.`,icon:'🗓️',events:streak.weekEvents,targets:[2,4,8,12,26,52],unit:'semanas'}));
+ entries.push(...achievementMilestones({prefix:'meals',category:'Alimentação',title:t=>t===1?'Primeira refeição registrada':`${t} refeições acompanhadas`,description:t=>t===1?'Marque sua primeira refeição como consumida na Minha Dieta.':`Registre ${t} refeições consumidas na Minha Dieta.`,icon:'🍽️',events:mealEvents,targets:[1,7,30,100,250],unit:'refeições'}));
+ entries.push(...achievementMilestones({prefix:'diet-days',category:'Alimentação',title:t=>`${t} dias de alimentação`,description:t=>`Registre refeições consumidas em ${t} dias diferentes.`,icon:'🥗',events:dietDays,targets:[7,30],unit:'dias'}));
+ entries.push(...achievementMilestones({prefix:'weight',category:'Evolução pessoal',title:t=>`${t} registros de peso`,description:t=>`Registre seu peso em ${t} semanas de acompanhamento (sem contar o dado inicial).`,icon:'⚖️',events:weeklyWeights,targets:[2,4,12],unit:'registros'}));
+ entries.push(...achievementMilestones({prefix:'measures',category:'Evolução pessoal',title:t=>t===1?'Primeiras medidas':`${t} registros de medidas`,description:t=>t===1?'Registre suas primeiras medidas corporais.':`Atualize suas medidas corporais em ${t} semanas diferentes.`,icon:'📏',events:measurementEvents,targets:[1,4,12],unit:'registros'}));
+ const profileReady=typeof isDietProfileComplete==='function'&&isDietProfileComplete();
+ const explorer=[
+  {id:'explorer-profile',title:'Perfil completo',description:'Preencha e salve os dados essenciais do seu Perfil.',icon:'🪪',done:profileReady,date:localDateValue()},
+  {id:'explorer-diet',title:'Planejamento alimentar',description:'Gere e salve sua primeira sugestão de dieta.',icon:'🥑',done:!!(dietPlan&&Array.isArray(dietPlan.meals)&&dietPlan.meals.length),date:localDateValue()},
+  {id:'explorer-favorite',title:'Treino de estimação',description:'Salve seu primeiro treino favorito.',icon:'⭐',done:favoritePlans.some(Boolean),date:localDateValue()},
+  {id:'explorer-collection',title:'Colecionador de planos',description:'Preencha as quatro posições de Treinos Favoritos.',icon:'📚',done:favoritePlans.filter(Boolean).length===4,date:localDateValue()},
+  {id:'explorer-food',title:'Meu catálogo',description:'Adicione seu primeiro alimento personalizado ao catálogo.',icon:'🧺',done:Array.isArray(DIET_CUSTOM_FOODS)&&DIET_CUSTOM_FOODS.length>0,date:localDateValue()},
+  {id:'explorer-photo',title:'Identidade completa',description:'Adicione uma foto ao seu Perfil.',icon:'📸',done:!!String(prefs.photo||'').trim(),date:localDateValue()}
+ ];
+ explorer.forEach((item,index)=>{const rarity=achievementRarity(index,explorer.length);entries.push({...item,category:'Explorador',rarity,points:ACHIEVEMENT_RARITIES[rarity].points,current:item.done?1:0,target:1,progressText:item.done?'Concluído':'Aguardando',unlockedAt:item.done?item.date:null});});
+ const distanceMilestoneEvents=distanceMilestones.map(item=>({date:item.achievedAt})).filter(item=>item.date);
+ [10,50,100,250].forEach((target,index)=>{const rarity=achievementRarity(index,4),milestone=distanceMilestones[index];entries.push({id:`distance-${target}`,category:'Distância',title:`${target} km acumulados`,description:`Some ${target} km em corridas e atividades livres registradas.`,icon:'🛣️',rarity,points:ACHIEVEMENT_RARITIES[rarity].points,current:totalDistance,target,progressText:`${Math.min(totalDistance,target).toLocaleString('pt-BR',{maximumFractionDigits:1})} de ${target} km`,unlockedAt:milestone?.achievedAt||null});});
+ return entries;
+}
+function syncAchievementUnlocks(showNotice=false){
+ const catalog=buildAchievementCatalog(),saved=safeRead('achievementUnlocksV1',{}),unlocks=saved&&typeof saved==='object'&&!Array.isArray(saved)?{...saved}:{};
+ const newlyUnlocked=[];
+ catalog.forEach(item=>{if(item.unlockedAt&&!unlocks[item.id]){unlocks[item.id]={unlockedAt:item.unlockedAt,points:item.points};newlyUnlocked.push(item);}});
+ const validIds=new Set(catalog.map(item=>item.id));
+ Object.keys(unlocks).forEach(id=>{if(!validIds.has(id))delete unlocks[id];});
+ if(JSON.stringify(saved)!==JSON.stringify(unlocks))localStorage.setItem('achievementUnlocksV1',JSON.stringify(unlocks));
+ if(showNotice&&newlyUnlocked.length){
+  const notice=newlyUnlocked.length===1?`🏆 Nova conquista desbloqueada: ${newlyUnlocked[0].title}!`:`🏆 ${newlyUnlocked.length} conquistas reconhecidas com seu histórico!`;
+  setTimeout(()=>showAppToast(notice,'success'),180);
+ }
+ return catalog.map(item=>({...item,unlocked:!!unlocks[item.id],unlockedAt:unlocks[item.id]?.unlockedAt||item.unlockedAt||null}));
+}
+function renderAchievements(activeCategory='Todas'){
+ const items=syncAchievementUnlocks(),unlocked=items.filter(item=>item.unlocked),points=unlocked.reduce((sum,item)=>sum+item.points,0),categories=ACHIEVEMENT_CATEGORIES;
+ const visible=activeCategory==='Todas'?items:items.filter(item=>item.category===activeCategory);
+ const categoryCounts=categories.map(category=>({category,count:category==='Todas'?items.length:items.filter(item=>item.category===category).length,earned:category==='Todas'?unlocked.length:unlocked.filter(item=>item.category===category).length}));
+ const cards=visible.map(item=>{
+  const rarity=ACHIEVEMENT_RARITIES[item.rarity],percent=item.unlocked?100:Math.min(100,Math.round(item.current/Math.max(1,item.target)*100)),state=item.unlocked?'Desbloqueada':item.current>0?'Em andamento':'Bloqueada';
+  return `<article class="achievement-card ${item.unlocked?'is-unlocked':''} ${item.current>0&&!item.unlocked?'is-progressing':''}" data-achievement="${item.id}">
+   <div class="achievement-medal achievement-${item.rarity} ${item.unlocked?'is-earned':''}" aria-hidden="true"><span>${item.icon}</span><i></i></div>
+   <div class="achievement-copy"><div class="achievement-card-top"><span class="achievement-rarity">${rarity.label} · ${item.points} pts</span><span class="achievement-state ${item.unlocked?'state-earned':''}">${state}</span></div>
+    <h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p>
+    <div class="achievement-progress-line"><span>${escapeHtml(item.unlocked?'Conquista concluída':item.progressText)}</span><b>${percent}%</b></div><div class="achievement-progress-track"><i style="width:${percent}%"></i></div>
+    ${item.unlocked?`<small class="achievement-date">Desbloqueada em ${dateLabel(item.unlockedAt)}</small>`:''}
+   </div></article>`;
+ }).join('');
+ extraView.innerHTML=`<div class="view-heading achievement-view-heading"><small>OBJETIVOS E RECOMPENSAS</small><h2>Minhas Conquistas</h2><p>Transforme seus registros em objetivos e insígnias colecionáveis.</p></div>
+  <button type="button" class="setting-btn achievement-back-button" id="achievementsBack">← Voltar ao Meu Progresso</button>
+  <section class="view-card achievement-summary-card"><div class="achievement-summary-top"><div class="achievement-trophy">🏆</div><div><span class="eyebrow">SUA COLEÇÃO</span><h3>${unlocked.length} de ${items.length} conquistas</h3><p>${points.toLocaleString('pt-BR')} pontos acumulados</p></div></div><div class="achievement-summary-track"><i style="width:${Math.round(unlocked.length/Math.max(1,items.length)*100)}%"></i></div><div class="achievement-summary-foot"><span>${Math.round(unlocked.length/Math.max(1,items.length)*100)}% da coleção</span><span>${items.length-unlocked.length} a desbloquear</span></div></section>
+  <div class="achievement-category-filters" role="group" aria-label="Filtrar conquistas por categoria">${categoryCounts.map(item=>`<button type="button" class="achievement-filter ${item.category===activeCategory?'is-active':''}" data-achievement-filter="${escapeHtml(item.category)}" aria-pressed="${item.category===activeCategory}">${escapeHtml(item.category)} <span>${item.earned}/${item.count}</span></button>`).join('')}</div>
+  <div class="achievement-collection-heading"><h3>${activeCategory==='Todas'?'Todas as conquistas':escapeHtml(activeCategory)}</h3><span>${visible.filter(item=>item.unlocked).length} desbloqueada(s)</span></div>
+  <div class="achievement-grid">${cards||'<div class="workout-history-empty"><strong>Nenhuma conquista nesta categoria.</strong></div>'}</div>
+  <p class="note achievement-footnote">As conquistas usam seus registros salvos neste aparelho, incluindo o histórico anterior. Uma insígnia já desbloqueada permanece na sua coleção mesmo se você alterar a programação ou remover registros posteriormente.</p>`;
+ const back=$('#achievementsBack');if(back)back.onclick=()=>showMain('progresso');
+ extraView.querySelectorAll('[data-achievement-filter]').forEach(button=>button.onclick=()=>renderAchievements(button.dataset.achievementFilter));
+}
+
 function renderProgress(){
  const metrics=PROGRESS_MEASURE_KEYS;
  if(!metrics.some(([key])=>key===selectedMeasure))selectedMeasure='abdomen';
@@ -2907,7 +3028,8 @@ function renderProgress(){
  const monthlyGroups=new Map();
  allRows.forEach(row=>{const raw=String(row.date||'');const key=/^\d{4}-\d{2}/.test(raw)?raw.slice(0,7):(()=>{const d=parseProgressDate(row.date);return d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`:'';})();if(key){if(!monthlyGroups.has(key))monthlyGroups.set(key,[]);monthlyGroups.get(key).push(row);}});
  const monthlyCards=[...monthlyGroups.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([key,items])=>{const [year,month]=key.split('-').map(Number);const label=monthYearLabel(new Date(year,month-1,1));const calories=items.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0);const moving=items.filter(row=>row.recordType!=='workout');const distance=moving.reduce((n,row)=>n+(Number(row.distanceKm)||0),0);return `<article class="monthly-history-item"><div class="monthly-history-head"><h3>${label.charAt(0).toUpperCase()+label.slice(1)}</h3><strong>${items.length} atividade(s)</strong></div><div class="monthly-history-stats"><span><strong>${formatKcal(calories)}</strong><small>ativas</small></span><span><strong>${distance.toLocaleString('pt-BR',{maximumFractionDigits:1})} km</strong><small>registrados</small></span></div><div class="activity-log-list">${items.map(row=>`<div class="activity-log-item"><span><b>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</b><small>${dateLabel(row.date)} · ${Number(row.durationMinutes)||0} min</small></span><strong>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</strong></div>`).join('')}</div></article>`;}).join('');
- extraView.innerHTML=`<div class="view-heading"><small>REGISTRO DE DADOS</small><h2>Meu Progresso</h2></div><button type="button" class="workout-generator-shortcut progress-register-trigger" id="openProgressRegistration">＋ Registrar progresso da semana</button><section class="view-card progress-intro-card"><p class="note">Acompanhe sua evolução semanal de peso e medidas, além do histórico das atividades registradas.</p></section>
+ const achievementOverview=syncAchievementUnlocks(true);const achievementEarned=achievementOverview.filter(item=>item.unlocked).length;
+ extraView.innerHTML=`<div class="view-heading"><small>REGISTRO DE DADOS</small><h2>Meu Progresso</h2></div><button type="button" class="achievement-launch-card" id="openAchievements"><span class="achievement-launch-icon" aria-hidden="true">🏆</span><span class="achievement-launch-copy"><strong>Minhas Conquistas</strong><small>Desbloqueie insígnias e acompanhe sua coleção.</small></span><b>${achievementEarned}/${achievementOverview.length}</b><span class="achievement-launch-arrow" aria-hidden="true">›</span></button><button type="button" class="workout-generator-shortcut progress-register-trigger" id="openProgressRegistration">＋ Registrar progresso da semana</button><section class="view-card progress-intro-card"><p class="note">Acompanhe sua evolução semanal de peso e medidas, além do histórico das atividades registradas.</p></section>
  ${showProgressEnergyComparison?`<div class="view-card tracking-entry-card progress-detail-card progress-energy-comparison-card" id="progress-energy-comparison-card"><h3>Comparativo Energético</h3><p class="note">Comparação semanal entre a ingestão registrada e o gasto energético total.</p>${progressEnergyChart}<button type="button" class="setting-btn progress-energy-detail-link" id="progressEnergyDetails">Ver detalhes</button></div>`:''}
  <div class="view-card tracking-entry-card progress-detail-card" id="progress-energy-card"><h3>Histórico de gasto ativo</h3><p class="note">Calorias ativas estimadas em treinos e atividades registrados; este histórico não inclui o metabolismo basal.</p><div class="stat-grid"><div class="stat"><strong>${formatKcal(energyTotal)}</strong><span>Total ativo acumulado</span></div><div class="stat"><strong>${allRows.length}</strong><span>Atividades registradas</span></div></div>${energyList||'<div class="workout-history-empty"><strong>Nenhum gasto registrado</strong><p>Conclua um treino ou registre uma atividade para acompanhar as calorias informadas.</p></div>'}</div>
  <div class="view-card tracking-entry-card progress-detail-card progress-intake-card" id="progress-intake-card"><div class="progress-intake-heading"><div><h3>Calorias ingeridas</h3><p class="note">Total e histórico das refeições efetivamente marcadas como consumidas.</p></div><span class="progress-intake-icon">◉</span></div><div class="stat-grid"><div class="stat"><strong>${formatKcal(intakeTotal)}</strong><span>Total ingerido</span></div><div class="stat"><strong>${intakeMealsCount}</strong><span>Refeições registradas</span></div><div class="stat"><strong>${intakeGroups.size}</strong><span>Dias com consumo</span></div></div><div class="diet-intake-macro-summary"><span>Proteínas <b>${dietRound(intakeMacroTotals.p,1)} g</b></span><span>Carboidratos <b>${dietRound(intakeMacroTotals.c,1)} g</b></span><span>Gorduras <b>${dietRound(intakeMacroTotals.f,1)} g</b></span></div>${intakeChart}<div class="diet-intake-progress-history"><h4>Histórico diário</h4>${intakeHistory}</div></div>
@@ -2916,6 +3038,7 @@ function renderProgress(){
  <div class="view-card tracking-entry-card progress-detail-card" id="progress-weight-history-card"><h3>Histórico de peso</h3><p class="note">O gráfico mostra os últimos 12 registros; a lista mantém todo o histórico, do mais recente ao mais antigo.</p>${weightHistoryChart}<div class="measurement-history">${weightHistoryRows||'<p class="note">Ainda não há registros semanais de peso.</p>'}</div></div>
  <div class="view-card tracking-entry-card progress-detail-card" id="progress-measure-history-card"><h3>Histórico de medidas</h3><p class="note">O gráfico mostra os últimos 12 registros da medida selecionada; a lista mantém todo o histórico.</p><div class="progress-measure-selector">${appSelectMarkup('progressMeasureMetric','Medida exibida',selectedMeasure,metrics.map(([value,label])=>({value,label})))}</div>${measureHistoryChart}<div class="measurement-history">${measureHistoryRows||'<p class="note">Ainda não há registros semanais de medidas.</p>'}</div></div>`;
  bindAppSelects();
+ const openAchievements=$('#openAchievements');if(openAchievements)openAchievements.onclick=()=>showMain('conquistas');
  const openProgressRegistration=$('#openProgressRegistration');
  if(openProgressRegistration)openProgressRegistration.onclick=()=>openProgressRegistrationModal();
  const progressEnergyDetails=$('#progressEnergyDetails');if(progressEnergyDetails)progressEnergyDetails.onclick=()=>showMain('energia');
@@ -3764,7 +3887,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.15.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.16.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -3798,6 +3921,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.15.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.16.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
