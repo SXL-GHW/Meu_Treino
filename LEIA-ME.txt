@@ -1,21 +1,17 @@
-MEU TREINO — VERSÃO 1.14.5
+MEU TREINO — VERSÃO 1.14.8
 
-AJUSTES DESTA VERSÃO
-1. O controle de tamanho dos textos continua exibindo 100% a 150%, em passos de 5%, com padrão inicial de 125%. A escala aplicada internamente é proporcionalmente mapeada de 100% a 175%.
-2. O card Treinos Favoritos agora usa o mesmo fundo, borda e detalhe circular dos cards dos dias da semana, acompanhando o tema e a cor de destaque.
-3. O título Treinos Favoritos pode quebrar linha como os títulos dos dias. Gerenciar usa a mesma cor discreta do rótulo TREINO e não possui contorno.
-4. Os quatro botões de favoritos têm alturas uniformes e mais compactas, com texto maior e quebra automática dos nomes.
-5. Os botões não mudam de cor quando um favorito é carregado. A diferença entre posição vazia e salva permanece no texto: vazio discreto; salvo mais claro.
+AJUSTE DESTA VERSÃO
+- Os rótulos textuais da navegação inferior foram ocultados; a navegação rápida passa a exibir somente os ícones.
+- Os ícones foram ampliados para aproveitar o espaço e facilitar o toque.
+- Cada botão mantém um nome acessível (aria-label) para leitores de tela.
+- A ordem e a seleção personalizável dos atalhos rápidos foram preservadas.
 
-INSTALAÇÃO DO PATCH
-1. Faça uma cópia de segurança do repositório atual.
-2. Extraia o conteúdo de meu-treino-web-v1.14.5-patch.zip.
-3. Copie os arquivos extraídos para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome.
-4. Publique as alterações normalmente pelo GitHub.
-5. Abra o app novamente e confira Meu Treino · v1.14.5 no Menu Principal.
+INSTALAÇÃO
+1. Faça uma cópia de segurança do repositório antes de substituir arquivos.
+2. Para atualização incremental, extraia o ZIP do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+3. Publique as alterações e abra o aplicativo conectado à internet para receber a nova versão e atualizar o cache offline.
 
 IMPORTANTE
-- Não apague os dados do navegador nem o armazenamento local do aplicativo.
-- A chave de identificação do PWA foi preservada para manter a instalação existente.
-- A preferência fontScale continua armazenando o percentual escolhido no controle (100–150); a nova relação só altera a escala visual aplicada internamente.
-- A validação técnica não substitui a conferência visual no aparelho após a publicação.
+- Não limpe os dados do navegador nem o armazenamento do aplicativo.
+- O manifesto mantém a identidade instalada do PWA; os dados locais e as preferências de ordem dos atalhos não são alterados.
+- A aparência final deve ser conferida no aparelho após a publicação.
