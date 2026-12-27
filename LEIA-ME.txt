@@ -1,0 +1,28 @@
+MEU TREINO — WEB V24.3
+
+REVISÃO DA BIBLIOTECA
+- Biblioteca com 100 exercícios e 100 identificadores únicos.
+- Cada exercício possui uma imagem própria: 100 referências distintas, sem imagens reutilizadas no catálogo.
+- As 25 novas imagens seguem o padrão fotográfico da biblioteca existente, substituindo as ilustrações vetoriais dos novos exercícios cardiovasculares.
+- Corrigido o cadastro repetido de agachamento livre com barra, substituído por agachamento livre com pausa.
+
+GERADOR DE TREINOS
+- Distribuição semanal por grupos musculares: corpo todo (3 dias), superiores/inferiores (4 dias), combinação de superiores/inferiores/corpo todo (5 dias) e empurrar/puxar/pernas (6 dias).
+- Seleção de exercícios equilibrada por grupo muscular, com menor repetição de movimentos na mesma semana.
+- Preferência por máquinas/polias ou pesos livres aplicada na classificação dos candidatos.
+- Equipamentos disponíveis aplicados como filtro real.
+- Nível do usuário considerado para evitar exercícios avançados em planos iniciantes.
+- Objetivo influencia faixa de repetições e intervalos de descanso.
+- Tempo de sessão considerado no dimensionamento do volume.
+- Nova preferência de cardio: não incluir, leve ou moderado, com distribuição ao longo da semana quando houver equipamento compatível.
+- Séries/repetições padrão continuam respeitando as escolhas do usuário.
+
+VALIDAÇÃO
+- 100 itens de catálogo; 100 IDs; 100 referências de imagem distintas; nenhum arquivo de imagem ausente.
+- JavaScript validado com node --check.
+- Cache do Service Worker atualizado para V24.3 e inclui os novos arquivos de imagem.
+- Dados locais, treinos existentes, cargas e histórico são preservados na atualização; o plano só é substituído quando o usuário confirma a geração de um novo.
+
+INSTALAÇÃO
+- Publique o conteúdo desta pasta na raiz do mesmo GitHub Pages, substituindo os arquivos da versão anterior.
+- Mantenha o mesmo endereço do aplicativo e não limpe os dados do navegador nem desinstale o PWA.
