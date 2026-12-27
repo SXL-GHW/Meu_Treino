@@ -1,48 +1,30 @@
-MEU TREINO — PATCH INCREMENTAL v1.9.2
-Base: v1.9.1
+MEU TREINO — PATCH INCREMENTAL v1.10.0
+Base: v1.9.2 (sobre a base completa v24.3)
 
-MELHORIA 1 — POPUP DE REGISTRO DE CARDIO
-- Popup mais compacto, com cabeçalho e instrução reduzidos.
-- Campos do equipamento organizados em duas colunas, com alturas e espaçamentos menores.
-- Observações opcionais recolhidas por padrão; registros já existentes com observações abrem a seção automaticamente.
-- Prévia de distância, velocidade e calorias mais curta.
-- Ações Cancelar / Concluir atividade permanecem em faixa fixa ao final do popup durante a rolagem.
-- O botão de conclusão usa a cor de destaque selecionada no tema.
-
-MELHORIA 2 — ESTIMATIVA DE CALORIAS COM NÍVEL / RESISTÊNCIA
-- Bicicleta, elíptico, simulador de escada, remo e outros equipamentos que exibem campo de nível/resistência agora consideram esse valor na estimativa.
-- Números de 1 a 10 são tratados como escala de 10 níveis; números de 11 a 20 como escala de 20 níveis. Para escalas diferentes, informe no formato explícito, por exemplo 6/20.
-- Também são reconhecidas descrições simples de intensidade baixa/leve, moderada ou alta/intensa.
-- O nível ajusta o MET-base em uma faixa aproximada de -20% a +20%, recalculando as calorias ativas com o peso e a duração já usados pelo aplicativo.
-- A prévia informa quando houve ajuste pelo nível/resistência e apresenta o MET estimado.
-- O campo é opcional; quando vazio ou não reconhecido, mantém-se a estimativa anterior baseada no equipamento e, quando disponível, na velocidade.
-- Calorias digitadas manualmente continuam prevalecendo sobre a estimativa.
-- O valor original de nível/resistência continua salvo junto ao registro; registros antigos não são recalculados retroativamente.
-
-OBSERVAÇÃO SOBRE A ESTIMATIVA
-- Escalas de resistência variam entre marcas e equipamentos. O ajuste é uma aproximação de intensidade, não uma medição de potência ou calorimetria. Para escalas que não sejam 1–10 ou 1–20, informe o valor no formato nível/total (por exemplo, 6/20).
+NOVIDADES
+- Biblioteca ampliada de 100 para 107 exercícios únicos.
+- Novos exercícios: abdominal na máquina, abdominal no banco declinado, abdominal na bola suíça, elevação de pernas deitado, rosca simultânea com halteres, rosca martelo cruzada e tríceps na polia com barra reta.
+- Imagens revisadas em peito, costas, ombros, quadríceps, posteriores e glúteos.
+- Imagem do Tríceps Testa com Barra W substituída por fotografia específica de extensão de tríceps deitado com barra EZ/W.
+- Imagem do Cavalinho substituída e instrução reforçada: a barra passa entre as pernas; pés afastados, tronco inclinado com coluna neutra e puxada do triângulo em direção ao abdômen.
+- Imagens dos novos exercícios são individuais e associadas ao respectivo item; não há cartazes ou imagens com texto usados como thumbnails.
 
 PRESERVAÇÃO
-- Mantidas as opções de descanso, histórico, dados locais, integração visual aprovada e ocultação do backup Google na PWA.
-- Nenhuma chave de armazenamento ou estrutura de registro existente foi removida.
-- A pasta assets não é incluída nem alterada neste patch.
-
-ARQUIVOS INCLUÍDOS
-- index.html, app.js, styles.css, manifest.webmanifest, sw.js e este LEIA-ME.txt.
+- Mantidos os cinco arquivos principais e todas as funcionalidades da v1.9.2.
+- Mantida a pasta assets existente; apenas as imagens listadas no patch são adicionadas/substituídas.
+- Nenhuma chave de armazenamento local, histórico de treino, carga, série, repetição ou preferências foi removida.
+- Notificações push não foram implementadas na PWA.
 
 INSTALAÇÃO
-1. Faça backup do repositório e exporte um backup local dos dados.
-2. Extraia a pasta patch-v1.9.2.
-3. Substitua na raiz os cinco arquivos: index.html, app.js, styles.css, manifest.webmanifest e sw.js.
-4. Não substitua a pasta assets nem apague assets/exercises.
+1. Faça backup do repositório e dos dados locais.
+2. Extraia a pasta patch-v1.10.0.
+3. Copie index.html, app.js, styles.css, manifest.webmanifest e sw.js para a raiz do projeto, substituindo os arquivos anteriores.
+4. Copie o conteúdo de assets/exercises para a pasta correspondente do projeto, permitindo substituir os arquivos de imagem existentes.
 5. Publique no GitHub Pages e abra o app para atualizar o cache.
 
-VALIDAÇÃO TÉCNICA
-- Sintaxe JavaScript de app.js e sw.js verificada com Node.js.
+VALIDAÇÃO
+- Verificada sintaxe JavaScript de app.js e sw.js com Node.js.
 - Manifesto validado como JSON.
-- Versões dos arquivos e chave de cache atualizadas para v1.9.2.
-- Verificados os três tipos de campo de equipamento e os eventos de recálculo.
-- Testados os fatores de intensidade em escalas 1–10 e 1–20, descrições baixa/moderada/alta e entradas inválidas.
-- Verificada a persistência dos dados de cardio, calorias manuais e MET estimado.
-- Integridade do ZIP conferida.
-- Aparência final, sticky footer e cor do botão ainda devem ser confirmadas no Android após a publicação.
+- Conferidos 107 IDs únicos de exercícios, existência de imagens para todos os IDs e ausência de arquivos ausentes na lista de cache.
+- Integridade do ZIP verificada.
+- Revisão visual manual das imagens atualizadas concluída para os itens descritos neste patch; a validação final no Android deve ser realizada após a publicação.
