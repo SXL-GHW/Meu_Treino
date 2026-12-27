@@ -4855,7 +4855,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 @media(max-width:380px){.achievement-card{gap:9px;padding:10px;}.achievement-medal{width:54px;height:54px;flex-basis:54px;}.achievement-medal>span{font-size:24px;}.achievement-card-top{align-items:flex-start;flex-direction:column;gap:3px;}}
 
 
-/* v1.16.1 — Ações de progresso lado a lado, ordenação das conquistas e insígnia final. */
+/* v1.17.0 — Ações de progresso lado a lado, ordenação das conquistas e insígnia final. */
 .progress-top-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:stretch!important;gap:8px!important;width:100%!important;margin:8px 0 14px!important;}
 .progress-top-actions>.workout-generator-shortcut{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;width:100%!important;min-width:0!important;min-height:52px!important;height:auto!important;margin:0!important;padding:9px 10px!important;box-sizing:border-box!important;white-space:normal!important;text-align:left!important;line-height:1.18!important;font-size:calc(11px * var(--font-scale,1))!important;}
 .progress-top-actions .progress-action-label{display:block!important;flex:1 1 auto!important;min-width:0!important;font-size:inherit!important;line-height:inherit!important;overflow-wrap:anywhere!important;}
@@ -4876,3 +4876,31 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .achievement-grand-progress{height:5px!important;overflow:hidden!important;border-radius:99px!important;background:var(--line)!important;}
 .achievement-grand-progress i{display:block!important;height:100%!important;border-radius:inherit!important;background:#c49b35!important;}
 @media(max-width:370px){.progress-top-actions{gap:6px!important}.progress-top-actions>.workout-generator-shortcut{gap:5px!important;padding:8px 7px!important;font-size:calc(10px * var(--font-scale,1))!important}.progress-top-actions .progress-achievement-icon{font-size:15px!important}.achievement-sort-control{align-items:flex-start!important;flex-direction:column!important}.achievement-sort-control select{width:100%!important;max-width:100%!important;flex-basis:auto!important}}
+
+
+/* v1.17.0 — Ícones 3D compactos nos botões principais, sem alterar o layout existente. */
+.ui-3d-icon{
+ display:inline-block!important;
+ width:24px!important;height:24px!important;flex:0 0 24px!important;
+ max-width:24px!important;max-height:24px!important;object-fit:contain!important;
+ vertical-align:middle!important;line-height:1!important;
+ filter:drop-shadow(0 1px 1px rgba(0,0,0,.32)) drop-shadow(0 0 2px var(--accent))!important;
+}
+#workoutListHead .workout-list-actions .ui-3d-icon{width:22px!important;height:22px!important;flex-basis:22px!important;max-width:22px!important;max-height:22px!important;}
+#workoutListHead .workout-generator-shortcut,#workoutListHead .library-list-shortcut{gap:7px!important;}
+.global-menu-item-icon .ui-3d-icon{width:30px!important;height:30px!important;max-width:30px!important;max-height:30px!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.34)) drop-shadow(0 0 3px var(--accent))!important;}
+.activity-open-entry{gap:8px!important;}
+.activity-open-entry .ui-3d-icon{width:24px!important;height:24px!important;flex-basis:24px!important;}
+.diet-top-actions .diet-open-generator .diet-action-icon.ui-3d-icon{display:inline-block!important;width:21px!important;height:21px!important;flex:0 0 21px!important;max-width:21px!important;max-height:21px!important;margin:0 5px 0 0!important;vertical-align:middle!important;}
+.diet-top-actions .diet-open-catalog{gap:6px!important;}
+.diet-top-actions .diet-open-catalog .ui-3d-icon{width:22px!important;height:22px!important;flex:0 0 22px!important;max-width:22px!important;max-height:22px!important;}
+.progress-top-actions .progress-action-icon.ui-3d-icon,.progress-top-actions .progress-achievement-icon.ui-3d-icon{display:block!important;width:23px!important;height:23px!important;flex:0 0 23px!important;max-width:23px!important;max-height:23px!important;font-size:0!important;}
+@media(max-width:390px){
+ #workoutListHead .workout-list-actions .ui-3d-icon{width:20px!important;height:20px!important;flex-basis:20px!important;max-width:20px!important;max-height:20px!important;}
+ .diet-top-actions .diet-open-generator .diet-action-icon.ui-3d-icon,.diet-top-actions .diet-open-catalog .ui-3d-icon{width:19px!important;height:19px!important;flex-basis:19px!important;max-width:19px!important;max-height:19px!important;}
+ .progress-top-actions .progress-action-icon.ui-3d-icon,.progress-top-actions .progress-achievement-icon.ui-3d-icon{width:21px!important;height:21px!important;flex-basis:21px!important;max-width:21px!important;max-height:21px!important;}
+}
+
+/* Acentos vermelhos das ilustrações metálicas acompanham a tonalidade principal escolhida. */
+.ui-3d-icon-theme-tinted{filter:hue-rotate(var(--ui-3d-hue,0deg)) drop-shadow(0 1px 1px rgba(0,0,0,.32)) drop-shadow(0 0 2px var(--accent))!important;}
+.global-menu-item-icon .ui-3d-icon-theme-tinted{filter:hue-rotate(var(--ui-3d-hue,0deg)) drop-shadow(0 1px 2px rgba(0,0,0,.34)) drop-shadow(0 0 3px var(--accent))!important;}

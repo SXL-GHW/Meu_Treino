@@ -1,29 +1,21 @@
-MEU TREINO — VERSÃO 1.16.1
+MEU TREINO — VERSÃO 1.17.0
 
-NOVIDADES
+ALTERAÇÃO DESTA VERSÃO
 
-1. MEU PROGRESSO
-- Os botões “Registrar progresso da semana” e “Minhas conquistas” agora ficam lado a lado, com o mesmo padrão visual.
-- O botão de conquistas traz o troféu à esquerda e o contador à direita.
+Ícones 3D compactos foram aplicados aos atalhos principais de Treinos, Atividades, Dieta e Progresso, além dos ícones correspondentes no Menu Principal. Os ícones mantêm dimensões reduzidas para preservar a altura, o alinhamento, o texto, as setas e os contadores dos botões atuais. O brilho discreto acompanha a cor de destaque do tema.
 
-2. TELA MINHAS CONQUISTAS
-- O cabeçalho e o botão “Voltar” seguem o padrão da Biblioteca de exercícios: seta à direita, alinhada ao título.
-- Novo seletor de ordenação: ordem original, bloqueadas primeiro, em andamento primeiro ou desbloqueadas primeiro.
-- A coleção foi ampliada de 40 para 60 conquistas regulares.
-- Os 40 IDs, raridades e pontuações anteriores foram preservados para manter as conquistas já obtidas.
-- Nova categoria “Versatilidade”, com objetivos por quantidade de planos de treino diferentes concluídos.
-- Nova insígnia especial “Lenda do Meu Treino”, desbloqueada ao completar as 60 conquistas. Ela é exibida à parte e não altera o total de 60.
+INSTALAÇÃO DO PATCH
 
-PRESERVAÇÃO DOS DADOS
-- Mantida a chave achievementUnlocksV1 e todos os IDs das 40 conquistas existentes.
-- As 20 novas conquistas têm IDs inéditos.
-- A insígnia especial usa a chave achievementCompletionBadgeV1.
-- O manifesto mantém a identidade instalada do PWA.
-- Não limpe os dados do navegador ou do aplicativo durante a atualização.
+1. Extraia o arquivo meu-treino-web-v1.17.0-patch.zip.
+2. Copie os arquivos e a pasta assets/ui-icons para a raiz do repositório do GitHub Pages, mantendo a estrutura de pastas.
+3. Aceite substituir index.html, app.js, styles.css, sw.js e manifest.webmanifest.
+4. Publique as alterações.
+5. Abra o aplicativo novamente com conexão à internet para receber os novos arquivos do cache.
 
-INSTALAÇÃO
-- Patch incremental: copie/substitua os arquivos incluídos no ZIP na raiz do repositório GitHub Pages.
-- Pacote completo: publique o conteúdo da pasta do aplicativo.
-- Após publicar, abra o app conectado à internet para receber a atualização do Service Worker.
+DADOS
 
-VERSÃO 1.16.1 — 27/12/2026
+Esta atualização não altera as chaves de armazenamento local nem os registros de treinos, favoritos, atividades, dieta, progresso ou conquistas. Não limpe os dados do navegador.
+
+NOTA
+
+Os ícones são arquivos locais incluídos no cache offline do PWA. Os contornos e o realce dos botões continuam usando as cores configuradas no tema. A conferência visual final deve ser feita no aparelho após a publicação.
