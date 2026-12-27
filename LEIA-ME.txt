@@ -1,33 +1,42 @@
-MEU TREINO — VERSÃO 1.14.0
+MEU TREINO — VERSÃO 1.14.1
+Correção visual de Treinos favoritos
 
-Base: versão 1.13.0.
+BASE
+Atualização corretiva sobre a versão 1.14.0. Esta versão mantém a lógica de favoritos criada na 1.14.0 e altera apenas a apresentação e o acesso à gestão.
 
-NOVIDADE: TREINOS FAVORITOS
-- Um único card “Treinos favoritos”, fixado na primeira posição da tela Treinos, antes da programação semanal.
-- O card contém quatro posições internas (Favorito 1 a Favorito 4), em vez de quatro cards separados.
-- Cada posição salva uma cópia independente da programação semanal completa: todos os treinos, exercícios, ordem dos exercícios, séries, repetições, descansos, dias de treino e dias de descanso.
-- O usuário pode nomear cada favorito, aplicar uma programação salva, substituir explicitamente uma posição ou remover um favorito.
-- A geração de novos treinos e as edições da programação atual não alteram os favoritos salvos.
-- Ao aplicar um favorito, a programação semanal atual é substituída pela cópia salva; os favoritos permanecem intactos.
-- A aplicação reinicia o estado de conclusão da programação atual, preservando histórico de atividades, cargas e demais dados de progresso.
-- Os favoritos são guardados no armazenamento local do aparelho/navegador, junto aos demais dados locais do aplicativo.
+ALTERAÇÃO PRINCIPAL — CARD COMPACTO
+- “Treinos favoritos” agora aparece como um único card compacto na primeira posição da grade da tela Treinos.
+- O card utiliza o mesmo padrão de dimensão e aparência dos cards dos dias da semana (ex.: Segunda-feira), sem ocupar a largura inteira da tela.
+- O título “Treinos Favoritos” fica à esquerda e o botão “Gerenciar” à direita.
+- O card contém quatro linhas verticais: Favorito 1, Favorito 2, Favorito 3 e Favorito 4.
+- Ao tocar em uma posição preenchida, o aplicativo solicita confirmação e aplica a programação semanal salva.
+- Posições vazias aparecem desativadas; para preenchê-las, use “Gerenciar”.
 
-PRESERVAÇÃO
-- Mantida a base funcional 1.13.0, incluindo Minha Dieta e busca de produtos industrializados.
-- Mantidos os 107 exercícios cadastrados, os pares de imagens por gênero existentes, registros, cargas, histórico, perfil e configurações.
-- Nenhum favorito é sobrescrito automaticamente pela geração de treinos.
+POPUP GERENCIAR
+- Um único popup lista as quatro posições.
+- Posições vazias permitem salvar a programação semanal atual.
+- Posições preenchidas permitem carregar, substituir ou remover o favorito correspondente.
+- Substituir ou remover uma posição não modifica as outras.
+
+PRESERVAÇÃO DOS DADOS
+- A chave local favoriteWeeklyPlansV1 foi mantida; os favoritos salvos na versão 1.14.0 continuam disponíveis.
+- Gerar ou editar a programação semanal atual não altera os favoritos.
+- Aplicar um favorito continua substituindo apenas a programação semanal atual, mantendo o favorito salvo.
+- Histórico, cargas, perfil, configurações, dieta e demais dados locais não são apagados pela atualização.
 
 INSTALAÇÃO DO PATCH
-1. Extraia meu-treino-web-v1.14.0-patch.zip.
-2. Copie o conteúdo da pasta patch-v1.14.0 para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
-3. Faça commit/push e publique no GitHub Pages.
-4. Abra o aplicativo novamente. Não apague os dados locais nem o armazenamento do navegador.
+1. Extraia meu-treino-web-v1.14.1-patch.zip.
+2. Abra a pasta patch-v1.14.1.
+3. Copie seu conteúdo para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
+4. Faça commit/push e publique no GitHub Pages.
+5. Abra novamente o aplicativo no Android. Não limpe os dados do site nem o armazenamento local.
 
 VALIDAÇÃO REALIZADA
-- Sintaxe JavaScript verificada com node --check.
-- Integridade estática dos quatro slots e das ações Salvar, Aplicar, Substituir e Remover verificada.
-- O Service Worker foi atualizado para o cache forge-treino-v1-14-0 com lista de arquivos sem duplicidades.
-- Os arquivos do precache foram conferidos no pacote completo.
+- JavaScript verificado com node --check.
+- Estrutura do card, quatro posições, botões de acesso rápido e ações do popup conferidos estaticamente.
+- Service Worker atualizado para forge-treino-v1-14-1.
+- 139 URLs de precache conferidas: sem duplicidades e sem arquivos ausentes.
+- Integridade dos arquivos ZIP conferida.
 
 PENDENTE
-- Teste final no GitHub Pages e no Android/PWA com os dados reais do usuário.
+- Teste visual e funcional publicado no GitHub Pages e no Android real. Esta etapa depende da instalação pelo usuário.

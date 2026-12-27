@@ -1154,20 +1154,40 @@ function removeFavoritePlan(index){
  });
 }
 function renderFavoritePlansCard(){
- const filled=favoritePlans.filter(Boolean).length;
+ const rows=favoritePlans.map((favorite,index)=>{
+  const number=index+1;
+  if(!favorite)return `<button type="button" class="week-favorite-quick is-empty" disabled aria-label="Favorito ${number} vazio; use Gerenciar para salvar"><span class="week-favorite-quick-index">${number}</span><span class="week-favorite-quick-copy"><strong>Favorito ${number}</strong><small>Espaço disponível</small></span><span class="week-favorite-quick-mark" aria-hidden="true">☆</span></button>`;
+  const summary=favoritePlanSummary(favorite);
+  return `<button type="button" class="week-favorite-quick is-filled" data-favorite-quick="${index}" aria-label="Carregar favorito ${number}: ${escapeHtml(favorite.name)}"><span class="week-favorite-quick-index">${number}</span><span class="week-favorite-quick-copy"><strong>Favorito ${number}</strong><small>${escapeHtml(favorite.name)} · ${summary.scheduledDays} dias · ${summary.exercises} exercícios</small></span><span class="week-favorite-quick-mark" aria-hidden="true">★</span></button>`;
+ }).join('');
+ return `<article class="day week-favorites-card" aria-label="Treinos favoritos"><div class="day-card-top"><span class="num">Treinos Favoritos</span><button type="button" class="day-status week-favorites-manage" data-favorite-manage aria-haspopup="dialog">Gerenciar</button></div><div class="week-favorites-quick-list">${rows}</div></article>`;
+}
+function openFavoriteManagerModal(){
+ if($('#favoriteManagerModal'))return;
  const slots=favoritePlans.map((favorite,index)=>{
   const number=index+1;
-  if(!favorite)return `<article class="week-favorite-slot is-empty"><div class="week-favorite-slot-top"><span>FAVORITO ${number}</span><span class="week-favorite-star" aria-hidden="true">☆</span></div><div class="week-favorite-empty-copy"><strong>Espaço disponível</strong><p>Salve aqui uma programação semanal completa.</p></div><button type="button" class="week-favorite-save" data-favorite-save="${index}">＋ Salvar plano atual</button></article>`;
+  if(!favorite)return `<article class="favorite-manager-row is-empty"><div class="favorite-manager-copy"><strong>Favorito ${number}</strong><small>Espaço disponível para salvar a programação semanal atual.</small></div><button type="button" class="setting-btn favorite-manager-save" data-manager-save="${index}">＋ Salvar plano atual</button></article>`;
   const summary=favoritePlanSummary(favorite);
-  return `<article class="week-favorite-slot is-filled"><div class="week-favorite-slot-top"><span>FAVORITO ${number}</span><span class="week-favorite-star" aria-hidden="true">★</span></div><strong class="week-favorite-name">${escapeHtml(favorite.name)}</strong><p class="week-favorite-summary">${summary.scheduledDays} dias de treino · ${summary.exercises} exercícios</p><small class="week-favorite-date">Salvo em ${favoriteSavedDate(favorite)}</small><div class="week-favorite-actions"><button type="button" class="week-favorite-apply" data-favorite-apply="${index}">Aplicar</button><button type="button" class="week-favorite-manage" data-favorite-replace="${index}">Substituir</button><button type="button" class="week-favorite-remove" data-favorite-remove="${index}" aria-label="Remover Favorito ${number}" title="Remover favorito">×</button></div></article>`;
+  return `<article class="favorite-manager-row is-filled"><div class="favorite-manager-copy"><strong>Favorito ${number} · ${escapeHtml(favorite.name)}</strong><small>${summary.scheduledDays} dias de treino · ${summary.exercises} exercícios · Salvo em ${favoriteSavedDate(favorite)}</small></div><div class="favorite-manager-actions"><button type="button" class="favorite-manager-apply" data-manager-apply="${index}">Carregar</button><button type="button" class="favorite-manager-replace" data-manager-replace="${index}">Substituir</button><button type="button" class="favorite-manager-remove" data-manager-remove="${index}">Remover</button></div></article>`;
  }).join('');
- return `<section class="week-favorites-card" aria-label="Treinos favoritos"><div class="week-favorites-heading"><div><small>SEUS PLANEJAMENTOS SALVOS</small><h3>Treinos favoritos <span>${filled}/4</span></h3><p>Guarde até quatro programações semanais completas. Gerar novos treinos não altera seus favoritos.</p></div><span class="week-favorites-fixed">★ FIXO NO TOPO</span></div><div class="week-favorites-grid">${slots}</div></section>`;
+ const modal=document.createElement('div');modal.id='favoriteManagerModal';modal.className='app-modal app-dialog-overlay';
+ modal.innerHTML=`<section class="modal-sheet app-dialog-sheet favorite-manager-sheet" role="dialog" aria-modal="true" aria-label="Gerenciar treinos favoritos"><div class="modal-head"><div><small>ACESSO RÁPIDO À SUA SEMANA</small><h2>Gerenciar favoritos</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Salve a programação semanal atual em uma posição vazia ou carregue, substitua ou remova um favorito. Gerar novos treinos não altera os favoritos salvos.</p><div class="favorite-manager-list">${slots}</div><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Fechar</button></div></section>`;
+ document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
+ const close=()=>closeAppDialog(modal);
+ const runAfterClose=action=>{close();setTimeout(action,180);};
+ modal.querySelector('.modal-close').onclick=close;
+ modal.querySelector('.app-dialog-cancel').onclick=close;
+ modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ const onKey=event=>{if(event.key==='Escape'&&modal.isConnected){close();document.removeEventListener('keydown',onKey);}};
+ document.addEventListener('keydown',onKey);
+ modal.querySelectorAll('[data-manager-save]').forEach(button=>button.onclick=()=>runAfterClose(()=>promptSaveFavorite(Number(button.dataset.managerSave))));
+ modal.querySelectorAll('[data-manager-apply]').forEach(button=>button.onclick=()=>runAfterClose(()=>applyFavoritePlan(Number(button.dataset.managerApply))));
+ modal.querySelectorAll('[data-manager-replace]').forEach(button=>button.onclick=()=>runAfterClose(()=>promptReplaceFavorite(Number(button.dataset.managerReplace))));
+ modal.querySelectorAll('[data-manager-remove]').forEach(button=>button.onclick=()=>runAfterClose(()=>removeFavoritePlan(Number(button.dataset.managerRemove))));
 }
 function bindFavoritePlanActions(){
- document.querySelectorAll('[data-favorite-save]').forEach(button=>button.onclick=()=>promptSaveFavorite(Number(button.dataset.favoriteSave)));
- document.querySelectorAll('[data-favorite-apply]').forEach(button=>button.onclick=()=>applyFavoritePlan(Number(button.dataset.favoriteApply)));
- document.querySelectorAll('[data-favorite-replace]').forEach(button=>button.onclick=()=>promptReplaceFavorite(Number(button.dataset.favoriteReplace)));
- document.querySelectorAll('[data-favorite-remove]').forEach(button=>button.onclick=()=>removeFavoritePlan(Number(button.dataset.favoriteRemove)));
+ document.querySelector('[data-favorite-manage]')?.addEventListener('click',openFavoriteManagerModal);
+ document.querySelectorAll('[data-favorite-quick]').forEach(button=>button.addEventListener('click',()=>applyFavoritePlan(Number(button.dataset.favoriteQuick))));
 }
 function renderDays(){
  const completedCount=completed.filter(id=>workouts.some(w=>w.id===id)).length;
@@ -3691,7 +3711,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.14.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.14.1</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -3725,6 +3745,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.14.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.14.1',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
