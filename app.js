@@ -911,7 +911,7 @@ function syncWorkoutStateToWatch(){
   exerciseIndex:watchExerciseIndex,exerciseNumber:watchExerciseIndex+1,
   exerciseCount:current.items.length,exerciseName:item.name,muscle:item.muscle||'',
   reps:effectiveReps(item),series:effectiveSeries(item),seriesDone:done,
-  load:formatLoad(exerciseLoads[item.uid]),restSeconds:isCardioExercise(item)?0:restSeconds(item.rest),
+  load:formatLoad(exerciseLoads[item.uid]),bodyweight:Boolean(item.bodyweight),restSeconds:isCardioExercise(item)?0:restSeconds(item.rest),
   restActive:!$('#timer').classList.contains('hidden')&&seconds>0&&!timerPaused,restPaused:timerPaused,remainingSeconds:!$('#timer').classList.contains('hidden')?seconds:0,
   updatedAt:Date.now()
  };
@@ -1063,7 +1063,7 @@ function saveFavoritePlans(nextSlots){
 }
 function makeCurrentFavoriteSnapshot(name){
  return {
-  name:String(name||'Meu treino favorito').trim().slice(0,70),
+  name:String(name||'Meu treino favorito').trim().slice(0,18),
   savedAt:new Date().toISOString(),
   planWeeks,
   planStartDate,
@@ -1097,7 +1097,8 @@ function promptSaveFavorite(index){
   title:`Salvar no Favorito ${slot}`,
   message:'Salve uma cópia da programação semanal completa. Ela ficará protegida mesmo quando você gerar novos treinos.',
   value:`Meu treino ${slot}`,
-  placeholder:'Nome do planejamento',
+  placeholder:'Nome do planejamento (até 18 caracteres)',
+  maxLength:18,
   confirmLabel:'Salvar favorito',
   onSave:name=>saveCurrentPlanToFavorite(index,name)
  });
@@ -1107,8 +1108,9 @@ function promptReplaceFavorite(index){
  showTextInputDialog({
   title:`Substituir Favorito ${index+1}`,
   message:`A programação salva como “${existing.name}” será substituída por uma cópia da programação semanal atual. Os outros favoritos não serão alterados.`,
-  value:existing.name,
-  placeholder:'Nome do novo planejamento',
+  value:String(existing.name||'').slice(0,18),
+  placeholder:'Nome do novo planejamento (até 18 caracteres)',
+  maxLength:18,
   confirmLabel:'Substituir favorito',
   onSave:name=>saveCurrentPlanToFavorite(index,name,{replace:true})
  });
@@ -1156,9 +1158,9 @@ function removeFavoritePlan(index){
 function renderFavoritePlansCard(){
  const rows=favoritePlans.map((favorite,index)=>{
   const number=index+1;
-  if(!favorite)return `<button type="button" class="week-favorite-quick is-empty" disabled aria-label="Favorito ${number} vazio; use Gerenciar para salvar"><span class="week-favorite-quick-index">${number}</span><span class="week-favorite-quick-copy"><strong>Favorito ${number}</strong><small>Espaço disponível</small></span><span class="week-favorite-quick-mark" aria-hidden="true">☆</span></button>`;
-  const summary=favoritePlanSummary(favorite);
-  return `<button type="button" class="week-favorite-quick is-filled" data-favorite-quick="${index}" aria-label="Carregar favorito ${number}: ${escapeHtml(favorite.name)}"><span class="week-favorite-quick-index">${number}</span><span class="week-favorite-quick-copy"><strong>Favorito ${number}</strong><small>${escapeHtml(favorite.name)} · ${summary.scheduledDays} dias · ${summary.exercises} exercícios</small></span><span class="week-favorite-quick-mark" aria-hidden="true">★</span></button>`;
+  if(!favorite)return `<button type="button" class="week-favorite-quick is-empty" disabled aria-label="Favorito ${number} vazio; use Gerenciar para salvar"><span class="week-favorite-quick-index">${number}</span><span class="week-favorite-quick-copy"><strong>Favorito ${number}</strong></span><span class="week-favorite-quick-mark" aria-hidden="true">☆</span></button>`;
+  const name=String(favorite.name||`Favorito ${number}`).trim().slice(0,18);
+  return `<button type="button" class="week-favorite-quick is-filled" data-favorite-quick="${index}" aria-label="Carregar favorito ${number}: ${escapeHtml(favorite.name||name)}" title="${escapeHtml(favorite.name||name)}"><span class="week-favorite-quick-index">${number}</span><span class="week-favorite-quick-copy"><strong>${escapeHtml(name)}</strong></span><span class="week-favorite-quick-mark" aria-hidden="true">★</span></button>`;
  }).join('');
  return `<article class="day week-favorites-card" aria-label="Treinos favoritos"><div class="day-card-top"><span class="num">Treinos Favoritos</span><button type="button" class="day-status week-favorites-manage" data-favorite-manage aria-haspopup="dialog">Gerenciar</button></div><div class="week-favorites-quick-list">${rows}</div></article>`;
 }
@@ -1219,7 +1221,7 @@ function renderDays(){
    ${shiftControls}
   </article>`;
  }).join('');
- $('#days').innerHTML=`${renderFavoritePlansCard()}${dayCards}`;
+ $('#days').innerHTML=`<div class="week-schedule-note"><strong>Programação semanal</strong><span>${workouts.length} dia(s) de treino distribuídos na semana. Use as setas para trocar treinos e descansos entre dias vizinhos.</span></div>${renderFavoritePlansCard()}${dayCards}`;
  bindFavoritePlanActions();
  renderWorkoutHistory();
  document.querySelectorAll('.day-main').forEach(btn=>btn.onclick=()=>openWorkout(Number(btn.dataset.id)));
@@ -1728,6 +1730,8 @@ function setExerciseSettings(item,seriesValue,repsValue){
  if(!reps){showAppToast('Informe as repetições ou a duração.');return false;}
  item.series=sets;item.reps=reps;item.individual=true;
  const done=checks[item.uid]||[];checks[item.uid]=done.filter(n=>n<sets);
+ const owner=workouts.find(workout=>(workout.items||[]).some(entry=>entry.uid===item.uid));
+ if(owner)refreshWorkoutDuration(owner);
  saveWorkouts();saveChecks();return true;
 }
 
@@ -1756,8 +1760,8 @@ function openPrescriptionEditor(key){
   const reps=modal.querySelector('#prescriptionReps').value;
   if(!setExerciseSettings(item,series,reps))return;
   close();
-  renderWorkout();
-  showAppToast('Séries e repetições atualizadas.','success');
+  renderWorkout();renderDays();
+  showAppToast('Séries, repetições e tempo estimado atualizados.','success');
  };
  modal.querySelector('#prescriptionSeries').focus();
 }
@@ -1769,8 +1773,8 @@ function moveExercise(key,direction){
  if(nextIndex<0||nextIndex>=current.items.length)return;
  const scrollTop=window.scrollY;
  [current.items[index],current.items[nextIndex]]=[current.items[nextIndex],current.items[index]];
- saveWorkouts();
- renderWorkout();
+ refreshWorkoutDuration(current);saveWorkouts();
+ renderWorkout();renderDays();
  requestAnimationFrame(()=>window.scrollTo({top:scrollTop,behavior:'instant'}));
 }
 
@@ -1801,20 +1805,23 @@ function promptFinishWhenComplete(){
  finishPromptShown=true;
  setTimeout(()=>{if(current&&workoutIsFullyComplete())openWorkoutFinishDialog();else finishPromptShown=false;},180);
 }
-function commitSetRecord(key,n,repsValue,loadValue,{startRest=true}={}){
+function commitSetRecord(key,n,repsValue,loadValue,{startRest=true,bodyweight}={}){
  const item=current?.items.find(entry=>entry.uid===key);
  if(!item||n<0||n>=effectiveSeries(item))return false;
  const reps=String(repsValue??'').trim().slice(0,24);
  if(!reps){showAppToast('Informe as repetições realizadas ou a duração.');return false;}
- const parsedLoad=loadValue===null||loadValue===undefined?null:Number(loadValue);
+ const usesBodyweight=bodyweight===undefined?Boolean(item.bodyweight):Boolean(bodyweight);
+ const parsedLoad=usesBodyweight?null:(loadValue===null||loadValue===undefined?null:Number(loadValue));
  if(parsedLoad!==null&&(!Number.isFinite(parsedLoad)||parsedLoad<0||parsedLoad>999)){showAppToast('Informe uma carga válida, por exemplo 12,5.');return false;}
+ if(bodyweight!==undefined)item.bodyweight=usesBodyweight;
+ if(usesBodyweight)delete exerciseLoads[key];
  const previous=checks[key]||[];
  const wasDone=previous.includes(n);
  setDetails[key]??={};
- setDetails[key][n]={reps,load:parsedLoad,updatedAt:new Date().toISOString()};
+ setDetails[key][n]={reps,load:parsedLoad,bodyweight:usesBodyweight,updatedAt:new Date().toISOString()};
  if(!wasDone)checks[key]=[...previous,n].sort((a,b)=>a-b);
- if(parsedLoad!==null)exerciseLoads[key]=parsedLoad;
- saveSetDetails();saveChecks();saveLoads();
+ if(parsedLoad!==null)exerciseLoads[key]=parsedLoad;else delete exerciseLoads[key];
+ saveWorkouts();saveSetDetails();saveChecks();saveLoads();
  updateSetCompletionUI(key,n);
  if(startRest&&!wasDone&&!isCardioExercise(item)&&!workoutIsFullyComplete())startTimer(restSeconds(item.rest));
  else syncWorkoutStateToWatch();
@@ -1979,6 +1986,7 @@ function openSetCompletionDialog(key,n){
  const repsValue=saved?.reps||effectiveReps(item);
  const hasSavedLoad=saved&&Object.prototype.hasOwnProperty.call(saved,'load');
  const loadValue=hasSavedLoad?saved.load:(exerciseLoads[key]??null);
+ const bodyweightValue=saved&&Object.prototype.hasOwnProperty.call(saved,'bodyweight')?Boolean(saved.bodyweight):Boolean(item.bodyweight);
  const canCustomize=prefs.customSeries!==false;
  const modal=document.createElement('div');
  modal.className='app-modal app-dialog-overlay';
@@ -1986,9 +1994,10 @@ function openSetCompletionDialog(key,n){
   <div class="modal-head"><div><small>SÉRIE ${n+1} DE ${effectiveSeries(item)}</small><h2>${escapeHtml(item.name)}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <div class="set-entry-fields">
    <label>Reps. / duração<input id="setEntryReps" type="text" inputmode="text" maxlength="24" value="${escapeHtml(repsValue)}" ${canCustomize?'':'disabled'}></label>
-   <label>Carga (kg)<input id="setEntryLoad" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 12,5" value="${loadValue===null||loadValue===undefined?'':escapeHtml(formatLoad(loadValue))}" ${canCustomize?'':'disabled'}></label>
+   <label>Carga (kg)<input id="setEntryLoad" type="text" inputmode="decimal" autocomplete="off" placeholder="${bodyweightValue?'Sem carga externa':'Ex.: 12,5'}" value="${bodyweightValue||loadValue===null||loadValue===undefined?'':escapeHtml(formatLoad(loadValue))}" ${canCustomize&&!bodyweightValue?'':'disabled'}></label>
   </div>
-  <p class="set-entry-note">${canCustomize?'Os valores ficam registrados somente nesta série.':'A personalização está desativada; serão usados os valores padrão.'}</p>
+  <label class="set-entry-bodyweight"><input id="setEntryBodyweight" type="checkbox" ${bodyweightValue?'checked':''}> <span>Peso corporal (sem carga externa)</span></label>
+  <p class="set-entry-note" id="setEntryNote">${bodyweightValue?'Peso corporal selecionado. Não é necessário informar carga.':canCustomize?'Os valores ficam registrados somente nesta série.':'A personalização está desativada; serão usados os valores padrão.'}</p>
   ${wasDone?'<button type="button" class="set-entry-unmark">Desmarcar esta série</button>':''}
   <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">${wasDone?'Salvar alterações':'Concluir série'}</button></div>
  </section>`;
@@ -1998,11 +2007,20 @@ function openSetCompletionDialog(key,n){
  modal.querySelector('.modal-close').onclick=close;
  modal.querySelector('.app-dialog-cancel').onclick=close;
  modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ const bodyweightToggle=modal.querySelector('#setEntryBodyweight'),loadInput=modal.querySelector('#setEntryLoad'),note=modal.querySelector('#setEntryNote');
+ const priorLoadText=loadValue===null||loadValue===undefined?'':formatLoad(loadValue);
+ bodyweightToggle.addEventListener('change',()=>{
+  loadInput.disabled=bodyweightToggle.checked||!canCustomize;
+  if(bodyweightToggle.checked){loadInput.value='';loadInput.placeholder='Sem carga externa';}
+  else{loadInput.placeholder='Ex.: 12,5';if(!loadInput.value)loadInput.value=priorLoadText;}
+  note.textContent=bodyweightToggle.checked?'Peso corporal selecionado. Não é necessário informar carga.':canCustomize?'Os valores ficam registrados somente nesta série.':'A personalização está desativada; serão usados os valores padrão.';
+ });
  modal.querySelector('.app-dialog-confirm').onclick=()=>{
   const reps=modal.querySelector('#setEntryReps').value;
-  const parsedLoad=parseLoad(modal.querySelector('#setEntryLoad').value);
-  if(Number.isNaN(parsedLoad)){showAppToast('Digite uma carga válida, por exemplo 12,5.');modal.querySelector('#setEntryLoad').focus();return;}
-  if(commitSetRecord(key,n,reps,parsedLoad,{startRest:true}))close();
+  const isBodyweight=bodyweightToggle.checked;
+  const parsedLoad=isBodyweight?null:parseLoad(loadInput.value);
+  if(Number.isNaN(parsedLoad)){showAppToast('Digite uma carga válida, por exemplo 12,5.');loadInput.focus();return;}
+  if(commitSetRecord(key,n,reps,parsedLoad,{startRest:true,bodyweight:isBodyweight}))close();
  };
  const unmark=modal.querySelector('.set-entry-unmark');
  if(unmark)unmark.onclick=()=>{
@@ -2051,7 +2069,7 @@ function renderWorkout(){
      ${item.kind==='cardio'?`<div class="exercise-meta-v5 cardio-meta"><span>◷ Registro cardiovascular</span></div>
      <div class="cardio-entry-summary">${cardioSummaryMarkup(setDetails[key]?.[0])}</div>
      <div class="cardio-entry-actions"><button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog"><span class="set-indicator">${count.includes(0)?'●':'＋'}</span><span>${count.includes(0)?'Editar detalhes da sessão':'Registrar detalhes da sessão'}</span></button>${count.includes(0)?'<span class="cardio-complete-label">Registrado</span>':''}</div>`:
-     `<div class="exercise-meta-v5"><span>◷ Descanso ${escapeHtml(item.rest||'60–90 s')}</span></div>
+     `<div class="exercise-meta-v5"><span>◷ Descanso ${escapeHtml(item.rest||'60–90 s')}</span>${item.bodyweight?'<span class="bodyweight-status">Peso corporal</span>':''}</div>
      <div class="sets-v5" style="--set-count:${series}" aria-label="${series} séries">${Array.from({length:series},(_,n)=>`<button class="set ${count.includes(n)?'checked':''}" type="button" data-key="${key}" data-n="${n}" aria-label="Abrir registro da série ${n+1}" aria-pressed="${count.includes(n)}" title="Série ${n+1}"><span class="set-indicator">${count.includes(n)?'●':'○'}</span><span>Série ${n+1}</span></button>`).join('')}</div>
      <div class="exercise-actions"><span class="rest">${count.length===series?'Séries concluídas':`${count.length} de ${series} séries marcadas`}</span><div><button type="button" data-rest="${restSeconds(item.rest)}">Iniciar descanso</button></div></div>`}
     </div></article>`;
@@ -2120,7 +2138,7 @@ function removeExercise(key){
  const name=current.items[index].name;
  showAppDialog({title:'Remover exercício?',message:`Deseja remover “${name}” deste treino? Os registros individuais das séries e a carga deste exercício também serão removidos.`,confirmLabel:'Remover exercício',cancelLabel:'Manter',onConfirm:()=>{
   const currentIndex=current.items.findIndex(e=>e.uid===key);if(currentIndex<0)return;
-  current.items.splice(currentIndex,1);delete checks[key];delete exerciseLoads[key];delete setDetails[key];saveWorkouts();saveChecks();saveLoads();saveSetDetails();renderWorkout();showAppToast(`${name} foi removido do treino.`,'success');
+  current.items.splice(currentIndex,1);delete checks[key];delete exerciseLoads[key];delete setDetails[key];refreshWorkoutDuration(current);saveWorkouts();saveChecks();saveLoads();saveSetDetails();renderWorkout();renderDays();showAppToast(`${name} foi removido do treino.`,'success');
  }});
 }
 function showAddExerciseModal(dayId){
@@ -2141,7 +2159,7 @@ function showAddExerciseModal(dayId){
   }else{const c=CATALOG_BY_ID[choice];data={...c};}
   const item={uid:uid('custom'),name:data.name,muscle:data.muscle,kind:data.kind,series:Math.max(1,Math.min(10,Number($('#newExerciseSeries').value)||3)),reps:$('#newExerciseReps').value.trim(),rest:exerciseRestLabel(data),tip:data.tip,image:data.image,individual:true};
   if(!item.reps){showAppToast('Informe as repetições ou duração.');return;}
-  const target=getWorkout(dayId);if(!target){showAppToast('Não foi possível localizar o treino selecionado.','error');return;}target.items.push(item);checks[item.uid]=[];saveWorkouts();saveChecks();modal.remove();goBackInApp();showAppToast(`${item.name} foi adicionado a ${workoutWeekday(target.id)||'treino'} · ${workoutDisplayName(target)}.`,'success');
+  const target=getWorkout(dayId);if(!target){showAppToast('Não foi possível localizar o treino selecionado.','error');return;}target.items.push(item);checks[item.uid]=[];refreshWorkoutDuration(target);saveWorkouts();saveChecks();modal.remove();goBackInApp();renderDays();showAppToast(`${item.name} foi adicionado a ${workoutWeekday(target.id)||'treino'} · ${workoutDisplayName(target)}.`,'success');
  };
 }
 function backToDays(){current=null;homeView.classList.add('hidden');$('#workout').classList.add('hidden');$('#days').classList.remove('hidden');$('#workoutListHead').classList.remove('hidden');$('#workoutHistory')?.classList.remove('hidden');extraView.classList.add('hidden');setActiveNav('treinos');renderDays();window.scrollTo(0,0);}
@@ -2149,6 +2167,10 @@ $('#backBtn').onclick=goBackInApp;
 function openWorkoutFinishDialog(){
  if(!current)return;
  finishPromptShown=true;
+ const strengthItems=current.items.filter(item=>!isCardioExercise(item));
+ const hasCardioItems=current.items.some(item=>isCardioExercise(item));
+ const allBodyweight=strengthItems.length>0&&!hasCardioItems&&strengthItems.every(item=>item.bodyweight===true);
+ const defaultFinishMet=allBodyweight?'3':'3.5';
  const elapsed=workoutStartedAt?Math.max(1,Math.round((Date.now()-workoutStartedAt)/60000)):Number(prefs.sessionMinutes)||60;
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet workout-finish-sheet" role="dialog" aria-modal="true" aria-label="Concluir treino">
@@ -2157,7 +2179,7 @@ function openWorkoutFinishDialog(){
   <div class="finish-fields">
    <label>Duração (min)<input id="finishDuration" type="number" min="1" max="600" step="1" value="${Math.min(600,elapsed)}"></label>
    <label>Calorias estimadas<input id="finishCalories" type="text" value="" placeholder="—" readonly aria-live="polite"></label>
-   <label class="finish-intensity-field">Tipo / intensidade<select id="finishMet"><option value="3.5">Musculação geral (MET 3,5)</option><option value="6">Musculação vigorosa (MET 6,0)</option><option value="5.8">Circuito / superséries (MET 5,8)</option><option value="7.3">Aeróbico geral (MET 7,3)</option><option value="3">Peso corporal (MET 3,0)</option></select></label>
+   <label class="finish-intensity-field">Tipo / intensidade<select id="finishMet"><option value="3.5" ${defaultFinishMet==='3.5'?'selected':''}>Musculação geral (MET 3,5)</option><option value="6">Musculação vigorosa (MET 6,0)</option><option value="5.8">Circuito / superséries (MET 5,8)</option><option value="7.3">Aeróbico geral (MET 7,3)</option><option value="3" ${defaultFinishMet==='3'?'selected':''}>Peso corporal (MET 3,0)</option></select></label>
   </div>
   <p class="note">${bodyProfile.weight>0?`Peso usado no cálculo: ${fmtKg(bodyProfile.weight)}.`:'Para calcular calorias, cadastre seu peso em Progresso. A sessão será salva mesmo sem esse dado.'} O resultado é uma estimativa, não uma medição direta.</p>
   <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Continuar no treino</button><button type="button" class="primary-btn app-dialog-confirm">Sim, concluir treino</button></div>
@@ -3420,13 +3442,13 @@ function showAppDialog({title,message,confirmLabel='Entendi',cancelLabel='',onCo
  modal.querySelector('.app-dialog-confirm').focus();
 }
 
-function showTextInputDialog({title,message,value='',placeholder='Digite aqui',confirmLabel='Salvar',onSave}){
+function showTextInputDialog({title,message,value='',placeholder='Digite aqui',confirmLabel='Salvar',maxLength=70,onSave}){
  const modal=document.createElement('div');
  modal.className='app-modal app-dialog-overlay';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
   <div class="modal-head"><div><small>MEU TREINO</small><h2>${escapeHtml(title)}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <p class="app-dialog-message">${escapeHtml(message)}</p>
-  <input class="app-dialog-input" id="appTextInput" type="text" maxlength="70" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}">
+  <input class="app-dialog-input" id="appTextInput" type="text" maxlength="${Math.max(1,Math.min(70,Number(maxLength)||70))}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}">
   <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">${escapeHtml(confirmLabel)}</button></div>
  </section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
@@ -3494,6 +3516,14 @@ function generatedExerciseMinutes(item,series){
 function estimateGeneratedWorkoutMinutes(items){
  const total=5+items.reduce((sum,item)=>sum+generatedExerciseMinutes(item,Number(item.series)||Number(prefs.series)||3),0);
  return Math.max(15,Math.ceil(total/5)*5);
+}
+function refreshWorkoutDuration(workout){
+ if(!workout)return 0;
+ const items=Array.isArray(workout.items)?workout.items:[];
+ const minutes=items.length?estimateGeneratedWorkoutMinutes(items):0;
+ workout.duration=`~ ${minutes} min`;
+ workout.plannedMinutes=minutes;
+ return minutes;
 }
 function generatorLevelScore(item,level){
  const d=String(item.difficulty||'Intermediário');
@@ -3711,7 +3741,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.14.2</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.14.3</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -3745,6 +3775,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.14.2',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.14.3',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

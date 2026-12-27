@@ -1,19 +1,33 @@
-MEU TREINO — VERSÃO 1.14.2
+MEU TREINO — VERSÃO 1.14.3
 
-Correção da posição do card Treinos Favoritos.
+AJUSTES INCLUÍDOS
 
-O card compacto de Treinos Favoritos permanece na mesma grade dos cards diários e ocupa a primeira posição. A programação aparece imediatamente depois, na ordem Segunda, Terça, Quarta, Quinta, Sexta, Sábado e Domingo. Foi removida a faixa de largura total que ficava entre Favoritos e os dias da semana e deslocava visualmente os cards.
+1. Programação semanal restaurada
+O card “Programação semanal” voltou para a posição original: logo abaixo dos botões “Gerar treinos” e “Biblioteca de exercícios”, ocupando toda a largura disponível. Abaixo dele aparece a grade dos favoritos e dos sete dias da semana.
 
-O conteúdo e as ações do card não foram alterados: os quatro acessos rápidos continuam dentro do mesmo card; favoritos preenchidos carregam a programação salva; Gerenciar abre o popup com as opções para salvar, carregar, substituir e remover cada posição. Gerar novos treinos continua sem alterar favoritos.
+2. Treinos Favoritos compactado
+O card de Favoritos continua na primeira célula da grade e agora acompanha as dimensões dos cards dos dias da semana. Os quatro botões internos foram compactados, removendo as linhas de texto secundárias. Ao salvar ou substituir um favorito, o nome digitado passa a ser o título do botão. O limite é de 18 caracteres para evitar quebra do layout. O botão “Gerenciar” também recebeu ajuste de largura e tipografia para manter o texto visível.
+
+3. Texto “Atalhos rápidos”
+O Menu Principal agora usa “atalhos rápidos” no texto explicativo sobre os acessos da navegação inferior.
+
+4. Tempo estimado do treino recalculado
+O tempo exibido no card do dia e no cabeçalho do treino passa a ser atualizado quando o usuário adiciona ou remove exercícios ou altera séries e repetições. A estimativa considera aquecimento, tempo aproximado de execução e intervalos de descanso. A duração real continua sendo registrada ao concluir o treino.
+
+5. Opção “Peso corporal”
+No registro de cada série, o usuário pode marcar “Peso corporal (sem carga externa)”. A opção desativa o campo de carga, salva essa informação no exercício e não exige informar peso externo. Quando todos os exercícios de musculação do treino estão marcados como peso corporal, a opção de intensidade “Peso corporal (MET 3,0)” é selecionada por padrão na finalização; ela ainda pode ser alterada pelo usuário.
+
+OBSERVAÇÃO SOBRE CALORIAS
+A estimativa atual do gasto do treino usa a duração, o peso corporal cadastrado no Perfil e a intensidade (MET) escolhida na finalização. Ela não calcula calorias de cada série individual a partir da carga digitada. A nova marcação “Peso corporal” registra corretamente a modalidade sem carga externa e ajuda a escolher o MET padrão quando todo o treino usa peso corporal.
 
 INSTALAÇÃO DO PATCH
-1. Extraia meu-treino-web-v1.14.2-patch.zip.
-2. Abra a pasta patch-v1.14.2.
-3. Copie todos os arquivos para a raiz do repositório do GitHub Pages, substituindo os arquivos existentes.
+1. Extraia meu-treino-web-v1.14.3-patch.zip.
+2. Abra a pasta patch-v1.14.3.
+3. Copie os arquivos para a raiz do repositório do GitHub Pages, substituindo os arquivos existentes.
 4. Faça commit e aguarde a publicação.
-5. Reabra o app no celular e confirme Meu Treino · v1.14.2 no menu.
+5. Reabra o app e confirme Meu Treino · v1.14.3 no Menu Principal.
 
-Não apague os dados do navegador nem o armazenamento local. Os favoritos salvos na versão 1.14.1 são mantidos.
+Não apague os dados do navegador nem o armazenamento local. As chaves existentes de favoritos, treinos, cargas, séries, histórico, perfil e progresso foram preservadas.
 
 VALIDAÇÃO
-A verificação estática confirma o card de favoritos como primeiro elemento dentro de #days, seguido diretamente pelos sete cards da semana, sem faixa intermediária. Os dados, handlers dos favoritos e popup de gerenciamento foram mantidos. O teste visual final deve ser feito no Android após publicar no GitHub Pages.
+Os arquivos JavaScript e o Service Worker foram validados sintaticamente; o manifesto, o conteúdo dos ZIPs e a lista de precache foram conferidos. O teste visual final deve ser feito no navegador/Android após a publicação.
