@@ -1,20 +1,21 @@
-MEU TREINO — VERSÃO 1.14.4
+MEU TREINO — VERSÃO 1.14.5
 
 AJUSTES DESTA VERSÃO
-- Limite do tamanho dos textos corrigido para 100% a 150%, com padrão inicial de 125%. Preferências antigas acima de 150% são limitadas a 150%.
-- Card de Favoritos: título encurtado para evitar corte, nomes personalizados com quebra automática de linha e ação “Gerenciar” sem contorno.
+1. O controle de tamanho dos textos continua exibindo 100% a 150%, em passos de 5%, com padrão inicial de 125%. A escala aplicada internamente é proporcionalmente mapeada de 100% a 175%.
+2. O card Treinos Favoritos agora usa o mesmo fundo, borda e detalhe circular dos cards dos dias da semana, acompanhando o tema e a cor de destaque.
+3. O título Treinos Favoritos pode quebrar linha como os títulos dos dias. Gerenciar usa a mesma cor discreta do rótulo TREINO e não possui contorno.
+4. Os quatro botões de favoritos têm alturas uniformes e mais compactas, com texto maior e quebra automática dos nomes.
+5. Os botões não mudam de cor quando um favorito é carregado. A diferença entre posição vazia e salva permanece no texto: vazio discreto; salvo mais claro.
 
 INSTALAÇÃO DO PATCH
-1. Faça backup local pelo menu Perfil e ajustes > Exportar backup.
-2. Extraia o conteúdo de patch-v1.14.4.zip.
-3. Copie e substitua os arquivos index.html, app.js, styles.css, manifest.webmanifest e sw.js na raiz do repositório GitHub Pages.
-4. Publique as alterações no GitHub Pages.
-5. Abra o aplicativo e aguarde a atualização do cache. Caso a versão antiga permaneça, feche e reabra o navegador/aplicativo; não apague os dados do site.
+1. Faça uma cópia de segurança do repositório atual.
+2. Extraia o conteúdo de meu-treino-web-v1.14.5-patch.zip.
+3. Copie os arquivos extraídos para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome.
+4. Publique as alterações normalmente pelo GitHub.
+5. Abra o app novamente e confira Meu Treino · v1.14.5 no Menu Principal.
 
-ATUALIZAÇÃO E DADOS
-- A identificação do PWA foi preservada.
-- As chaves do localStorage e os dados de treinos, favoritos, perfil, dieta, cargas e histórico foram mantidos.
-- Somente o valor salvo de escala de texto pode ser limitado a 150% na primeira abertura desta versão.
-
-VALIDAÇÃO
-A sintaxe do JavaScript, integridade dos ZIPs, lista de arquivos do cache e testes funcionais serão conferidos antes da entrega.
+IMPORTANTE
+- Não apague os dados do navegador nem o armazenamento local do aplicativo.
+- A chave de identificação do PWA foi preservada para manter a instalação existente.
+- A preferência fontScale continua armazenando o percentual escolhido no controle (100–150); a nova relação só altera a escala visual aplicada internamente.
+- A validação técnica não substitui a conferência visual no aparelho após a publicação.
