@@ -3354,19 +3354,21 @@ function generatePersonalizedPlan(config={}){
 let libraryCurrentItems=[];
 function renderLibrary(){
  const defaultDay=libraryDayId||current?.id||workouts.find(w=>!completed.includes(w.id))?.id||workouts[0]?.id||1;
+ const newExerciseIds=new Set(['abdominal-machine-crunch','decline-bench-crunch','swiss-ball-crunch','lying-leg-raise','alternating-dumbbell-curl','cross-body-hammer-curl','straight-bar-triceps-pushdown']);
+ const orderedCatalog=[...CATALOG].sort((a,b)=>Number(newExerciseIds.has(b.id))-Number(newExerciseIds.has(a.id)));
  const categories=['Todos',...new Set(CATALOG.map(item=>item.muscle))];
  const equipmentOptions=['Todos','Máquina','Barra / anilhas','Halteres','Polia','Peso corporal','Kettlebell','Cardio'];
  const difficultyOptions=['Todos','Iniciante','Intermediário','Avançado'];
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const filtered=CATALOG.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
+ const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.1.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com mais variações de academia, informações musculares e filtros por equipamento e nível.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.10.1</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com mais variações de academia, informações musculares e filtros por equipamento e nível.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>NÍVEL</small><div class="library-filters">${difficultyOptions.map(level=>`<button class="filter-chip ${libraryDifficulty===level?'selected':''}" type="button" data-library-difficulty="${escapeHtml(level)}">${escapeHtml(level)}</button>`).join('')}</div></div>
- <div class="library-count">${filtered.length} de ${CATALOG.length} exercícios encontrados • 25 novas opções nesta versão</div>
- <div class="library-grid">${filtered.map(item=>`<article class="library-card"><div class="library-image" aria-hidden="true"><img src="${imagePath(item.image)}" alt="Demonstração de ${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='assets/exercises/custom.svg'"></div><div class="library-card-body"><span class="library-muscle">${escapeHtml(item.muscle)}</span><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.equipmentGroup)} • ${escapeHtml(item.difficulty)}</p><div class="library-card-actions"><button type="button" data-catalog-detail="${item.id}">Detalhes</button><button type="button" class="add-catalog-btn" data-add-catalog="${item.id}">＋ Adicionar</button></div></div></article>`).join('')}</div>`;
+ <div class="library-count">${filtered.length} de ${CATALOG.length} exercícios encontrados • 7 novos exercícios nesta versão</div>
+ <div class="library-grid">${filtered.map(item=>`<article class="library-card"><div class="library-image" aria-hidden="true"><img src="${imagePath(item.image)}" alt="Demonstração de ${escapeHtml(item.name)}" loading="lazy" onerror="this.onerror=null;this.src='assets/exercises/custom.svg'"></div><div class="library-card-body"><span class="library-muscle">${escapeHtml(item.muscle)}${newExerciseIds.has(item.id)?' • NOVO':''}</span><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.equipmentGroup)} • ${escapeHtml(item.difficulty)}</p><div class="library-card-actions"><button type="button" data-catalog-detail="${item.id}">Detalhes</button><button type="button" class="add-catalog-btn" data-add-catalog="${item.id}">＋ Adicionar</button></div></div></article>`).join('')}</div>`;
  $('#libraryBack').onclick=goBackInApp;
  $('#librarySearch').oninput=e=>{librarySearch=e.target.value;const cursor=e.target.selectionStart;renderLibrary();const input=$('#librarySearch');input.focus();input.setSelectionRange(cursor,cursor);};
  $('#libraryTargetDay').onchange=e=>{libraryDayId=Number(e.target.value);};
@@ -3391,5 +3393,9 @@ const globalMenu=$('#globalMenu');if(globalMenu){globalMenu.addEventListener('cl
 renderDays();showMain('inicio');
 if(GOOGLE_DRIVE_BACKUP_ENABLED)setTimeout(()=>maybeRunScheduledDriveBackup(),1800);
 history.replaceState({myTreinoBase:true},'',location.href);history.pushState({myTreinoExitGuard:true},'',location.href);appHistoryReady=true;
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+if('serviceWorker' in navigator){
+ let serviceWorkerReloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.10.1',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+}
 
