@@ -1,15 +1,22 @@
-MEU TREINO — VERSÃO 1.17.2
+MEU TREINO — VERSÃO 1.17.3
 
-Ajuste desta versão:
-- Substituição do emoji de troféu por um ícone SVG desenhado, no mesmo padrão linear dos demais símbolos do aplicativo.
-- O ícone aparece no botão “Minhas conquistas” da tela Meu Progresso e no resumo da coleção.
-- Cor vinculada à cor de destaque do tema.
-- Dimensões e alinhamento do botão preservados.
+ALTERAÇÕES
+1. Tela Meu Progresso: botão “Registrar progresso da semana” centralizado.
+2. Botão “Minhas conquistas”: ícone de troféu desenhado posicionado junto ao início do texto; conjunto de ícone e texto centralizado, com contador preservado à direita.
+3. Tela Minhas Conquistas: resumo da coleção mantém o emoji de troféu, conforme solicitado.
+4. Datas: exibição de datas salvas agora utiliza ano com quatro dígitos (DD/MM/AAAA).
 
-Instalação:
-1. Faça backup dos arquivos atuais do repositório.
-2. Extraia o conteúdo do patch 1.17.2 na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique as alterações.
-4. Abra o aplicativo com conexão à internet para receber o novo cache.
+INSTALAÇÃO PELO PATCH
+1. Baixe e extraia meu-treino-web-v1.17.3-patch.zip.
+2. Copie os arquivos extraídos para a raiz do repositório do GitHub Pages, substituindo os arquivos de mesmo nome.
+3. Faça commit/push e aguarde a publicação do GitHub Pages.
+4. Abra o aplicativo com internet para receber a nova versão e o cache atualizado.
 
-Não limpe os dados do navegador nem o armazenamento local. A atualização não altera os registros do usuário.
+INSTALAÇÃO PELO PACOTE COMPLETO
+O ZIP completo contém a aplicação inteira. Publique o conteúdo da pasta meu-treino-web-v1.17.3 na raiz do repositório, preservando a estrutura de pastas.
+
+PRESERVAÇÃO DE DADOS
+A identidade do PWA e as chaves de armazenamento local existentes foram mantidas. Não é necessário limpar os dados do navegador ou do aplicativo.
+
+VALIDAÇÃO
+A validação estática da versão inclui sintaxe JavaScript e Service Worker, estrutura do manifesto, unicidade e existência dos arquivos precacheados e integridade dos arquivos ZIP. A conferência visual e de interação deve ser feita no dispositivo após a publicação.

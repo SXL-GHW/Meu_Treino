@@ -4890,3 +4890,16 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 @media(max-width:390px){.app-date-control{grid-template-columns:minmax(0,1fr) 44px!important;gap:6px!important}.app-date-control .app-date-text{padding:8px 9px!important;font-size:calc(13px * var(--font-scale,1))!important}.app-date-control .app-date-icon-trigger{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;}}
 .profile-body-edit-form .profile-birth-date-field .app-date-control .app-date-icon-trigger{width:46px!important;min-width:46px!important;max-width:46px!important;height:46px!important;min-height:46px!important;max-height:46px!important;flex:0 0 46px!important;padding:0!important;}
 @media(max-width:390px){.profile-body-edit-form .profile-birth-date-field .app-date-control .app-date-icon-trigger{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;flex-basis:44px!important;}}
+
+
+/* v1.17.3 — centralização dos botões de progresso e alinhamento do ícone com o rótulo. */
+.progress-top-actions>.progress-register-trigger{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;}
+.progress-top-actions .progress-register-content{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:auto!important;max-width:100%!important;min-width:0!important;margin:0 auto!important;text-align:center!important;}
+.progress-top-actions .progress-register-content .progress-action-label{display:block!important;flex:0 1 auto!important;min-width:0!important;text-align:center!important;overflow-wrap:anywhere!important;}
+.progress-top-actions .progress-register-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;line-height:1!important;}
+.progress-top-actions>.progress-achievement-trigger{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;justify-content:stretch!important;gap:5px!important;text-align:center!important;}
+.progress-top-actions .progress-achievement-content{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:0!important;width:100%!important;margin:0!important;text-align:center!important;}
+.progress-top-actions .progress-achievement-content .progress-action-label{display:block!important;flex:0 1 auto!important;min-width:0!important;text-align:center!important;overflow-wrap:anywhere!important;}
+.progress-top-actions .progress-achievement-trigger>b{grid-column:2!important;justify-self:end!important;margin:0!important;align-self:center!important;}
+.achievement-trophy{font-family:system-ui,sans-serif!important;font-size:30px!important;line-height:1!important;}
+@media(max-width:370px){.progress-top-actions .progress-register-content,.progress-top-actions .progress-achievement-content{gap:4px!important}.progress-top-actions .progress-achievement-icon{flex-basis:18px!important;width:18px!important;height:18px!important}.progress-top-actions .progress-achievement-icon svg{width:18px!important;height:18px!important}}
