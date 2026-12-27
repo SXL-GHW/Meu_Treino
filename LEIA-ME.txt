@@ -1,0 +1,33 @@
+MEU TREINO — VERSÃO 1.14.0
+
+Base: versão 1.13.0.
+
+NOVIDADE: TREINOS FAVORITOS
+- Um único card “Treinos favoritos”, fixado na primeira posição da tela Treinos, antes da programação semanal.
+- O card contém quatro posições internas (Favorito 1 a Favorito 4), em vez de quatro cards separados.
+- Cada posição salva uma cópia independente da programação semanal completa: todos os treinos, exercícios, ordem dos exercícios, séries, repetições, descansos, dias de treino e dias de descanso.
+- O usuário pode nomear cada favorito, aplicar uma programação salva, substituir explicitamente uma posição ou remover um favorito.
+- A geração de novos treinos e as edições da programação atual não alteram os favoritos salvos.
+- Ao aplicar um favorito, a programação semanal atual é substituída pela cópia salva; os favoritos permanecem intactos.
+- A aplicação reinicia o estado de conclusão da programação atual, preservando histórico de atividades, cargas e demais dados de progresso.
+- Os favoritos são guardados no armazenamento local do aparelho/navegador, junto aos demais dados locais do aplicativo.
+
+PRESERVAÇÃO
+- Mantida a base funcional 1.13.0, incluindo Minha Dieta e busca de produtos industrializados.
+- Mantidos os 107 exercícios cadastrados, os pares de imagens por gênero existentes, registros, cargas, histórico, perfil e configurações.
+- Nenhum favorito é sobrescrito automaticamente pela geração de treinos.
+
+INSTALAÇÃO DO PATCH
+1. Extraia meu-treino-web-v1.14.0-patch.zip.
+2. Copie o conteúdo da pasta patch-v1.14.0 para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
+3. Faça commit/push e publique no GitHub Pages.
+4. Abra o aplicativo novamente. Não apague os dados locais nem o armazenamento do navegador.
+
+VALIDAÇÃO REALIZADA
+- Sintaxe JavaScript verificada com node --check.
+- Integridade estática dos quatro slots e das ações Salvar, Aplicar, Substituir e Remover verificada.
+- O Service Worker foi atualizado para o cache forge-treino-v1-14-0 com lista de arquivos sem duplicidades.
+- Os arquivos do precache foram conferidos no pacote completo.
+
+PENDENTE
+- Teste final no GitHub Pages e no Android/PWA com os dados reais do usuário.
