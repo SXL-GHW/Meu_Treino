@@ -4620,3 +4620,30 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
  #days .week-favorite-quick-copy strong{font-size:calc(9.5px * var(--font-scale,1));line-height:1.1;}
  #days .week-favorite-quick-mark{font-size:calc(14px * var(--font-scale,1));}
 }
+
+
+/* v1.14.8 — atalhos rápidos somente com ícones, maiores e acessíveis. */
+.bottom-nav .nav-item{
+  height:62px!important;
+  padding:0 2px!important;
+  gap:0!important;
+  justify-content:center!important;
+}
+.bottom-nav .nav-item small{display:none!important;}
+.bottom-nav .nav-item .nav-icon{
+  width:56px!important;
+  height:54px!important;
+  flex:0 0 54px!important;
+  margin:0!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+  border-radius:14px!important;
+}
+.bottom-nav .nav-item .nav-icon svg{
+  display:block!important;
+  width:37px!important;
+  height:37px!important;
+  max-width:37px!important;
+  max-height:37px!important;
+}
