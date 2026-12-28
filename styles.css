@@ -6045,7 +6045,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .diet-web-search-modal{z-index:1360!important;align-items:flex-end!important;justify-content:center!important;padding:calc(42px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px))!important;}
 .diet-web-search-modal>.diet-web-search-sheet{
   width:min(100%,900px)!important;height:min(86dvh,900px)!important;
-  min-height:380px!important;max-height:calc(100dvh - 52px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+  min-height:380px!important;max-height:calc(100dvh - 62px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
   display:flex!important;flex-direction:column!important;gap:6px!important;overflow:hidden!important;
   padding:10px!important;margin:0 auto!important;border-radius:18px!important;
 }
@@ -6403,3 +6403,119 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
   min-width:0;
   overflow-wrap:anywhere;
 }
+
+/* v1.25.0 — sistema único de navegação dos popups, com suporte ao teclado virtual. */
+.app-modal{
+  top:var(--app-modal-visible-top,0px)!important;
+  right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;height:var(--app-modal-visible-height,100dvh)!important;
+  min-height:0!important;max-height:none!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;
+  padding:max(10px,env(safe-area-inset-top,0px)) 10px max(40px,calc(env(safe-area-inset-bottom,0px) + 40px))!important;
+  overflow:hidden!important;overscroll-behavior:contain!important;
+}
+.app-modal>.modal-sheet{
+  width:min(100%,640px)!important;
+  max-height:calc(var(--app-modal-visible-height,100dvh) - 52px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+  min-height:0!important;
+  margin:0 auto 12px!important;
+  box-sizing:border-box!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+  scrollbar-gutter:stable;
+}
+.app-modal .modal-head{
+  position:sticky!important;top:-12px!important;z-index:15!important;
+  display:flex!important;align-items:flex-start!important;gap:8px!important;
+  margin:0 0 9px!important;padding:4px 0 7px!important;
+  background:var(--panel)!important;
+}
+:root[data-theme="light"] .app-modal .modal-head{background:#fff!important;}
+.app-modal .modal-head>div{flex:1 1 auto!important;min-width:0!important;}
+.app-modal .modal-head small{font-size:calc(9px * var(--font-scale,1))!important;line-height:1.2!important;letter-spacing:1.1px!important;}
+.app-modal .modal-head h2{font-size:calc(20px * var(--font-scale,1))!important;line-height:1.15!important;margin:3px 0 0!important;overflow-wrap:anywhere!important;}
+.app-modal .modal-close{
+  position:sticky!important;top:0!important;z-index:16!important;
+  flex:0 0 32px!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  font-size:calc(21px * var(--font-scale,1))!important;line-height:1!important;
+}
+.app-modal .app-dialog-actions,
+.app-modal .diet-food-search-actions,
+.app-modal .diet-generator-actions,
+.app-modal .diet-web-search-footer{
+  position:sticky!important;bottom:0!important;z-index:12!important;
+  margin-top:9px!important;padding:8px 0 max(4px,env(safe-area-inset-bottom,0px))!important;
+  background:var(--panel)!important;box-shadow:0 -5px 12px color-mix(in srgb,var(--panel) 88%,transparent)!important;
+}
+:root[data-theme="light"] .app-modal .app-dialog-actions,
+:root[data-theme="light"] .app-modal .diet-food-search-actions,
+:root[data-theme="light"] .app-modal .diet-generator-actions,
+:root[data-theme="light"] .app-modal .diet-web-search-footer{background:#fff!important;}
+.app-modal .app-dialog-actions,
+.app-modal .diet-food-search-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;align-items:stretch!important;
+}
+.app-modal .app-dialog-actions>:only-child,
+.app-modal .diet-food-search-actions>:only-child{grid-column:1/-1!important;}
+.app-modal .app-dialog-actions>button,
+.app-modal .diet-food-search-actions>button,
+.app-modal .diet-generator-actions>button{
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:42px!important;height:auto!important;
+  margin:0!important;padding:8px 9px!important;border-radius:10px!important;
+  font-size:calc(12px * var(--font-scale,1))!important;line-height:1.2!important;font-weight:850!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+}
+.app-modal .app-dialog-actions>button:only-child{grid-column:1/-1!important;}
+.app-modal input:not([type="checkbox"]):not([type="radio"]),
+.app-modal select,.app-modal textarea{scroll-margin-block:52px 64px;}
+.app-modal :focus-visible{scroll-margin-block:52px 64px;}
+
+/* Com teclado aberto, a janela acompanha o espaço realmente visível acima do teclado. */
+.app-modal.keyboard-open{
+  top:var(--app-modal-visible-top,0px)!important;
+  height:var(--app-modal-visible-height,100dvh)!important;
+  padding:4px 6px!important;align-items:flex-start!important;justify-content:center!important;
+}
+.app-modal.keyboard-open>.modal-sheet{
+  width:min(100%,680px)!important;max-height:calc(var(--app-modal-visible-height,100dvh) - 8px)!important;
+  min-height:0!important;margin:4px auto!important;padding:10px!important;
+  border-radius:14px!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+.app-modal.keyboard-open.diet-web-search-modal>.diet-web-search-sheet{height:calc(var(--app-modal-visible-height,100dvh) - 8px)!important;}
+.app-modal.keyboard-open .modal-head{top:-10px!important;gap:6px!important;margin-bottom:5px!important;padding:2px 0 5px!important;}
+.app-modal.keyboard-open .modal-head small{font-size:calc(8px * var(--font-scale,1))!important;letter-spacing:.9px!important;}
+.app-modal.keyboard-open .modal-head h2{font-size:calc(17px * var(--font-scale,1))!important;line-height:1.12!important;margin-top:2px!important;}
+.app-modal.keyboard-open .modal-close{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;flex-basis:29px!important;font-size:19px!important;}
+.app-modal.keyboard-open .app-dialog-actions,
+.app-modal.keyboard-open .diet-food-search-actions,
+.app-modal.keyboard-open .diet-generator-actions,
+.app-modal.keyboard-open .diet-web-search-footer{
+  bottom:0!important;margin-top:5px!important;padding:6px 0 3px!important;
+}
+.app-modal.keyboard-open .app-dialog-actions>button,
+.app-modal.keyboard-open .diet-food-search-actions>button,
+.app-modal.keyboard-open .diet-generator-actions>button{
+  min-height:36px!important;padding:6px 7px!important;font-size:calc(10px * var(--font-scale,1))!important;border-radius:8px!important;
+}
+.app-modal.keyboard-open input:not([type="checkbox"]):not([type="radio"]),
+.app-modal.keyboard-open select,.app-modal.keyboard-open textarea{
+  min-height:38px!important;padding:7px 9px!important;font-size:calc(12px * var(--font-scale,1))!important;
+}
+.app-modal.keyboard-open .app-dialog-message{font-size:calc(11px * var(--font-scale,1))!important;line-height:1.35!important;margin:0 0 7px!important;}
+.app-modal.keyboard-open .diet-food-search-input,
+.app-modal.keyboard-open .diet-manual-food-name-label,
+.app-modal.keyboard-open .diet-manual-food-unit-label{margin:5px 0!important;gap:4px!important;font-size:calc(10px * var(--font-scale,1))!important;}
+.app-modal.keyboard-open .diet-food-api-results,
+.app-modal.keyboard-open .diet-food-picker-results{max-height:28dvh!important;}
+.app-modal.keyboard-open .diet-manual-food-form-single{min-height:0!important;max-height:none!important;overflow-y:auto!important;}
+.app-modal.keyboard-open .diet-manual-food-form-panel{padding:8px!important;}
+.app-modal.keyboard-open .diet-manual-food-grid{gap:6px!important;}
+.app-modal.keyboard-open .diet-manual-food-grid input{min-height:36px!important;}
+@media(max-width:600px){
+  .app-modal>.modal-sheet{width:100%!important;}
+  .app-modal .modal-head h2{font-size:calc(19px * var(--font-scale,1))!important;}
+  .app-modal .modal-close{width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important;flex-basis:31px!important;}
+}
+

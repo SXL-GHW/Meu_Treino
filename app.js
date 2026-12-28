@@ -4155,6 +4155,72 @@ function closeAppDialog(modal){
  modal.classList.remove('is-visible');
  setTimeout(()=>modal.remove(),160);
 }
+
+/* v1.25.0 — navegação responsiva e comportamento uniforme de todos os popups. */
+(function installAppModalViewportManager(){
+ const root=document.documentElement;
+ let frame=0;
+ const fieldSelector='input, textarea, select, [contenteditable="true"]';
+ const modalNodes=()=>[...document.querySelectorAll('.app-modal')].filter(node=>node.isConnected&&!node.classList.contains('closing'));
+ const topModal=()=>modalNodes().at(-1)||null;
+ const update=()=>{
+  frame=0;
+  const viewport=window.visualViewport;
+  const visibleHeight=Math.max(180,Math.round(viewport?.height||window.innerHeight||window.screen?.height||600));
+  const visibleTop=Math.max(0,Math.round(viewport?.offsetTop||0));
+  root.style.setProperty('--app-modal-visible-height',`${visibleHeight}px`);
+  root.style.setProperty('--app-modal-visible-top',`${visibleTop}px`);
+  const active=topModal();
+  const layoutHeight=Math.max(window.innerHeight||0,root.clientHeight||0,window.screen?.height||0);
+  const keyboardOpen=Boolean(viewport&&layoutHeight-visibleHeight>145&&active?.contains(document.activeElement)&&document.activeElement?.matches?.(fieldSelector));
+  root.classList.toggle('app-modal-open',modalNodes().length>0);
+  root.classList.toggle('app-modal-keyboard-open',keyboardOpen);
+  modalNodes().forEach(node=>node.classList.toggle('keyboard-open',keyboardOpen&&node===active));
+ };
+ const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
+ const revealFocusedField=field=>{
+  if(!field?.isConnected)return;
+  const modal=field.closest('.app-modal');if(!modal)return;
+  let scroller=null,node=field.parentElement;
+  while(node&&node!==modal){
+   const overflow=getComputedStyle(node).overflowY;
+   if((overflow==='auto'||overflow==='scroll')&&node.scrollHeight>node.clientHeight+8){scroller=node;break;}
+   node=node.parentElement;
+  }
+  scroller=scroller||modal.querySelector('.modal-sheet');
+  if(!scroller)return;
+  const fieldRect=field.getBoundingClientRect(),area=scroller.getBoundingClientRect();
+  const isSheet=scroller.classList.contains('modal-sheet');
+  const topInset=isSheet?48:8,bottomInset=isSheet?54:8;
+  let delta=0;
+  if(fieldRect.bottom>area.bottom-bottomInset)delta=fieldRect.bottom-(area.bottom-bottomInset);
+  else if(fieldRect.top<area.top+topInset)delta=fieldRect.top-(area.top+topInset);
+  if(Math.abs(delta)>2)scroller.scrollBy({top:delta,behavior:'smooth'});
+ };
+ window.addEventListener('resize',schedule,{passive:true});
+ window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+ window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
+ document.addEventListener('focusin',event=>{
+  const field=event.target?.closest?.(fieldSelector);if(!field)return;
+  schedule();
+  // Aguarda o teclado do Android redimensionar o visual viewport antes de ajustar a rolagem.
+  setTimeout(()=>revealFocusedField(field),120);
+  setTimeout(()=>{schedule();revealFocusedField(field);},360);
+ });
+ document.addEventListener('focusout',()=>setTimeout(schedule,100));
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Tab')return;
+  const modal=topModal();if(!modal)return;
+  const focusable=[...modal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
+   .filter(element=>element.getClientRects().length&&!element.closest('[hidden]'));
+  if(!focusable.length)return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&(document.activeElement===last||!modal.contains(document.activeElement))){event.preventDefault();first.focus();}
+ },true);
+ if(document.body){new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});}
+ update();
+})();
 function showAppDialog({title,message,confirmLabel='Entendi',cancelLabel='',onConfirm=null,onCancel=null}){
  const modal=document.createElement('div');
  modal.className='app-modal app-dialog-overlay';
@@ -4550,6 +4616,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.24.1',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.25.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

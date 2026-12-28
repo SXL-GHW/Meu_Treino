@@ -1,29 +1,32 @@
-MEU TREINO — AJUSTE DO CATÁLOGO DE PRODUTOS
+MEU TREINO — PADRONIZAÇÃO DOS POPUPS
 
-Versão 1.24.1
+VERSÃO
+1.25.0
 
-O QUE FOI AJUSTADO
+BASE DE CONTINUIDADE
+Versão 1.24.1. A atualização preserva a estrutura do PWA, os dados locais, os registros, os favoritos, os treinos, a dieta, o histórico e os recursos existentes.
 
-1. Catálogo de produtos industrializados: os cards sem imagem agora usam toda a largura disponível, evitando que o nome do produto, a marca e os valores nutricionais fiquem comprimidos em uma coluna estreita.
-2. Imagens indisponíveis: quando a imagem do produto falha ao carregar, o card se reorganiza automaticamente para o layout de largura total.
-3. Produtos com imagem válida: a miniatura continua ao lado das informações, com o conteúdo ocupando o espaço restante.
-4. Nome e informações nutricionais: o texto pode quebrar em linhas de forma natural, preservando a leitura em telas pequenas.
-
-PRESERVAÇÃO
-
-- Base utilizada: pacote completo 1.24.0.
-- Nenhuma chave de armazenamento local foi alterada.
-- Produtos cadastrados, códigos de barras, marcas, imagens, informações nutricionais, busca, edição de rótulos, treinos, favoritos, histórico, perfil e demais recursos foram preservados.
-- Não é necessário apagar os dados do navegador nem cadastrar novamente os produtos.
+O QUE FOI ATUALIZADO
+1. Revisão transversal dos 28 pontos de criação de popups encontrados no aplicativo. Os diálogos usam agora um padrão comum de dimensionamento, posicionamento e rolagem.
+2. Os popups ficam ligeiramente mais altos na tela, aproveitando melhor a área disponível e respeitando as áreas seguras do dispositivo.
+3. Quando o teclado virtual é aberto, o aplicativo acompanha a altura real da área visível por meio do Visual Viewport. O popup se ajusta ao espaço acima do teclado.
+4. Cabeçalhos, títulos, botões de fechar e ações inferiores foram compactados em telas móveis, liberando espaço para o conteúdo.
+5. Cabeçalho e ações permanecem acessíveis durante a rolagem. Os campos recebem ajuste de rolagem para continuar visíveis após o foco.
+6. A navegação por teclado mantém o foco dentro do popup ativo. Os popups aninhados continuam funcionando como camadas independentes.
+7. A pesquisa na internet, que usa um painel com iframe, e o leitor de código de barras mantêm seus layouts específicos, respeitando o novo limite da área visível.
 
 INSTALAÇÃO DO PATCH
-
-1. Extraia meu-treino-web-v1.24.1-patch.zip.
-2. Copie os arquivos para a raiz do repositório GitHub Pages, mantendo a estrutura e substituindo os arquivos de mesmo nome.
-3. Publique as alterações e abra o aplicativo com conexão à internet para atualizar o cache.
+1. Faça uma cópia de segurança do repositório atual, se desejar.
+2. Extraia o arquivo meu-treino-web-v1.25.0-patch.zip.
+3. Copie os arquivos e pastas extraídos para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
+4. Faça commit/push e aguarde a publicação do GitHub Pages.
+5. Abra o aplicativo com conexão à internet para receber a nova versão e atualizar o cache.
 
 INSTALAÇÃO COMPLETA
+O pacote completo contém o projeto inteiro. Publique os arquivos na raiz do repositório GitHub Pages, preservando a estrutura de pastas.
 
-O ZIP completo contém a aplicação inteira. Publique seu conteúdo na raiz do repositório, preservando as pastas.
+PRESERVAÇÃO DE DADOS
+A identidade do PWA e as chaves de armazenamento local foram mantidas. Não é necessário limpar os dados do navegador nem desinstalar o aplicativo para atualizar.
 
-A validação técnica está descrita em RELATORIO-VALIDACAO-v1.24.1.txt. A conferência visual final deve ser feita no Chrome Android após a publicação.
+VALIDAÇÃO E LIMITES
+A validação técnica inclui sintaxe JavaScript, leitura do manifesto, análise sintática do CSS e conferência das referências do Service Worker. O comportamento do teclado foi implementado para navegadores com suporte a Visual Viewport. A conferência visual final em um aparelho Android real ainda deve ser feita após a publicação.
