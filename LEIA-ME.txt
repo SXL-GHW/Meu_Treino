@@ -1,15 +1,16 @@
-MEU TREINO — VERSÃO 1.17.5
+MEU TREINO — VERSÃO 1.17.6
 
-AJUSTE PRINCIPAL
-- Corrigido o recálculo do tempo estimado quando exercícios são adicionados diretamente pela Biblioteca.
-- O cálculo agora utiliza as séries e repetições efetivamente aplicadas (preferências globais ou ajustes individuais).
-- Durações informadas em minutos ou segundos são tratadas como tempo por série; exercícios de cardio não recebem descanso de musculação.
-- Recalcula as durações dos treinos existentes na primeira abertura após a atualização, corrigindo valores que ficaram desatualizados.
+Ajuste: alinhamento dos botões na tela Meu Progresso.
+
+- O ícone de “Registrar progresso da semana” agora fica imediatamente antes do texto. O conjunto ícone + texto é centralizado no botão, seguindo o padrão de “Gerar treinos” e “Biblioteca de exercícios” da tela Meus Treinos.
+- O troféu de “Minhas conquistas” também fica junto ao texto, com o conjunto centralizado na área disponível.
+- O contador de conquistas permanece alinhado à direita, sem sobrepor o texto.
+- Mantidos tamanho, altura, cores do tema, ações e responsividade dos dois botões.
 
 INSTALAÇÃO
-1. Faça uma cópia de segurança do projeto atual no GitHub.
-2. Extraia o conteúdo do patch na raiz do repositório, substituindo os arquivos correspondentes.
-3. Publique normalmente pelo GitHub Pages.
-4. Abra o aplicativo com conexão à internet para receber os novos arquivos.
+1. Faça uma cópia de segurança dos arquivos atuais do repositório.
+2. Extraia o conteúdo do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+3. Publique/aguarde a atualização do GitHub Pages e abra o aplicativo com conexão à internet para o Service Worker receber a nova versão.
+4. Não limpe os dados do site nem o armazenamento local.
 
-Os dados locais do aplicativo não precisam ser apagados.
+A identidade do PWA e as chaves de armazenamento local foram preservadas.
