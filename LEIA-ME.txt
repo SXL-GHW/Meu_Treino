@@ -1,17 +1,18 @@
-MEU TREINO — VERSÃO 1.17.12
+MEU TREINO — VERSÃO 1.17.13
 
 CORREÇÃO DO BOTÃO MINHAS CONQUISTAS
 
-- Troféu e texto “Minhas conquistas” agora formam um único grupo compacto, centralizado horizontalmente no botão inteiro.
-- O contador (ex.: 6/60) fica ancorado de forma independente à direita e não desloca o centro do grupo.
-- O troféu SVG original foi mantido; o ajuste é de layout e espaçamento, não do desenho.
-- Ajustes responsivos para larguras menores, sem alterar o botão “Registrar progresso da semana”.
+- O botão agora usa uma grade de três colunas simétricas (1fr / auto / 1fr).
+- Troféu + texto ficam centralizados no centro geométrico do botão inteiro, não no espaço restante.
+- O contador 6/60 ocupa a coluna direita e permanece alinhado à extremidade direita.
+- O texto tem largura controlada para quebrar em linhas sem encostar no contador.
+- O SVG do troféu e o botão Registrar progresso da semana foram preservados.
 
 INSTALAÇÃO
-1. Faça uma cópia de segurança do repositório atual.
-2. Para atualização incremental, copie os arquivos do patch para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique as alterações e abra o app com conexão à internet para receber o novo Service Worker.
-4. Não limpe os dados do navegador nem o armazenamento local.
+1. Faça backup do repositório atual.
+2. Extraia o patch e copie os arquivos para a raiz do repositório GitHub Pages, substituindo os correspondentes.
+3. Publique e abra o app conectado à internet para atualizar o Service Worker.
+4. Não limpe o armazenamento local nem os dados do aplicativo.
 
 PRESERVAÇÃO
-A identidade do PWA, as chaves do armazenamento local, perfil, treinos, favoritos, dieta, histórico, progresso e conquistas foram preservados.
+Identidade do PWA, dados locais, perfil, treinos, favoritos, dieta, histórico, progresso e conquistas preservados.
