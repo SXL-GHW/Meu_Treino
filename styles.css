@@ -5335,6 +5335,15 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 }
 @media(max-width:390px){
   #openProgressRegistration.progress-register-trigger,#openAchievements.progress-achievement-trigger{gap:5px!important;}
-  #openAchievements.progress-achievement-trigger{padding-right:50px!important;}
   #openAchievements .progress-achievement-icon,#openAchievements .progress-achievement-icon svg{width:18px!important;height:18px!important;flex-basis:18px!important;}
+}
+
+/* v1.17.10 — centralização geométrica do conjunto troféu + texto.
+   O contador permanece absoluto à direita e não altera o centro do conteúdo. */
+#openAchievements.progress-achievement-trigger{
+  padding-left:10px!important;
+  padding-right:10px!important;
+}
+#openAchievements .progress-achievement-count{
+  right:10px!important;
 }

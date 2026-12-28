@@ -1,17 +1,24 @@
-MEU TREINO — VERSÃO 1.17.9
+MEU TREINO — VERSÃO 1.17.10
 
-Correção dos botões da tela Meu Progresso:
-- Reestruturada a marcação dos dois botões: ícone e rótulo agora são elementos irmãos diretamente dentro do botão, como no atalho Gerar treinos.
-- “Registrar progresso da semana”: símbolo + e texto formam um conjunto flexível centralizado.
-- “Minhas conquistas”: troféu desenhado e texto formam o conjunto central; contador fica ancorado à direita, fora do fluxo do conjunto.
-- Removidos os wrappers internos antigos que mantinham regras de largura conflitantes.
-- Largura dos rótulos limitada em unidades ch para permitir quebra de linha sem expandir o grupo até as bordas.
+CORREÇÃO DO BOTÃO “MINHAS CONQUISTAS”
 
-A causa encontrada nas versões anteriores era a combinação de wrappers com largura máxima percentual calculada a partir da própria largura do grupo, mantendo o ícone na extremidade esquerda mesmo quando o texto parecia centralizado.
+- Corrigido o deslocamento horizontal do conjunto troféu + texto.
+- Removido o padding direito assimétrico que reservava espaço excessivo para o contador e deslocava o centro visual do conjunto.
+- O botão agora usa padding horizontal simétrico; o contador continua posicionado independentemente à direita, sem participar do alinhamento do troféu e do texto.
+- Mantidos o SVG do troféu, o texto, o contador e o comportamento responsivo.
 
 INSTALAÇÃO
-1. Publique os arquivos do patch na raiz do repositório GitHub Pages, substituindo os arquivos existentes.
-2. Abra o aplicativo com conexão à internet para que o novo Service Worker instale o cache atualizado.
-3. Não limpe o armazenamento local nem os dados do aplicativo.
+1. Faça uma cópia de segurança do repositório.
+2. Extraia o ZIP do patch e copie os arquivos para a raiz do repositório GitHub Pages, substituindo os existentes.
+3. Publique as alterações e abra o aplicativo com conexão à internet para atualizar o Service Worker.
+4. Não limpe os dados do navegador nem o armazenamento local.
 
-A identidade do PWA e os dados locais existentes foram preservados.
+ARQUIVOS DO PATCH
+- index.html
+- app.js
+- styles.css
+- sw.js
+- este arquivo de instruções
+
+PRESERVAÇÃO
+A identidade do PWA, as chaves de armazenamento local e os dados existentes foram preservados.
