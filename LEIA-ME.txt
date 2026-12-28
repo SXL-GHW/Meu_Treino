@@ -1,59 +1,41 @@
-MEU TREINO — AMPLIAÇÃO DA BASE DE ALIMENTOS E UNIDADES DE MEDIDA
+MEU TREINO — MELHORIAS NA EXPERIÊNCIA DE MINHA DIETA
 
-Atualização do aplicativo: 1.19.0
-Base de desenvolvimento: pacote 1.18.0, cuja continuidade parte do patch aprovado 1.17.19.
+Atualização do aplicativo: 1.21.0
+Base: 1.20.0. Atualização incremental e cumulativa.
 
-O QUE MUDA NESTA VERSÃO
-- Mantida a base MapaNutri com dados da TACO/NEPA-UNICAMP, 597 alimentos e 29 componentes nutricionais por 100 g, em consulta online com cache local de até 30 dias.
-- A busca de alimentos naturais agora considera também o nome original da TACO, slug e sinônimos regionais comuns, como aipim/macaxeira/mandioca, mandioquinha/batata-baroa, jerimum/abóbora e mexerica/bergamota/tangerina.
-- Atribuição das fontes nutricionais exibida na tela Minha Dieta: MapaNutri/TACO para alimentos naturais e Open Food Facts para industrializados e marcas.
-- A TBCA/USP ficou totalmente fora desta versão: nenhum registro ou painel de consulta da TBCA foi incorporado.
-- A FatSecret não foi integrada porque os termos atuais limitam o armazenamento da maioria dos dados a 24 horas e proíbem o uso da API para aconselhamento, orientação ou diagnóstico nutricional. Isso não é compatível com o modelo de cálculo e histórico do Meu Treino.
-- A tabela de composição da POF/IBGE não foi incorporada: o relatório consultado informa que os perfis nutricionais utilizados foram obtidos da TBCA e não foi encontrada autorização clara para redistribuição desses dados.
+FONTES E CRÉDITOS
+- Mantido o botão “Fontes e créditos” depois do histórico, no final da tela Minha Dieta.
+- O popup apresenta somente as fontes externas efetivamente utilizadas: MapaNutri/TACO para alimentos naturais e Open Food Facts para produtos industrializados.
+- Detalhadas as licenças aplicáveis aos dados e às imagens da Open Food Facts: ODbL 1.0, DbCL 1.0 e CC BY-SA 3.0, com links para os textos oficiais.
+- Removidas as menções de origem repetidas nos cartões de produtos e nos demais pontos da navegação.
 
-BEBIDAS E MEDIDAS
-- Bebidas reconhecidas pela descrição passam a utilizar ml como unidade de quantidade: água, sucos, néctares, refrigerantes, leite líquido, café preparado, chá preparado, bebidas lácteas, isotônicos e similares.
-- Alimentos em pó, leite em pó, café em pó, chá em folhas, sucos em pó e caldos em cubo/pó não são classificados automaticamente como bebidas.
-- Cadastro manual permite escolher valores nutricionais por 100 g ou por 100 ml. Ao digitar um nome reconhecido como bebida, a unidade ml é sugerida automaticamente.
-- Produtos da Open Food Facts preservam a base do rótulo: por 100 g ou por 100 ml.
-- Para bebidas da TACO cujos nutrientes estão publicados por 100 g, o app usa conversão aproximada de 1 g/ml e identifica essa aproximação na interface. A densidade real pode variar conforme o produto.
-- Alimentos naturais já cadastrados com nomes de bebidas são migrados sem apagar registros: os valores originais continuam tratados como por 100 g, com conversão aproximada para ml.
-- O cálculo de calorias e macronutrientes, a edição de quantidades e o histórico de consumo usam a unidade e a base nutricional registradas para cada alimento.
+BUSCA DE PRODUTOS INDUSTRIALIZADOS
+- A pesquisa por nome e marca continua priorizando br.openfoodfacts.org, que aplica o filtro regional brasileiro.
+- Resultados são ordenados para priorizar correspondência de nome/marca mais próxima e, em seguida, registros com dados nutricionais mais completos. Produtos incompletos continuam disponíveis para conferência do rótulo.
+- Na busca por código de barras, são aceitos registros com país explicitamente brasileiro. Quando não há informação de país, o resultado é sinalizado como não confirmado; registros identificados como pertencentes a outro mercado são rejeitados.
+- O aviso de mercado não confirmado agora aparece no próprio cartão do produto.
+- Mantidos a câmera para leitura do EAN/GTIN, o preenchimento manual pelo rótulo, a separação de unidades g/ml e o catálogo local.
+- Não foi adicionada uma segunda fonte nutricional que não forneça calorias e macronutrientes confiáveis. O ProdBR foi avaliado, mas seu foco documentado é identificação comercial e classificação fiscal, não composição nutricional. A GS1 Brasil exige contratação/liberação de acesso.
 
-PESQUISA EXTERNA EM TELA DIVIDIDA
-- O cadastro manual de alimentos naturais foi reorganizado em duas áreas: formulário nutricional e painel de pesquisa externa.
-- Em telas largas, formulário e resultados aparecem lado a lado; em celulares, as áreas ficam empilhadas para manter campos e resultados legíveis.
-- A pesquisa usa Google com o nome do alimento e os termos de composição por 100 g ou 100 ml. Os valores devem ser conferidos e preenchidos manualmente.
-- Alguns navegadores ou o próprio Google podem bloquear a exibição incorporada. Nesse caso, o link “Abrir pesquisa em nova aba” continua disponível.
-- Nenhum resultado externo é importado automaticamente ou tratado como fonte oficial sem conferência.
+PESQUISA NA INTERNET
+- Mantido o popup temporário sobre o cadastro, com altura aproximada de metade da tela. A área de pesquisa fixa em tela dividida não é utilizada.
+- O popup oferece alternativa para abrir a pesquisa no navegador caso o mecanismo bloqueie sua exibição incorporada.
 
-FONTES E LICENÇAS
-- MapaNutri: https://mapanutri.com.br/dados/ — compilação de dados TACO/NEPA-UNICAMP publicada sob CC BY 4.0. Atribuição: “MapaNutri (dados TACO/NEPA-UNICAMP)”.
-- NEPA/UNICAMP: https://nepa.unicamp.br/publicacoes/ — orientação institucional informa que a TACO pode ser incorporada em aplicativos e ferramentas digitais sem autorização individual prévia, com atribuição de autoria e referência à publicação original.
-- Open Food Facts: https://world.openfoodfacts.org/ — dados colaborativos sob ODbL; a atribuição e as condições share-alike devem ser respeitadas. Os produtos permanecem identificados separadamente dos alimentos naturais.
-- FatSecret: não integrada. A API não pode ser usada para aconselhamento nutricional e limita o cache da maioria dos dados a 24 horas.
-- IBGE/POF: não integrada nesta versão por falta de licença específica clara para a redistribuição dos perfis nutricionais consultados.
-- TBCA/USP: fora do escopo desta versão, conforme solicitado.
+REDUÇÃO DE CLIQUES
+- A pesquisa da lista de alimentos pode ser acionada com Enter imediatamente, sem aguardar o temporizador de digitação.
+- Mantido o fluxo de inclusão direta: selecionar um alimento compatível já o adiciona à alternativa e ao catálogo local, sem etapa extra de importação.
+- Produtos incompletos continuam abrindo diretamente a conferência do rótulo antes de poderem ser usados nos cálculos.
 
-PRESERVAÇÃO E COMPATIBILIDADE
-- Continuidade cumulativa a partir do pacote 1.18.0, construído sobre o patch 1.17.19 aprovado.
-- Preservadas as chaves de armazenamento, perfil, treinos, planos alimentares, catálogo pessoal, produtos industrializados, histórico de refeições e demais módulos.
-- Migração de unidade das bebidas é aditiva e não apaga alimentos nem histórico anterior.
-- Cache do Service Worker atualizado para 1.19.0.
+PRESERVAÇÃO
+- Mantidos plano alimentar, alternativas, alimentos personalizados, produtos já salvos, histórico de refeições e demais módulos.
+- Nenhum catálogo ou histórico local foi apagado.
+- Atualizado o cache do Service Worker para 1.21.0.
 
 INSTALAÇÃO — PATCH
 1. Extraia o ZIP do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
 2. Publique as alterações no GitHub Pages.
-3. Abra o app conectado à internet e aguarde a atualização do Service Worker.
-4. Acesse Minha Dieta > Catálogo de alimentos e teste a busca natural e industrializada.
-5. Para pesquisar um alimento ainda não cadastrado, abra o cadastro manual: o formulário e o painel de pesquisa aparecem em tela dividida (ou empilhados no celular).
-6. Confira a unidade sugerida para bebidas e valide a base nutricional por 100 ml ou 100 g antes de salvar.
+3. Abra o aplicativo com conexão à internet para instalar o novo Service Worker.
+4. Não limpe os dados locais nem desinstale o PWA.
 
 INSTALAÇÃO — COMPLETO
-- Extraia o ZIP completo e copie o conteúdo da pasta para a raiz do repositório GitHub Pages.
-
-LIMITES DA VALIDAÇÃO
-- Sintaxe JavaScript, JSON do manifesto, referências do Service Worker e integridade dos ZIPs foram verificadas.
-- Testes isolados verificam conversão g/ml, preservação da base por 100 g ou 100 ml, classificação de bebidas, busca por sinônimos e cálculo proporcional.
-- A busca Google incorporada depende de permitir iframe no navegador. O link externo é o fallback.
-- Não foi realizado teste visual completo em aparelho Android nesta sessão. A consulta MapaNutri/TACO depende de conexão na primeira carga e usa o cache local nas consultas seguintes.
+- Extraia o ZIP completo e copie o conteúdo da pasta do aplicativo para a raiz do repositório publicado. O index.html deve ficar na raiz.
