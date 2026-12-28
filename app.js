@@ -1296,7 +1296,7 @@ function renderDays(){
   return `<article class="day has-workout ${isDone?'done':''}" data-weekday="${index}">
    <div class="day-card-top"><span class="num">${weekday}</span><span class="day-status">${isDone?'Concluído':'Treino'}</span></div>
    <button type="button" class="day-main" data-id="${workout.id}" aria-label="Abrir ${escapeHtml(workoutDisplayName(workout))} de ${weekday}">
-    <h3>${escapeHtml(workoutDisplayName(workout))}</h3><p>${escapeHtml(workout.sub)}</p>
+    <h3>${escapeHtml(workoutDisplayName(workout))}</h3><p>${escapeHtml(workoutMuscleSummary(workout))}</p>
     <span class="count">${workout.items.length} exercícios · ${escapeHtml(workout.duration||'~ 60 min')}</span>
    </button>
    ${shiftControls}
@@ -1823,6 +1823,7 @@ function renderHome(){
   <section class="home-greeting-row"><div class="home-greeting-copy"><h1>${greeting}${preferredName?`, ${escapeHtml(preferredName)}.`:'!'} <em>Vamos treinar?</em></h1><p>${escapeHtml(motivationText)}</p>${weeklyProgressNudge?`<p class="home-progress-nudge">${escapeHtml(weeklyProgressNudge)}</p>`:''}</div></section>
   <section class="home-today-card">
    <div class="home-today-head"><span class="home-today-icon">${tileIcon.treino}</span><small>${todayWorkout?(completed.includes(todayWorkout.id)?'TREINO DE HOJE · CONCLUÍDO':'TREINO DE HOJE'):todayIsRest?'DIA DE RECUPERAÇÃO':planContext.finished?'PLANO CONCLUÍDO':planContext.started?'PLANO':'PLANO A INICIAR'}</small><span class="home-today-day">${planContext.active?`DIA ${planContext.dayNumber} · ${planContext.weekday.toUpperCase()}`:planContext.finished?'PERÍODO FINALIZADO':`INÍCIO ${dateLabel(planContext.startDate)}`}</span></div><h2 class="home-today-name">${escapeHtml(todayWorkout?workoutDisplayName(todayWorkout):todayIsRest?'Dia de descanso':planContext.finished?'Seu período de treino foi concluído':'Seu plano ainda não começou')}</h2>
+   ${todayWorkout?`<div class="home-today-muscles"><strong>GRUPOS MUSCULARES</strong><span>${escapeHtml(workoutMuscleSummary(todayWorkout))}</span></div>`:''}
    <div class="home-today-meta"><span><b>${todayWorkout?.items.length||0}</b> exercícios</span><span><b>◷</b> ${escapeHtml(todayWorkout?.duration||'Recuperação / planejamento')}</span></div>
    <button class="home-today-cta" type="button" data-home-start>${todayWorkout?'Iniciar treino':todayIsRest?'Ver programação':workouts.length?'Ver programação':'Gerar treino'} <span>›</span></button>
   </section>
@@ -2183,7 +2184,7 @@ function renderWorkout(){
    <button type="button" id="editWorkoutTitle" class="edit-title-btn" aria-label="Editar título do treino" title="Editar título">✎ Editar título</button>
    <button type="button" id="toggleWorkoutEdit" class="workout-mode-toggle ${workoutEditMode?'editing':''}">${workoutEditMode?'Concluir edição':'Editar treino'}</button>
   </div>
-  <p>${escapeHtml(current.sub)}<br><br><b>Foco:</b> ${escapeHtml(current.focus)}</p>
+  <p><b>Grupos musculares:</b> ${escapeHtml(workoutMuscleSummary(current))}<br><br><b>Foco:</b> ${escapeHtml(current.focus)}</p>
   ${!workoutEditMode?`<div class="workout-progress"><div><span>Progresso desta sessão</span><b>${doneCount}/${totalSets} itens</b></div><div class="mini-track"><i style="width:${totalSets?Math.min(100,doneCount/totalSets*100):0}%"></i></div></div>`:''}
   ${workoutEditMode?'<div class="workout-edit-hint">Organize seus exercícios: use as setas para alterar a posição ou remova os que não deseja. Para adicionar, use o botão ao final da lista.</div>':''}
  </div>`;
@@ -2426,6 +2427,21 @@ function isDietProfileComplete(){
   &&Number.isInteger(age)&&age>=19&&age<=78;
 }
 function workoutDisplayName(workout){let name=String(workout?.name||'Treino');name=name.replace(/^\s*(?:treino\s*)?dia\s*\d+\s*(?:[—–:-]\s*)?/i,'').replace(/\s*(?:[-–—(]\s*)?dia\s*\d+\s*\)?\s*$/i,'').trim();return name||String(workout?.name||'Treino');}
+function workoutMuscleSummary(workout){
+ const items=Array.isArray(workout?.items)?workout.items:[];
+ const groups=[],seen=new Set();
+ items.forEach(item=>{
+  let label=String(item?.muscle||'').trim();
+  if(!label&&isCardioExercise(item))label='Cardio';
+  // Simplifica variações como “Antebraço • flexores” para um único grupo.
+  label=label.split(/\s*[•·]\s*/)[0].trim();
+  if(!label)return;
+  const key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ');
+  if(seen.has(key))return;
+  seen.add(key);groups.push(label);
+ });
+ return groups.length?groups.join(', '):String(workout?.sub||'Grupos musculares não informados');
+}
 function workoutWeekday(workoutId){const index=weekSchedule.findIndex(id=>String(id)===String(workoutId));return index>=0?WEEKDAY_NAMES[index]:'';}
 function bmiLabel(value){if(value===null)return 'Informe altura e peso';if(value<18.5)return 'Abaixo do peso';if(value<25)return 'Faixa adequada';if(value<30)return 'Sobrepeso';if(value<35)return 'Obesidade grau I';if(value<40)return 'Obesidade grau II';return 'Obesidade grau III';}
 function fmtKg(v){return Number(v).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' kg';}
@@ -4534,6 +4550,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.22.5',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.24.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

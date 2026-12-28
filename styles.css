@@ -6373,3 +6373,9 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
  .diet-intake-history-meal{gap:8px;}
  .diet-intake-history-meal>.diet-history-detail-btn{padding:6px 9px;font-size:calc(10px * var(--font-scale,1));}
 }
+
+
+/* v1.24.0 — grupos musculares derivados da lista atual de exercícios. */
+.home-today-muscles{display:grid;gap:4px;margin:10px 0 0;padding:0;min-width:0;}
+.home-today-muscles>strong{color:var(--accent);font-size:calc(9px * var(--font-scale,1));font-weight:950;letter-spacing:1.1px;line-height:1.25;}
+.home-today-muscles>span{color:var(--muted);font-size:calc(12px * var(--font-scale,1));font-weight:650;line-height:1.45;overflow-wrap:anywhere;}
