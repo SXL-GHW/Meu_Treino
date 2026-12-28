@@ -1,37 +1,24 @@
-MEU TREINO — AJUSTE DO CADASTRO DE PRODUTOS INDUSTRIALIZADOS
+MEU TREINO — AJUSTES VISUAIS DA EDIÇÃO DA DIETA
 
-Atualização do aplicativo: 1.22.1
-Base: versão 1.22.0. Correção incremental da experiência de cadastro.
+Atualização do aplicativo: 1.22.2
+Base: versão 1.22.1.
 
-O QUE MUDOU
-- O cadastro de produto industrializado agora segue a mesma sequência visual da pesquisa de alimento natural: nome do produto e botão “Pesquisar na internet” logo abaixo.
-- A pesquisa externa considera o nome, a marca (quando preenchida), o código de barras, a embalagem, a porção e a unidade nutricional informados.
-- A unidade de referência (por 100 g ou por 100 ml) ocupa uma linha inteira, com o mesmo tratamento visual do cadastro de alimento natural.
-- Os quatro macronutrientes obrigatórios aparecem imediatamente depois da unidade, antes dos detalhes do produto.
-- Marca, código de barras, embalagem e porção ficam agrupados em “Detalhes do produto (opcional)”, que pode ser expandido quando necessário.
-- Fibras e sódio foram separados em “Outros nutrientes (opcional)”, sem ocupar o espaço prioritário dos macros.
-- O título dos macronutrientes acompanha a unidade escolhida (100 g ou 100 ml).
-- As opções de cadastro natural e industrializado exibidas quando não há correspondência na busca agora usam o fundo principal do tema, seguindo o botão de salvar.
+AJUSTES
+- Os botões “Adicionar alimento” e “Ler código” agora usam o mesmo preenchimento de tema, borda, tipografia, altura e largura de coluna.
+- A área dos dois botões mantém colunas iguais e alinhamento consistente também em telas estreitas.
+- O botão “Pesquisar na internet” foi centralizado nos formulários de alimento natural e produto industrializado.
+- Os títulos “Detalhes do produto (opcional)”, “Outros nutrientes (opcional)” e “Ver mais orientações” receberam fonte maior para facilitar a leitura.
 
 PRESERVAÇÃO
-- Mantidos os dados do catálogo, registros personalizados, códigos de barras, plano alimentar, históricos e demais módulos.
-- Nenhuma chave do armazenamento local foi apagada ou migrada de forma destrutiva.
-- Mantidas as fontes alimentares e os créditos já existentes.
-- A leitura de código de barras permanece no editor da alternativa alimentar, ao lado de “Adicionar alimento”.
+- Não houve alteração na lógica da dieta, na base alimentar, no catálogo, no histórico ou nos dados locais.
+- Foram alterados somente estilos e identificadores de versão/cache necessários para publicar os ajustes visuais.
 
 INSTALAÇÃO — PATCH
-1. Extraia o conteúdo do ZIP patch-v1.22.1.
+1. Extraia o ZIP do patch.
 2. Copie os arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Faça commit/push e aguarde a publicação.
-4. Abra o aplicativo com conexão à internet para que o Service Worker 1.22.1 instale o novo cache.
-5. Não limpe os dados do site nem desinstale o PWA.
+3. Publique as alterações no GitHub.
+4. Abra o aplicativo com conexão à internet para instalar o novo cache do Service Worker.
+5. Não limpe os dados locais nem desinstale o PWA.
 
 INSTALAÇÃO — COMPLETO
-- Extraia o ZIP completo e copie o conteúdo da pasta meu-treino-web-v1.22.1 para a raiz do repositório publicado. O index.html deve ficar na raiz.
-
-TESTES
-- Sintaxe JavaScript verificada com Node.js.
-- Manifesto JSON validado.
-- Cache do Service Worker conferido em relação aos arquivos presentes no pacote completo.
-- Integridade dos pacotes ZIP verificada.
-- Teste visual em Chrome/Android ainda depende de publicação e conferência no aparelho.
+- Extraia o ZIP completo e copie seu conteúdo para a raiz do repositório publicado. O index.html deve ficar na raiz.

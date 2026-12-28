@@ -6121,3 +6121,21 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .diet-food-picker-fallback .diet-picker-main-actions button:active{filter:brightness(1.06);transform:scale(.99);}
 :root[data-theme="light"] .diet-product-editor-sheet .diet-product-name-label input,
 :root[data-theme="light"] .diet-product-editor-sheet .diet-product-unit-row select{background:#f2f5f8;color:#172436;border-color:#c8d4e0;}
+
+
+/* v1.22.2 — padronização dos botões do editor e melhor alinhamento da pesquisa. */
+.diet-editor-add-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}
+.diet-editor-add-actions>*{width:100%!important;min-width:0!important;min-height:48px!important;height:100%;padding:10px 8px!important;border:1px solid var(--accent)!important;border-radius:11px!important;background:var(--accent)!important;color:var(--accent-contrast,#071421)!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;line-height:1.2!important;font-size:calc(11px * var(--font-scale,1))!important;font-weight:900!important;}
+.diet-editor-add-actions>*:active{filter:brightness(1.06);transform:scale(.99);}
+.diet-manual-food-web-search{width:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;}
+.diet-manual-food-web-search button{align-self:center!important;margin-inline:auto!important;}
+.diet-manual-food-web-search small{width:100%;text-align:center!important;}
+.diet-product-editor-sheet .diet-product-name-block .diet-manual-food-web-search{width:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;}
+.diet-product-editor-sheet .diet-product-name-block .diet-manual-food-web-search button{align-self:center!important;margin-inline:auto!important;}
+.diet-product-editor-sheet .diet-product-name-block .diet-manual-food-web-search small{width:100%;text-align:center!important;}
+.diet-product-editor-sheet .diet-product-details>summary{font-size:calc(12px * var(--font-scale,1))!important;line-height:1.35!important;}
+.diet-product-editor-sheet .diet-product-help>summary{font-size:calc(12px * var(--font-scale,1))!important;line-height:1.35!important;}
+@media(max-width:390px){
+ .diet-editor-add-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;}
+ .diet-editor-add-actions>*{padding:9px 5px!important;font-size:calc(10px * var(--font-scale,1))!important;}
+}
