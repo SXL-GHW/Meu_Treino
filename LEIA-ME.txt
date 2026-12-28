@@ -1,34 +1,15 @@
-MEU TREINO — VERSÃO 1.17.4
+MEU TREINO — VERSÃO 1.17.5
 
-O QUE FOI ATUALIZADO
+AJUSTE PRINCIPAL
+- Corrigido o recálculo do tempo estimado quando exercícios são adicionados diretamente pela Biblioteca.
+- O cálculo agora utiliza as séries e repetições efetivamente aplicadas (preferências globais ou ajustes individuais).
+- Durações informadas em minutos ou segundos são tratadas como tempo por série; exercícios de cardio não recebem descanso de musculação.
+- Recalcula as durações dos treinos existentes na primeira abertura após a atualização, corrigindo valores que ficaram desatualizados.
 
-1. Revisão de imagens com versões masculina e feminina:
-   - Remada cavalinho (T-Bar Row)
-   - Cadeira do Capitão (elevação de joelhos)
-   - Elevação de pernas suspenso (barra fixa)
+INSTALAÇÃO
+1. Faça uma cópia de segurança do projeto atual no GitHub.
+2. Extraia o conteúdo do patch na raiz do repositório, substituindo os arquivos correspondentes.
+3. Publique normalmente pelo GitHub Pages.
+4. Abra o aplicativo com conexão à internet para receber os novos arquivos.
 
-2. As seis imagens substituídas seguem a proporção horizontal 16:9 e resolução 1600 × 900 px. As versões masculina e feminina foram mantidas em arquivos separados e com enquadramento equivalente.
-
-3. Janela “Ver detalhes”: a imagem agora usa uma área horizontal responsiva 16:9 e object-fit: contain, para não cortar corpo, equipamento ou movimento. Imagens antigas com outra proporção também são preservadas sem deformação.
-
-INSTALAÇÃO DO PATCH
-
-1. Faça uma cópia de segurança do repositório, se desejar.
-2. Extraia o ZIP do patch.
-3. Copie os arquivos mantendo as pastas e subpastas para a raiz do repositório GitHub Pages, sobrescrevendo os arquivos existentes.
-4. Publique normalmente no GitHub Pages.
-5. Abra o aplicativo com conexão à internet para receber os arquivos atualizados.
-
-ARQUIVOS DO PATCH
-
-- index.html, app.js, styles.css, manifest.webmanifest e sw.js
-- seis arquivos WebP em assets/exercises/
-- este arquivo de instruções
-
-PRESERVAÇÃO
-
-A identidade do PWA, as chaves de armazenamento local, treinos, favoritos, histórico, perfil, dieta, progresso e conquistas não foram alterados. Não limpe os dados do navegador nem desinstale o PWA para atualizar.
-
-OBSERVAÇÃO SOBRE A REVISÃO
-
-Esta etapa atualiza três pares (seis imagens). O par do Tríceps Testa com Barra W e os demais pares permanecem para revisão posterior; as imagens atuais desses exercícios não foram substituídas nesta versão.
+Os dados locais do aplicativo não precisam ser apagados.

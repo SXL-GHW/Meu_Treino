@@ -1196,6 +1196,7 @@ function applyFavoritePlan(index){
    localStorage.setItem('planStartDateV1',planStartDate);
    completed=[];checks={};setDetails={};
    workouts.forEach(workout=>(workout.items||[]).forEach(item=>{checks[item.uid]=[];}));
+   workouts.forEach(refreshWorkoutDuration);
    localStorage.setItem('doneDays','[]');
    saveChecks();saveSetDetails();saveWeekSchedule();saveWorkouts();
    current=null;workoutEditMode=false;
@@ -3730,20 +3731,51 @@ function generatorGroup(item){
  if(/abdomen|core/.test(m))return 'core';
  return 'other';
 }
-function generatedExerciseMinutes(item,series){
- if(item.kind==='cardio'){
-  const match=String(item.reps||'').match(/(\d+(?:[.,]\d+)?)\s*min/i);
-  return match?Number(match[1].replace(',','.')):12;
+function exercisePrescriptionNumbers(value){
+ const text=String(value??'').trim().toLowerCase().replace(/,/g,'.');
+ const match=text.match(/(\d+(?:\.\d+)?)\s*(?:[-–—]|\ba\b)\s*(\d+(?:\.\d+)?)/i);
+ if(match)return [(Number(match[1])+Number(match[2]))/2,Number(match[1]),Number(match[2])];
+ const single=text.match(/\d+(?:\.\d+)?/);
+ const amount=single?Number(single[0]):null;
+ return [amount,amount,amount];
+}
+function prescribedTimedWorkMinutes(value){
+ const text=String(value??'').trim().toLowerCase();
+ if(!text)return null;
+ const isMinutes=/\bmin(?:uto)?s?\b/.test(text);
+ const isSeconds=/(?:\bseg(?:undo)?s?\b|\bs\b)/.test(text);
+ if(!isMinutes&&!isSeconds)return null;
+ const [amount]=exercisePrescriptionNumbers(text);
+ if(!Number.isFinite(amount)||amount<=0)return null;
+ const multiplier=isSeconds?1/60:1;
+ const sides=/cada\s+(?:lado|perna|braço)/i.test(text)?2:1;
+ return amount*multiplier*sides;
+}
+function generatedExerciseMinutes(item){
+ const series=Math.max(1,Math.min(10,Number(effectiveSeries(item))||3));
+ const repsText=String(effectiveReps(item)||item.reps||prefs.reps||12);
+ const timedWork=prescribedTimedWorkMinutes(repsText);
+ const cardio=isCardioExercise(item);
+ if(cardio){
+  const duration=timedWork??12;
+  return Math.max(1,duration*series+0.5);
  }
- const repMatch=String(item.reps||prefs.reps||12).match(/\d+/);
- const reps=repMatch?Number(repMatch[0]):12;
- const workPerSet=Math.max(0.35,Math.min(0.8,reps*3/60));
  const rest=restSeconds(item.rest)/60;
- return Math.max(2,series*workPerSet+Math.max(0,series-1)*rest+1.2);
+ let workPerSet;
+ if(timedWork!==null){
+  workPerSet=timedWork;
+ }else{
+  const [reps]=exercisePrescriptionNumbers(repsText);
+  const baseReps=Number.isFinite(reps)&&reps>0?reps:12;
+  const perSide=/cada\s+(?:lado|perna|braço)/i.test(repsText)?2:1;
+  // Média de aproximadamente 3,1 segundos por repetição, incluindo a fase excêntrica.
+  workPerSet=Math.max(0.35,Math.min(2.0,baseReps*perSide*3.1/60));
+ }
+ return Math.max(1,series*workPerSet+Math.max(0,series-1)*rest+1.2);
 }
 function estimateGeneratedWorkoutMinutes(items){
- const total=5+items.reduce((sum,item)=>sum+generatedExerciseMinutes(item,Number(item.series)||Number(prefs.series)||3),0);
- return Math.max(15,Math.ceil(total/5)*5);
+ const total=5+(Array.isArray(items)?items:[]).reduce((sum,item)=>sum+generatedExerciseMinutes(item),0);
+ return Math.max(5,Math.ceil(total));
 }
 function refreshWorkoutDuration(workout){
  if(!workout)return 0;
@@ -3752,6 +3784,16 @@ function refreshWorkoutDuration(workout){
  workout.duration=`~ ${minutes} min`;
  workout.plannedMinutes=minutes;
  return minutes;
+}
+function refreshAllWorkoutDurations(){
+ let changed=false;
+ workouts.forEach(workout=>{
+  const previousDuration=workout.duration,previousMinutes=Number(workout.plannedMinutes)||0;
+  const nextMinutes=refreshWorkoutDuration(workout);
+  if(previousDuration!==workout.duration||previousMinutes!==nextMinutes)changed=true;
+ });
+ if(changed)saveWorkouts();
+ return changed;
 }
 function generatorLevelScore(item,level){
  const d=String(item.difficulty||'Intermediário');
@@ -3969,7 +4011,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.17.4</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.17.5</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -3988,8 +4030,8 @@ function renderLibrary(){
 function addCatalogExercise(id,dayId){
  const data=CATALOG_BY_ID[id],target=getWorkout(dayId);if(!data||!target)return;
  const item={uid:uid('lib'),catalogId:data.id,name:data.name,muscle:data.muscle,kind:data.kind,series:data.kind==='cardio'?1:Number(prefs.series)||3,reps:defaultCatalogReps(data),rest:exerciseRestLabel(data),tip:data.tip,image:data.image,equipment:data.equipment,equipmentGroup:data.equipmentGroup,secondary:data.secondary,difficulty:data.difficulty,visualExact:data.visualExact,alternatives:data.alternatives,individual:false};
- target.items.push(item);checks[item.uid]=[];saveWorkouts();saveChecks();
- showAppToast(`${item.name} foi adicionado a ${target.name}.`,'success');renderLibrary();
+ target.items.push(item);checks[item.uid]=[];refreshWorkoutDuration(target);saveWorkouts();saveChecks();
+ showAppToast(`${item.name} foi adicionado a ${target.name}. A duração estimada foi atualizada.`,'success');renderLibrary();
 }
 function goalLabel(goal){return ({emagrecimento:'emagrecimento/definição',hipertrofia:'hipertrofia',forca:'força',condicionamento:'condicionamento',saude:'saúde e bem-estar'})[goal]||goal;}
 
@@ -3997,12 +4039,12 @@ let deferredPrompt;window.addEventListener('beforeinstallprompt',event=>{event.p
 $('#installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('#installBtn').classList.add('hidden');}};
 observeNativeSelects();applyAppearance();applyFooterNavigation();renderProfileTopButton();const profileTopBtn=$('#profileTopBtn');if(profileTopBtn)profileTopBtn.onclick=()=>showMain('ajustes');const settingsTopBtn=$('#settingsTopBtn');if(settingsTopBtn)settingsTopBtn.onclick=openGlobalMenu;
 const globalMenu=$('#globalMenu');if(globalMenu){globalMenu.addEventListener('click',event=>{if(event.target===globalMenu)closeGlobalMenu();});$('#closeGlobalMenu')?.addEventListener('click',closeGlobalMenu);$('#globalMenuItems')?.addEventListener('click',event=>{const button=event.target.closest('[data-menu-route]');if(!button)return;const route=button.dataset.menuRoute;closeGlobalMenu();showMain(route);});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!globalMenu.classList.contains('hidden'))closeGlobalMenu();});}
-renderDays();showMain('inicio');
+refreshAllWorkoutDurations();renderDays();showMain('inicio');
 if(GOOGLE_DRIVE_BACKUP_ENABLED)setTimeout(()=>maybeRunScheduledDriveBackup(),1800);
 history.replaceState({myTreinoBase:true},'',location.href);history.pushState({myTreinoExitGuard:true},'',location.href);appHistoryReady=true;
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.17.4',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.17.5',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
