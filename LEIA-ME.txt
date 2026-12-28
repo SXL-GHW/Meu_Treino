@@ -1,27 +1,15 @@
-MEU TREINO — VERSÃO 1.17.14
+MEU TREINO — VERSÃO 1.17.15
 
-CORREÇÃO DO BOTÃO “MINHAS CONQUISTAS”
+CORREÇÃO ISOLADA DO BOTÃO “REGISTRAR PROGRESSO DA SEMANA”
 
-- Troféu e texto ficam centralizados juntos em relação à largura total do botão.
-- Contador (por exemplo, 6/60) fica ancorado separadamente à direita.
-- Redimensionamento responsivo do ícone e dos textos para manter uma faixa livre entre o conjunto central e o contador.
-- Mantidos o SVG do troféu, o contador dinâmico, a ação de abrir conquistas e o botão “Registrar progresso da semana”.
-
-VALIDAÇÃO REALIZADA
-
-- Teste de layout em navegador headless nas larguras de viewport de 320, 360 e 393 px.
-- Teste com escala de texto 125% e 150%.
-- Em todas as combinações, o centro do conjunto troféu + texto coincide com o centro geométrico do botão e não há colisão com o contador.
-- JavaScript e Service Worker validados sintaticamente.
-- Manifesto JSON validado; identidade e ID do PWA preservados.
-- Lista do cache conferida e ZIPs verificados.
+- O símbolo + e o texto agora ficam dentro de um único grupo flexível.
+- O grupo completo é centralizado no botão, em vez de centralizar o texto separadamente do símbolo.
+- Fonte restaurada para 13px × escala configurada, sem reduzir a tipografia do botão.
+- Mantidos cor, borda, altura, ação de abrir o registro semanal e todos os demais componentes.
+- O botão “Minhas conquistas” não foi alterado nesta versão, conforme solicitado.
 
 INSTALAÇÃO
-
 1. Faça uma cópia de segurança do repositório.
-2. Extraia o conteúdo do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique as alterações.
-4. Abra o aplicativo com conexão à internet para receber o Service Worker e os arquivos atualizados.
-5. Não limpe os dados do navegador ou o armazenamento local do aplicativo.
-
-A versão mantém os dados locais e a identidade do PWA.
+2. Extraia os arquivos do patch na raiz do GitHub Pages, substituindo os correspondentes.
+3. Publique e abra o app com conexão à internet para atualizar o Service Worker.
+4. Não limpe os dados locais nem desinstale o PWA.
