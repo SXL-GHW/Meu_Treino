@@ -1,20 +1,26 @@
-MEU TREINO — AJUSTES NO EDITOR DE ALTERNATIVAS
+MEU TREINO — AJUSTES DE NAVEGAÇÃO E VISUALIZAÇÃO
 
-Atualização do aplicativo: 1.22.5
-Base: 1.22.4.
+Atualização do aplicativo: 1.22.6
+Base: 1.22.5.
 
 O QUE FOI AJUSTADO
-- Os botões “Adicionar alimento” e “Ler código de barras” usam colunas iguais, mesma largura e mesma altura.
-- Os botões “Cancelar” e “Salvar” também usam colunas iguais, mesma largura e mesma altura.
-- O texto do botão de confirmação foi simplificado de “Salvar alternativa” para “Salvar”.
-- As regras de alinhamento foram limitadas ao editor de alternativa alimentar, sem alterar as demais janelas do aplicativo.
-
-INSTALAÇÃO — PATCH
-1. Extraia o conteúdo do ZIP.
-2. Copie os arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique as alterações.
-4. Abra o Meu Treino com conexão à internet para instalar o novo cache.
-5. Não limpe os dados locais nem desinstale o PWA.
+- Os links “Ver mais” das telas Minha Dieta e Atividades Livres e do resumo nutricional agora usam o mesmo padrão discreto do Comparativo Energético: texto menor, sem borda, sem ícone de expansão e com alternância entre “Ver mais” e “Ver menos”.
+- O botão “Ver detalhes” do Comparativo Energético na tela inicial agora usa o mesmo componente visual, largura e hierarquia do botão da tela Meu Progresso.
+- A navegação para a tela de detalhes continua sendo feita pela mesma ação interna do aplicativo.
 
 PRESERVAÇÃO
-O patch altera somente interface, estilos, identificação de versão, cache e manifesto. Catálogo, plano alimentar, histórico, registros e demais dados locais permanecem preservados.
+- Nenhuma regra de cálculo, cadastro, catálogo, histórico ou dado local foi alterada.
+- Os componentes de expansão continuam usando o elemento nativo details/summary.
+
+INSTALAÇÃO — PATCH
+1. Extraia o conteúdo do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+2. Faça commit/push e aguarde a publicação.
+3. Abra o Meu Treino com conexão à internet para instalar o novo cache.
+4. Não limpe os dados locais nem desinstale o PWA.
+
+INSTALAÇÃO — COMPLETO
+- Extraia o pacote e copie todo o seu conteúdo para a raiz do repositório publicado. O index.html deve ficar na raiz.
+
+VALIDAÇÃO
+- Sintaxe JavaScript, manifesto JSON, referências do Service Worker e integridade dos pacotes foram verificadas.
+- A conferência visual final deve ser feita no Chrome Android após a publicação.

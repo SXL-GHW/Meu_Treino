@@ -6259,3 +6259,37 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
     font-size:calc(10px * var(--font-scale,1))!important;
   }
 }
+
+
+/* v1.22.6 — links "Ver mais" discretos e botão de detalhes uniforme no gráfico da tela inicial. */
+.app-more-details,
+.diet-summary-more{
+  margin-top:6px!important;
+  border-top:0!important;
+  padding-top:0!important;
+}
+.app-more-details>summary,
+.diet-summary-more>summary{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  cursor:pointer!important;
+  list-style:none!important;
+  color:var(--accent)!important;
+  font-size:calc(11px * var(--font-scale,1))!important;
+  font-weight:900!important;
+  line-height:1.35!important;
+}
+.app-more-details>summary::-webkit-details-marker,
+.diet-summary-more>summary::-webkit-details-marker{display:none!important;}
+.app-more-details>summary::after,
+.diet-summary-more>summary::after{content:none!important;display:none!important;}
+.app-more-details .app-less-label,
+.diet-summary-more .app-less-label{display:none;}
+.app-more-details[open] .app-more-label,
+.diet-summary-more[open] .app-more-label{display:none;}
+.app-more-details[open] .app-less-label,
+.diet-summary-more[open] .app-less-label{display:inline;}
+.app-more-details>p.note,
+.diet-summary-more>p.note{margin:7px 0 0!important;}
