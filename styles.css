@@ -1692,11 +1692,15 @@ select.native-app-select-source{position:absolute!important;left:0!important;top
 .diet-meal-heading>strong{color:var(--accent);font-size:calc(22px * var(--font-scale,1));white-space:nowrap}
 .diet-meal-heading>strong small{display:inline;color:var(--muted);font-size:calc(10px * var(--font-scale,1));letter-spacing:0}
 .diet-option-nav{display:flex;align-items:center;gap:7px;margin:13px 0 8px}
-.diet-option-tabs{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none}
+.diet-option-tabs{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .diet-option-tabs::-webkit-scrollbar{display:none}
-.diet-option-tab,.diet-option-arrow{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:9px;min-height:36px;white-space:nowrap;font-size:calc(10px * var(--font-scale,1));font-weight:850;padding:7px 10px}
+.diet-option-tab{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:9px;min-height:36px;min-width:0;flex:1 1 0;white-space:nowrap;text-align:center;font-size:calc(10px * var(--font-scale,1));font-weight:850;padding:7px 6px}
 .diet-option-tab.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.diet-option-arrow{width:34px;flex:none;font-size:calc((19px) * var(--font-scale,1));padding:0}
+.diet-option-favorite{width:38px;height:36px;flex:0 0 38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);padding:0;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.diet-option-favorite svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.diet-option-favorite.is-favorite{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.diet-option-favorite.is-favorite svg{fill:currentColor;stroke:currentColor}
+.diet-option-favorite:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .diet-option-name{font-weight:850;font-size:calc(14px * var(--font-scale,1));margin:11px 0 5px}
 .diet-food-list{border-top:1px solid var(--line);margin-top:8px}
 .diet-food-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
@@ -3131,7 +3135,7 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
 .progress-shortcut>b { font-size: 24px !important; }
 #days .day-shift-btn { font-size: 18px !important; }
 #days .rest-day-symbol { font-size: 24px !important; }
-.diet-option-arrow { font-size: 19px !important; }
+
 .diet-editor-row .danger-btn { font-size: 20px !important; }
 .global-menu-close { font-size: 27px !important; }
 .global-menu-item-icon { font-size: 23px !important; }
