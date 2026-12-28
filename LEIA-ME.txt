@@ -1,16 +1,17 @@
-MEU TREINO — VERSÃO 1.17.8
+MEU TREINO — VERSÃO 1.17.9
 
-CORREÇÃO DOS BOTÕES DE MEU PROGRESSO
+Correção dos botões da tela Meu Progresso:
+- Reestruturada a marcação dos dois botões: ícone e rótulo agora são elementos irmãos diretamente dentro do botão, como no atalho Gerar treinos.
+- “Registrar progresso da semana”: símbolo + e texto formam um conjunto flexível centralizado.
+- “Minhas conquistas”: troféu desenhado e texto formam o conjunto central; contador fica ancorado à direita, fora do fluxo do conjunto.
+- Removidos os wrappers internos antigos que mantinham regras de largura conflitantes.
+- Largura dos rótulos limitada em unidades ch para permitir quebra de linha sem expandir o grupo até as bordas.
 
-- Registrar progresso da semana: símbolo + e texto centralizados como um único grupo.
-- Minhas conquistas: troféu e texto centralizados na área disponível; contador preservado em coluna independente à direita.
-- Estrutura em CSS Grid para evitar que o ícone fique preso à margem esquerda.
-- Ajuste responsivo para telas menores e para a escala de texto do aplicativo.
+A causa encontrada nas versões anteriores era a combinação de wrappers com largura máxima percentual calculada a partir da própria largura do grupo, mantendo o ícone na extremidade esquerda mesmo quando o texto parecia centralizado.
 
 INSTALAÇÃO
-1. Faça uma cópia de segurança do repositório antes de substituir arquivos.
-2. Para atualização incremental, copie index.html, app.js, styles.css, sw.js e manifest.webmanifest para a raiz do repositório.
-3. Publique no GitHub Pages e abra o aplicativo com conexão à internet para atualizar o Service Worker.
-4. Não limpe os dados do aplicativo nem o armazenamento local.
+1. Publique os arquivos do patch na raiz do repositório GitHub Pages, substituindo os arquivos existentes.
+2. Abra o aplicativo com conexão à internet para que o novo Service Worker instale o cache atualizado.
+3. Não limpe o armazenamento local nem os dados do aplicativo.
 
-A versão preserva o ID do PWA e as chaves de armazenamento dos dados existentes.
+A identidade do PWA e os dados locais existentes foram preservados.

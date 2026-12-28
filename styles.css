@@ -5136,7 +5136,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
   display:block!important;
   flex:0 1 auto!important;
   width:auto!important;
-  max-width:calc(100% - 28px)!important;
+  max-width:14ch!important;
   min-width:0!important;
   margin:0!important;
   text-align:center!important;
@@ -5190,7 +5190,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
   display:block!important;
   flex:0 1 auto!important;
   width:auto!important;
-  max-width:calc(100% - 28px)!important;
+  max-width:13ch!important;
   min-width:0!important;
   margin:0!important;
   text-align:center!important;
@@ -5211,4 +5211,130 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
   #openAchievements > .progress-achievement-content{gap:5px!important;}
   #openAchievements .progress-achievement-icon,
   #openAchievements .progress-achievement-icon svg{width:18px!important;height:18px!important;flex-basis:18px!important;}
+}
+
+
+/* v1.17.9 — correção definitiva: a largura percentual do rótulo dependia da própria largura do grupo,
+   fazendo o ícone parecer preso à esquerda. Limites em ch mantêm o grupo ícone+texto compacto e centralizado. */
+#openProgressRegistration > .progress-register-content{
+  width:max-content!important;
+  max-width:100%!important;
+  flex:0 1 auto!important;
+  margin-inline:auto!important;
+  justify-self:center!important;
+}
+#openProgressRegistration .progress-action-label{
+  width:auto!important;
+  max-width:14ch!important;
+  flex:0 1 auto!important;
+  text-align:center!important;
+}
+#openAchievements > .progress-achievement-content{
+  width:max-content!important;
+  max-width:100%!important;
+  flex:0 1 auto!important;
+  justify-self:center!important;
+  margin-inline:auto!important;
+}
+#openAchievements .progress-action-label{
+  width:auto!important;
+  max-width:13ch!important;
+  flex:0 1 auto!important;
+  text-align:center!important;
+}
+
+
+/* v1.17.9 — alinhamento por estrutura: ícone e texto são filhos diretos do botão.
+   O mesmo flex de .workout-generator-shortcut passa a centralizar o par real,
+   enquanto o contador fica fora do fluxo à direita. */
+#openProgressRegistration.progress-register-trigger{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  text-align:center!important;
+  padding-left:10px!important;
+  padding-right:10px!important;
+}
+#openProgressRegistration .progress-register-icon{
+  position:static!important;
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:auto!important;
+  margin:0!important;
+  line-height:1!important;
+}
+#openProgressRegistration .progress-register-label{
+  display:block!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  max-width:13ch!important;
+  min-width:0!important;
+  margin:0!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+#openAchievements.progress-achievement-trigger{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  padding-left:10px!important;
+  padding-right:54px!important;
+  text-align:center!important;
+}
+#openAchievements .progress-achievement-icon{
+  position:static!important;
+  display:inline-flex!important;
+  flex:0 0 20px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:20px!important;
+  height:20px!important;
+  margin:0!important;
+  line-height:1!important;
+}
+#openAchievements .progress-achievement-icon svg{
+  display:block!important;
+  flex:0 0 20px!important;
+  width:20px!important;
+  height:20px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#openAchievements .progress-achievement-label{
+  display:block!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  max-width:13ch!important;
+  min-width:0!important;
+  margin:0!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+#openAchievements .progress-achievement-count{
+  position:absolute!important;
+  top:50%!important;
+  right:10px!important;
+  transform:translateY(-50%)!important;
+  flex:none!important;
+  margin:0!important;
+  white-space:nowrap!important;
+}
+@media(max-width:390px){
+  #openProgressRegistration.progress-register-trigger,#openAchievements.progress-achievement-trigger{gap:5px!important;}
+  #openAchievements.progress-achievement-trigger{padding-right:50px!important;}
+  #openAchievements .progress-achievement-icon,#openAchievements .progress-achievement-icon svg{width:18px!important;height:18px!important;flex-basis:18px!important;}
 }
