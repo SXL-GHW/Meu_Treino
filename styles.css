@@ -6299,7 +6299,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 .diet-summary-more>p.note{margin:7px 0 0!important;}
 
 
-/* v1.23.1 — rodapé fixo sem sobreposição, histórico resumido e estrela amarela na dieta. */
+/* v1.23.1 — rodapé do cadastro sem sobreposição e estrela amarela na dieta. */
 .diet-manual-food-modal>.diet-manual-food-sheet{
  display:flex!important;flex-direction:column!important;gap:8px!important;
  max-height:min(88dvh,760px,calc(100dvh - 168px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
@@ -6345,4 +6345,31 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 @media(max-width:600px){
  .diet-manual-food-modal>.diet-manual-food-sheet{max-height:calc(100dvh - 168px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;padding:11px!important;}
  .diet-history-details-modal>.diet-history-details-sheet{height:min(76dvh,720px)!important;}
+}
+
+/* v1.23.2 — histórico diário mantém cada refeição resumida e abre detalhes individualmente. */
+.diet-intake-day-title{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.diet-intake-day-title>small{color:var(--muted);font-size:calc(9px * var(--font-scale,1));font-weight:700;text-transform:none;}
+.diet-intake-history-meals{display:grid;}
+.diet-intake-history-meal{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);}
+.diet-intake-history-meal:last-child{border-bottom:0;padding-bottom:1px;}
+.diet-intake-history-meal-main{display:flex;flex:1 1 auto;flex-direction:column;gap:3px;min-width:0;}
+.diet-intake-history-meal-main>strong{color:var(--txt);font-size:calc(12px * var(--font-scale,1));font-weight:800;}
+.diet-intake-history-meal-main>b{color:var(--accent);font-size:calc(11px * var(--font-scale,1));font-weight:850;}
+.diet-intake-history-meal>.diet-history-detail-btn{flex:0 0 auto;min-height:33px;padding:6px 11px;}
+.diet-intake-meal-detail-card{margin:0!important;}
+.diet-intake-detail-heading{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.diet-intake-detail-heading>small{color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:650;text-transform:capitalize;}
+.diet-intake-detail-option{margin:2px 0 12px;color:var(--muted);font-size:calc(11px * var(--font-scale,1));line-height:1.4;}
+.diet-intake-detail-section{margin-top:12px;}
+.diet-intake-detail-section>h3{margin:0 0 7px;color:var(--txt);font-size:calc(12px * var(--font-scale,1));}
+.diet-intake-detail-food-list{display:grid;gap:0;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel);}
+.diet-intake-detail-food{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:calc(11px * var(--font-scale,1));}
+.diet-intake-detail-food:last-child{border-bottom:0;}
+.diet-intake-detail-food>span{min-width:0;color:var(--txt);overflow-wrap:anywhere;}
+.diet-intake-detail-food>b{flex:0 0 auto;color:var(--muted);white-space:nowrap;}
+.diet-intake-meal-detail-card>.diet-intake-macro-summary{margin:12px 0;}
+@media(max-width:390px){
+ .diet-intake-history-meal{gap:8px;}
+ .diet-intake-history-meal>.diet-history-detail-btn{padding:6px 9px;font-size:calc(10px * var(--font-scale,1));}
 }

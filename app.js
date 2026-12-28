@@ -1469,23 +1469,25 @@ function dietConsumptionByDate(){
 function dietHistoryDateLabel(date){
  return new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
 }
-function dietConsumptionDayDetailsMarkup(date,day){
- const label=dietHistoryDateLabel(date);
- const meals=(day.meals||[]).map(record=>{
-  const knownMeal=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
-  const foods=Array.isArray(record.items)?record.items.map(item=>`${escapeHtml(item.name||'Alimento')} ${Math.round(Number(item.grams)||0)} ${escapeHtml(item.unit||'g')}`).join(' · '):'';
-  const macroValues=[['P',record.p],['C',record.c],['G',record.f]].filter(([,value])=>Number(value)>0).map(([label,value])=>`${label} ${dietRound(value,1)} g`).join(' · ');
-  return `<article class="diet-intake-meal"><div><span><strong>${escapeHtml(knownMeal)}</strong>${record.optionName?`<small>${escapeHtml(record.optionName)}</small>`:''}</span><b>${formatKcal(record.kcal)}</b></div>${foods?`<p>${foods}</p>`:''}${macroValues?`<small class="diet-intake-macros">${macroValues}</small>`:''}</article>`;
- }).join('');
- return `<article class="diet-intake-day diet-intake-day-expanded"><div class="diet-intake-day-head"><strong>${escapeHtml(label)}</strong><b>${formatKcal(day.kcal)}</b></div>${meals}${dietNutrientDetailsMarkup(day,'diet-history-nutrients')}</article>`;
+function dietConsumptionMealDetailsMarkup(date,record){
+ const mealLabel=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
+ const foods=Array.isArray(record.items)?record.items.map(item=>`<div class="diet-intake-detail-food"><span>${escapeHtml(item.name||'Alimento')}</span><b>${dietRound(item.grams)} ${escapeHtml(item.unit||'g')}</b></div>`).join(''):'';
+ const macros=[['Proteínas',record.p],['Carboidratos',record.c],['Gorduras',record.f]].filter(([,value])=>Number(value)>0).map(([label,value])=>`<span>${label}<b>${dietRound(value,1)} g</b></span>`).join('');
+ const optionName=record.optionName?`<p class="diet-intake-detail-option">${escapeHtml(record.optionName)}</p>`:'';
+ const nutrientDetails=dietNutrientDetailsMarkup(record,'diet-history-nutrients');
+ return `<article class="diet-intake-day diet-intake-day-expanded diet-intake-meal-detail-card">
+  <div class="diet-intake-day-head"><div class="diet-intake-detail-heading"><strong>${escapeHtml(mealLabel)}</strong><small>${escapeHtml(dietHistoryDateLabel(date))}</small></div><b>${formatKcal(record.kcal)}</b></div>
+  ${optionName}<section class="diet-intake-detail-section"><h3>Alimentos da refeição</h3>${foods?`<div class="diet-intake-detail-food-list">${foods}</div>`:'<p class="note">Este registro não possui a lista de alimentos detalhada.</p>'}</section>
+  ${macros?`<div class="diet-intake-macro-summary">${macros}</div>`:''}${nutrientDetails}
+ </article>`;
 }
-function openDietConsumptionDetailsModal(date,day){
- if(!day)return;
- const label=dietHistoryDateLabel(date);
+function openDietConsumptionMealDetailsModal(date,record){
+ if(!record)return;
+ const mealLabel=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-history-details-modal';
- modal.innerHTML=`<section class="modal-sheet diet-history-details-sheet" role="dialog" aria-modal="true" aria-label="Detalhes do consumo em ${escapeHtml(label)}">
-  <div class="modal-head"><div><small>REGISTROS ALIMENTARES</small><h2>Detalhes do consumo</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
-  <div class="diet-history-details-content">${dietConsumptionDayDetailsMarkup(date,day)}</div>
+ modal.innerHTML=`<section class="modal-sheet diet-history-details-sheet" role="dialog" aria-modal="true" aria-label="Detalhes de ${escapeHtml(mealLabel)}">
+  <div class="modal-head"><div><small>${escapeHtml(dietHistoryDateLabel(date))}</small><h2>Detalhes da refeição</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
+  <div class="diet-history-details-content">${dietConsumptionMealDetailsMarkup(date,record)}</div>
   <div class="app-dialog-actions"><button type="button" class="primary-btn app-dialog-confirm">Fechar</button></div>
  </section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
@@ -1497,10 +1499,11 @@ function bindDietHistoryDetails(container=extraView){
  if(!container||container.dataset.dietHistoryDetailsBound==='true')return;
  container.dataset.dietHistoryDetailsBound='true';
  container.addEventListener('click',event=>{
-  const button=event.target.closest('[data-diet-history-details]');
+  const button=event.target.closest('[data-diet-history-meal-details]');
   if(!button||!container.contains(button))return;
-  const date=button.dataset.dietHistoryDetails,day=dietConsumptionByDate().get(date);
-  if(day)openDietConsumptionDetailsModal(date,day);
+  const date=button.dataset.dietHistoryMealDetails,mealId=button.dataset.mealId;
+  const record=(dietConsumptionByDate().get(date)?.meals||[]).find(item=>String(item.mealId)===String(mealId));
+  if(record)openDietConsumptionMealDetailsModal(date,record);
  });
 }
 function dietConsumptionHistoryList(groups=dietConsumptionByDate(),emptyTitle='Nenhum consumo registrado',emptyText='Quando você marcar uma refeição como consumida, ela aparecerá aqui com os alimentos e os nutrientes registrados.'){
@@ -1508,8 +1511,12 @@ function dietConsumptionHistoryList(groups=dietConsumptionByDate(),emptyTitle='N
  const days=[...groups.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
  if(!days.length)return `<div class="workout-history-empty"><strong>${escapeHtml(emptyTitle)}</strong><p>${escapeHtml(emptyText)}</p></div>`;
  return `<div class="diet-intake-history">${days.map(([date,day])=>{
-  const count=(day.meals||[]).length,mealLabel=count===1?'refeição registrada':'refeições registradas';
-  return `<article class="diet-intake-day diet-intake-day-summary"><div class="diet-intake-day-head"><strong>${escapeHtml(dietHistoryDateLabel(date))}</strong><b>${formatKcal(day.kcal)}</b></div><div class="diet-intake-summary-footer"><span>${count} ${mealLabel}</span><button type="button" class="diet-history-detail-btn" data-diet-history-details="${escapeHtml(date)}">Ver detalhes</button></div></article>`;
+  const meals=day.meals||[],count=meals.length,mealLabel=count===1?'1 refeição registrada':`${count} refeições registradas`;
+  const mealRows=meals.map(record=>{
+   const knownMeal=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
+   return `<article class="diet-intake-history-meal"><div class="diet-intake-history-meal-main"><strong>${escapeHtml(knownMeal)}</strong><b>${formatKcal(record.kcal)}</b></div><button type="button" class="diet-history-detail-btn" data-diet-history-meal-details="${escapeHtml(date)}" data-meal-id="${escapeHtml(record.mealId)}">Ver detalhes</button></article>`;
+  }).join('');
+  return `<article class="diet-intake-day diet-intake-day-expanded"><div class="diet-intake-day-head"><div class="diet-intake-day-title"><strong>${escapeHtml(dietHistoryDateLabel(date))}</strong><small>${mealLabel}</small></div><b>${formatKcal(day.kcal)}</b></div><div class="diet-intake-history-meals">${mealRows}</div></article>`;
  }).join('')}</div>`;
 }
 function dietIntakeBarChart(groups=dietConsumptionByDate()){

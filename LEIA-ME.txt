@@ -1,35 +1,35 @@
-MEU TREINO
+MEU TREINO — AJUSTE DO HISTÓRICO DA DIETA
 
-Versão 1.23.1
+Versão 1.23.2
 
-AJUSTES DESTA VERSÃO
+O QUE FOI AJUSTADO
 
-1. Cadastro de novo alimento
-- O conteúdo do formulário passa a rolar dentro do próprio painel.
-- Os botões Cancelar e Adicionar ao catálogo permanecem em uma faixa inferior separada, sem cobrir orientações ou campos.
+1. O histórico diário voltou a listar individualmente as refeições registradas.
+2. Cada refeição apresenta somente seu nome, calorias e o botão “Ver detalhes”.
+3. O botão de cada refeição abre um popup independente com os alimentos, quantidades, macronutrientes e micronutrientes disponíveis para aquele registro.
+4. O total de calorias do dia permanece no cabeçalho de cada data.
+5. O mesmo padrão de histórico por refeição é utilizado nos históricos de ingestão de “Minha Dieta”, “Meu Progresso” e “Comparativo Energético”.
 
-2. Histórico da dieta
-- A listagem mostra somente a data, o total de calorias e a quantidade de refeições registradas.
-- O botão “Ver detalhes” abre um popup com refeições, alimentos, quantidades, calorias, macronutrientes e componentes nutricionais disponíveis.
-- O mesmo comportamento é aplicado aos históricos de ingestão do Comparativo Energético e de Meu Progresso.
+PRESERVAÇÃO
 
-3. Favorito da refeição
-- A estrela das alternativas favoritas usa amarelo fixo, como nos Treinos Favoritos, independentemente do tema.
-- O estado salvo continua sendo indicado pelo preenchimento da estrela.
+- Base utilizada: pacote completo 1.23.1.
+- Mantidos o ajuste de rolagem e o rodapé do popup “Novo alimento”.
+- Mantida a estrela amarela das refeições favoritas.
+- Mantidos os contadores energéticos, os favoritos, as imagens, os exercícios, o histórico, o perfil e os demais recursos da versão anterior.
+- Nenhuma chave de armazenamento local foi alterada. Os registros existentes de refeições continuam válidos.
+- Não limpe os dados do navegador nem desinstale o PWA durante a atualização.
 
-BASE E PRESERVAÇÃO
-- Base: pacote completo 1.23.0.
-- Mantidos os contadores de metabolismo basal e gasto energético total, favoritos das alternativas da dieta, histórico alimentar, catálogo, imagens, exercícios, dados locais e identidade do PWA.
-- Nenhuma chave de armazenamento local foi renomeada ou removida.
+INSTALAÇÃO DO PATCH
 
-INSTALAÇÃO PELO PATCH
-1. Extraia meu-treino-web-v1.23.1-patch.zip.
-2. Copie os arquivos e pastas do patch para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
-3. Publique normalmente no GitHub Pages.
-4. Abra o aplicativo com internet para receber os arquivos e o cache atualizados.
+1. Extraia o conteúdo de meu-treino-web-v1.23.2-patch.zip.
+2. Copie os arquivos para a raiz do repositório GitHub Pages, mantendo a estrutura e substituindo os arquivos existentes.
+3. Publique as alterações normalmente.
+4. Abra o aplicativo com conexão à internet para receber o novo cache.
 
-INSTALAÇÃO PELO PACOTE COMPLETO
-O ZIP completo contém a aplicação inteira na raiz do pacote. Publique todos os arquivos e pastas na raiz do repositório, preservando a estrutura de diretórios.
+INSTALAÇÃO COMPLETA
 
-PRESERVAÇÃO DE DADOS
-Não limpe os dados do navegador nem desinstale o PWA para atualizar. Os registros existentes permanecem no armazenamento local do aparelho/navegador.
+O pacote completo contém a aplicação inteira. Publique o conteúdo do ZIP na raiz do repositório, preservando as pastas.
+
+VALIDAÇÃO
+
+A validação estática verifica a sintaxe JavaScript, o manifesto, as referências do Service Worker e a integridade dos pacotes ZIP. A conferência visual final deve ser feita no Chrome Android após a publicação.
