@@ -3102,9 +3102,9 @@ function openDietInternetSearchPopup(query){
  const searchUrl=`https://www.google.com/search?igu=1&q=${encoded}`;
  const externalUrl=`https://www.google.com/search?q=${encoded}`;
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-web-search-modal';
- modal.innerHTML=`<section class="modal-sheet diet-web-search-sheet" role="dialog" aria-modal="true" aria-label="Resultados da pesquisa na internet"><div class="modal-head"><div><small>PESQUISA EXTERNA</small><h2>Resultados da internet</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="note diet-web-search-caption">Confira se o alimento, a marca, a unidade e o método de preparo correspondem ao cadastro.</p><iframe title="Resultados da pesquisa de composição nutricional" loading="eager" referrerpolicy="no-referrer" src="${searchUrl}"></iframe><div class="diet-web-search-footer"><a href="${externalUrl}" target="_blank" rel="noopener noreferrer">Abrir pesquisa no navegador</a><button type="button" class="setting-btn diet-web-search-close">Fechar</button></div></section>`;
+ modal.innerHTML=`<section class="modal-sheet diet-web-search-sheet" role="dialog" aria-modal="true" aria-label="Pesquisa na internet"><div class="modal-head diet-web-search-head"><div><h2>Pesquisa na internet</h2></div><button type="button" class="modal-close" aria-label="Fechar pesquisa">×</button></div><iframe title="Resultados da pesquisa de composição nutricional" loading="eager" referrerpolicy="no-referrer" src="${searchUrl}"></iframe><div class="diet-web-search-footer"><a href="${externalUrl}" target="_blank" rel="noopener noreferrer">Abrir no navegador</a></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
- const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.diet-web-search-close').onclick=close;
+ const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;
  modal.addEventListener('click',event=>{if(event.target===modal)close();});
 }
 function openManualDietFoodModal(afterSave=null){

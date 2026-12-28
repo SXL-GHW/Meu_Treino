@@ -1,35 +1,21 @@
-MEU TREINO — MELHORIAS NA EXPERIÊNCIA DE MINHA DIETA
+MEU TREINO — AJUSTES DE INTERFACE NA DIETA
 
-Atualização do aplicativo: 1.21.0
-Base: 1.20.0. Atualização incremental e cumulativa.
+Atualização do aplicativo: 1.21.1
+Base: 1.21.0. Correção incremental e cumulativa.
 
-FONTES E CRÉDITOS
-- Mantido o botão “Fontes e créditos” depois do histórico, no final da tela Minha Dieta.
-- O popup apresenta somente as fontes externas efetivamente utilizadas: MapaNutri/TACO para alimentos naturais e Open Food Facts para produtos industrializados.
-- Detalhadas as licenças aplicáveis aos dados e às imagens da Open Food Facts: ODbL 1.0, DbCL 1.0 e CC BY-SA 3.0, com links para os textos oficiais.
-- Removidas as menções de origem repetidas nos cartões de produtos e nos demais pontos da navegação.
-
-BUSCA DE PRODUTOS INDUSTRIALIZADOS
-- A pesquisa por nome e marca continua priorizando br.openfoodfacts.org, que aplica o filtro regional brasileiro.
-- Resultados são ordenados para priorizar correspondência de nome/marca mais próxima e, em seguida, registros com dados nutricionais mais completos. Produtos incompletos continuam disponíveis para conferência do rótulo.
-- Na busca por código de barras, são aceitos registros com país explicitamente brasileiro. Quando não há informação de país, o resultado é sinalizado como não confirmado; registros identificados como pertencentes a outro mercado são rejeitados.
-- O aviso de mercado não confirmado agora aparece no próprio cartão do produto.
-- Mantidos a câmera para leitura do EAN/GTIN, o preenchimento manual pelo rótulo, a separação de unidades g/ml e o catálogo local.
-- Não foi adicionada uma segunda fonte nutricional que não forneça calorias e macronutrientes confiáveis. O ProdBR foi avaliado, mas seu foco documentado é identificação comercial e classificação fiscal, não composição nutricional. A GS1 Brasil exige contratação/liberação de acesso.
-
-PESQUISA NA INTERNET
-- Mantido o popup temporário sobre o cadastro, com altura aproximada de metade da tela. A área de pesquisa fixa em tela dividida não é utilizada.
-- O popup oferece alternativa para abrir a pesquisa no navegador caso o mecanismo bloqueie sua exibição incorporada.
-
-REDUÇÃO DE CLIQUES
-- A pesquisa da lista de alimentos pode ser acionada com Enter imediatamente, sem aguardar o temporizador de digitação.
-- Mantido o fluxo de inclusão direta: selecionar um alimento compatível já o adiciona à alternativa e ao catálogo local, sem etapa extra de importação.
-- Produtos incompletos continuam abrindo diretamente a conferência do rótulo antes de poderem ser usados nos cálculos.
+AJUSTES REALIZADOS
+- O botão “Cancelar” da janela “Adicionar alimento” recebeu o acabamento visual padrão do aplicativo: bordas arredondadas, destaque pela cor do tema, contorno e tipografia reforçada.
+- A janela de pesquisa na internet agora ocupa uma área significativamente maior da tela, priorizando a visualização dos resultados em celulares.
+- Removido o texto explicativo longo que ocupava espaço antes dos resultados.
+- Título reduzido para “Pesquisa na internet”.
+- Removido o botão “Fechar” duplicado do rodapé; o controle de fechamento permanece no cabeçalho.
+- O link de alternativa foi simplificado para “Abrir no navegador”.
+- Mantidos o cadastro de alimento ao fundo, o contexto da pesquisa, o fechamento do popup e o link externo alternativo.
 
 PRESERVAÇÃO
-- Mantidos plano alimentar, alternativas, alimentos personalizados, produtos já salvos, histórico de refeições e demais módulos.
-- Nenhum catálogo ou histórico local foi apagado.
-- Atualizado o cache do Service Worker para 1.21.0.
+- Nenhuma alteração nas fontes nutricionais, cálculos, catálogo local, plano alimentar, histórico ou demais módulos.
+- Nenhum armazenamento local foi removido ou migrado.
+- Cache do Service Worker atualizado para a versão 1.21.1.
 
 INSTALAÇÃO — PATCH
 1. Extraia o ZIP do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
@@ -39,3 +25,9 @@ INSTALAÇÃO — PATCH
 
 INSTALAÇÃO — COMPLETO
 - Extraia o ZIP completo e copie o conteúdo da pasta do aplicativo para a raiz do repositório publicado. O index.html deve ficar na raiz.
+
+VALIDAÇÃO
+- Sintaxe JavaScript e Service Worker verificadas.
+- Manifesto validado como JSON.
+- Integridade dos arquivos ZIP verificada.
+- Teste visual em aparelho Android ainda depende da publicação e da conferência no navegador do dispositivo.
