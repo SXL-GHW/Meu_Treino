@@ -1,27 +1,38 @@
-MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
+MEU TREINO
 
-Versão do pacote: 1.25.2
+Versão: 1.25.3
 Data: 28/12/2026
 
-AJUSTES DESTA VERSÃO
-1. Os popups da biblioteca de alimentos usam o nome “Produtos industrializados” no lugar de “Produtos industrializados e marcas”.
-2. Os botões de acesso às duas categorias do catálogo agora se chamam “Alimentos naturais” e “Produtos industrializados”.
-3. A ação de cadastro manual no popup de busca de produtos industrializados foi padronizada como “Cadastrar manualmente”, igual à busca de alimentos naturais.
-4. O cabeçalho “Produtos industrializados e marcas” na área de fontes e créditos também foi simplificado para “Produtos industrializados”.
-5. Os popups foram posicionados ligeiramente mais acima, sem reduzir fontes, campos ou botões e sem alterar o comportamento de rolagem com o teclado aberto.
+ALTERAÇÕES DESTA VERSÃO
 
-INSTALAÇÃO DO PATCH
-1. Faça uma cópia de segurança do repositório, se desejar.
-2. Extraia o arquivo meu-treino-web-v1.25.2-patch.zip.
-3. Copie os arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome.
-4. Publique as alterações.
-5. Abra o aplicativo com conexão à internet para receber os novos arquivos e atualizar o cache.
+1. Comparativo Energético
+- Totalizadores da tela de detalhamento ficaram mais compactos, com valores e rótulos mais proporcionais aos cards.
+- O ajuste é localizado no Comparativo Energético e não altera os totalizadores de outras áreas, como Perfil e Resumo semanal.
 
-PACOTE COMPLETO
-O ZIP completo contém a aplicação inteira. Publique o conteúdo mantendo a estrutura de pastas.
+2. Catálogo de alimentos
+- Os botões “Alimentos naturais” e “Produtos industrializados” tiveram a tipografia ampliada.
+- Os rótulos podem ocupar duas linhas, com alinhamento central e altura adequada também em telas estreitas.
+
+3. Botões e símbolos
+- Foram retirados símbolos decorativos que acompanhavam textos de ações comuns, como adicionar, salvar, voltar, registrar e ver detalhes.
+- Foram retirados os pictogramas decorativos dos itens do Menu Principal, mantendo a navegação textual mais uniforme.
+- Permanecem os ícones dos atalhos posicionados logo abaixo dos títulos das telas principais, conforme solicitado.
+- Permanecem também os símbolos funcionais de controles como favoritos, calendário, ajuste de quantidade, tamanho do texto, cronômetro e troca de posição dos dias/séries.
+
+INSTALAÇÃO PELO PATCH
+1. Faça uma cópia de segurança do repositório atual, se desejar.
+2. Extraia o arquivo meu-treino-web-v1.25.3-patch.zip.
+3. Copie os arquivos index.html, app.js, styles.css, manifest.webmanifest e sw.js para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
+4. Publique as alterações normalmente pelo GitHub Pages.
+5. Abra o aplicativo com conexão à internet para receber os arquivos atualizados e o novo cache.
+
+INSTALAÇÃO COMPLETA
+O ZIP completo contém o projeto inteiro. Publique os arquivos mantendo a estrutura de pastas utilizada atualmente no GitHub Pages.
 
 PRESERVAÇÃO DOS DADOS
-A identidade do PWA, as chaves de armazenamento local, os registros, os catálogos e os favoritos foram preservados. Não é necessário apagar os dados do navegador nem reinstalar o aplicativo.
+- A identidade do PWA e as chaves de armazenamento local foram preservadas.
+- Nenhum dado de perfil, treino, favorito, atividade, dieta, catálogo ou histórico foi migrado ou apagado por esta atualização.
+- Não limpe os dados do navegador nem desinstale o PWA para atualizar.
 
 VALIDAÇÃO
-A sintaxe JavaScript, o manifesto, as referências do Service Worker, a existência dos arquivos do cache e a integridade dos pacotes foram verificadas. A conferência visual final deve ser feita no Android após a publicação.
+As verificações estáticas de JavaScript, manifesto, CSS, lista de arquivos do Service Worker e integridade dos ZIPs foram executadas. A conferência visual final deve ser feita no Android após a publicação.
