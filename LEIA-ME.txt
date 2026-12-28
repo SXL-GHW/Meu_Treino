@@ -1,25 +1,20 @@
-MEU TREINO — TEXTOS EXPANSÍVEIS E RESUMO DA DIETA
+MEU TREINO — AJUSTES NO EDITOR DE ALTERNATIVAS
 
-Atualização do aplicativo: 1.22.4
-Base: versão 1.22.3.
+Atualização do aplicativo: 1.22.5
+Base: 1.22.4.
 
-AJUSTES
-- Na tela Minha Dieta, o texto introdutório foi reduzido para uma chamada breve e o conteúdo complementar passou a ser exibido por meio de “Ver mais”.
-- Na tela Atividades Livres, a descrição também foi compactada, mantendo a orientação completa disponível em “Ver mais”.
-- No cartão “Resumo do dia”, os valores principais de meta calórica, calorias do plano e macronutrientes permanecem visíveis.
-- Informações complementares do resumo, incluindo a explicação da estimativa e os nutrientes adicionais, agora ficam agrupadas em um controle “Ver mais”.
-- O histórico de refeições mantém seu controle próprio para consultar nutrientes adicionais por dia.
-
-PRESERVAÇÃO
-- Não houve alteração nos cálculos, nas metas, nos registros de dieta, no histórico de atividades ou nos dados locais.
-- A atualização modifica apenas a apresentação e a organização dos textos complementares.
+O QUE FOI AJUSTADO
+- Os botões “Adicionar alimento” e “Ler código de barras” usam colunas iguais, mesma largura e mesma altura.
+- Os botões “Cancelar” e “Salvar” também usam colunas iguais, mesma largura e mesma altura.
+- O texto do botão de confirmação foi simplificado de “Salvar alternativa” para “Salvar”.
+- As regras de alinhamento foram limitadas ao editor de alternativa alimentar, sem alterar as demais janelas do aplicativo.
 
 INSTALAÇÃO — PATCH
-1. Extraia o ZIP do patch.
+1. Extraia o conteúdo do ZIP.
 2. Copie os arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique as alterações no GitHub.
-4. Abra o aplicativo com conexão à internet para instalar o novo cache do Service Worker.
+3. Publique as alterações.
+4. Abra o Meu Treino com conexão à internet para instalar o novo cache.
 5. Não limpe os dados locais nem desinstale o PWA.
 
-INSTALAÇÃO — COMPLETO
-- Extraia o ZIP completo e copie seu conteúdo para a raiz do repositório publicado. O index.html deve ficar na raiz.
+PRESERVAÇÃO
+O patch altera somente interface, estilos, identificação de versão, cache e manifesto. Catálogo, plano alimentar, histórico, registros e demais dados locais permanecem preservados.
