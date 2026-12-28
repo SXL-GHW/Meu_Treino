@@ -5338,7 +5338,7 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
   #openAchievements .progress-achievement-icon,#openAchievements .progress-achievement-icon svg{width:18px!important;height:18px!important;flex-basis:18px!important;}
 }
 
-/* v1.17.10 — centralização geométrica do conjunto troféu + texto.
+/* v1.17.11 — centralização geométrica do conjunto troféu + texto.
    O contador permanece absoluto à direita e não altera o centro do conteúdo. */
 #openAchievements.progress-achievement-trigger{
   padding-left:10px!important;
@@ -5346,4 +5346,75 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 }
 #openAchievements .progress-achievement-count{
   right:10px!important;
+}
+
+
+/* v1.17.11 — estrutura em duas áreas: grupo troféu+texto e contador reservado.
+   O contador participa do grid e nunca se sobrepõe ao rótulo. */
+#openAchievements.progress-achievement-trigger{
+  position:relative!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  column-gap:10px!important;
+  padding:12px 14px!important;
+  text-align:center!important;
+}
+#openAchievements > .progress-achievement-content{
+  grid-column:1!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+}
+#openAchievements .progress-achievement-icon{
+  position:static!important;
+  display:inline-flex!important;
+  flex:0 0 20px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:20px!important;
+  height:20px!important;
+  margin:0!important;
+}
+#openAchievements .progress-achievement-icon svg{
+  display:block!important;
+  width:20px!important;
+  height:20px!important;
+  flex:0 0 20px!important;
+}
+#openAchievements .progress-achievement-label{
+  display:block!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  max-width:13ch!important;
+  min-width:0!important;
+  margin:0!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+#openAchievements > .progress-achievement-count{
+  position:static!important;
+  grid-column:2!important;
+  justify-self:end!important;
+  align-self:center!important;
+  flex:none!important;
+  margin:0!important;
+  transform:none!important;
+  white-space:nowrap!important;
+}
+@media(max-width:390px){
+  #openAchievements.progress-achievement-trigger{column-gap:7px!important;padding:11px 10px!important;}
+  #openAchievements > .progress-achievement-content{gap:5px!important;}
+  #openAchievements .progress-achievement-icon,
+  #openAchievements .progress-achievement-icon svg{width:18px!important;height:18px!important;flex-basis:18px!important;}
+  #openAchievements .progress-achievement-label{overflow-wrap:anywhere!important;}
 }

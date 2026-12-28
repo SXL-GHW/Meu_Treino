@@ -1,17 +1,18 @@
-MEU TREINO — VERSÃO 1.17.10
+MEU TREINO — VERSÃO 1.17.11
 
-CORREÇÃO DO BOTÃO “MINHAS CONQUISTAS”
+CORREÇÃO DO BOTÃO “MINHAS CONQUISTAS” EM MEU PROGRESSO
 
-- Corrigido o deslocamento horizontal do conjunto troféu + texto.
-- Removido o padding direito assimétrico que reservava espaço excessivo para o contador e deslocava o centro visual do conjunto.
-- O botão agora usa padding horizontal simétrico; o contador continua posicionado independentemente à direita, sem participar do alinhamento do troféu e do texto.
-- Mantidos o SVG do troféu, o texto, o contador e o comportamento responsivo.
+- O troféu e o texto “Minhas conquistas” agora ficam dentro de um único grupo flexível, centralizado na área reservada do botão.
+- O contador (por exemplo, 6/60) ocupa uma coluna própria à direita, dentro do fluxo do Grid.
+- Removido o posicionamento absoluto do contador e o padding assimétrico que permitia a sobreposição do texto.
+- Ajuste responsivo para telas estreitas. O SVG do troféu foi preservado.
 
-INSTALAÇÃO
-1. Faça uma cópia de segurança do repositório.
-2. Extraia o ZIP do patch e copie os arquivos para a raiz do repositório GitHub Pages, substituindo os existentes.
-3. Publique as alterações e abra o aplicativo com conexão à internet para atualizar o Service Worker.
-4. Não limpe os dados do navegador nem o armazenamento local.
+INSTALAÇÃO DO PATCH
+1. Faça uma cópia de segurança do repositório atual.
+2. Extraia o arquivo meu-treino-web-v1.17.11-patch.zip.
+3. Copie os arquivos da pasta patch-v1.17.11 para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+4. Publique as alterações e abra o aplicativo com conexão à internet para atualizar o Service Worker.
+5. Não limpe os dados do navegador nem o armazenamento local do aplicativo.
 
 ARQUIVOS DO PATCH
 - index.html
@@ -21,4 +22,7 @@ ARQUIVOS DO PATCH
 - este arquivo de instruções
 
 PRESERVAÇÃO
-A identidade do PWA, as chaves de armazenamento local e os dados existentes foram preservados.
+A versão foi preparada sobre a base completa 1.17.10. Não foram alteradas as chaves de armazenamento, os registros, os planos, o perfil, a dieta, o histórico ou a identidade do PWA.
+
+VALIDAÇÃO TÉCNICA
+A sintaxe JavaScript e do Service Worker, o manifesto, a integridade dos ZIPs e a existência dos arquivos precacheados foram conferidos. A aparência final deve ser confirmada após a publicação no Android.
