@@ -2719,6 +2719,61 @@ async function lookupOpenFoodFactsBarcode(barcode){
  try{const next={...(cache||{}),[code]:{savedAt:Date.now(),food}};const keys=Object.keys(next);while(keys.length>20)delete next[keys.shift()];localStorage.setItem(OFF_PRODUCT_CACHE_KEY,JSON.stringify(next));}catch(error){console.warn('Não foi possível armazenar o produto em cache.',error);}
  return food;
 }
+function openDietBarcodeScanner(onDetected=null,onCancel=null){
+ const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-barcode-scanner-modal';
+ modal.innerHTML=`<section class="modal-sheet diet-barcode-scanner-sheet" role="dialog" aria-modal="true" aria-label="Ler código de barras"><div class="modal-head"><div><small>LEITURA PELA CÂMERA</small><h2>Ler código de barras</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Posicione o código de barras dentro da área de leitura. O aplicativo identificará o número automaticamente.</p><div class="diet-barcode-camera-frame"><video id="dietBarcodeVideo" autoplay muted playsinline></video><span class="diet-barcode-scan-line" aria-hidden="true"></span></div><p class="diet-barcode-camera-status" id="dietBarcodeCameraStatus" role="status" aria-live="polite">Preparando a câmera traseira…</p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Digitar código manualmente</button></div></section>`;
+ document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
+ const video=modal.querySelector('#dietBarcodeVideo'),status=modal.querySelector('#dietBarcodeCameraStatus');
+ let stream=null,detector=null,frameId=0,stopped=false,detecting=false;
+ const stopCamera=()=>{
+  stopped=true;if(frameId)cancelAnimationFrame(frameId);
+  if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}
+  if(video)video.srcObject=null;
+ };
+ const close=()=>{stopCamera();closeAppDialog(modal);};
+ modal.querySelector('.modal-close').onclick=()=>{close();if(typeof onCancel==='function')onCancel();};
+ modal.querySelector('.app-dialog-cancel').onclick=()=>{close();if(typeof onCancel==='function')onCancel();};
+ modal.addEventListener('click',event=>{if(event.target===modal){close();if(typeof onCancel==='function')onCancel();}});
+ const finish=code=>{
+  if(stopped)return;stopCamera();closeAppDialog(modal);
+  if(typeof onDetected==='function')onDetected(code);
+ };
+ const scan=async()=>{
+  if(stopped)return;
+  if(!detecting&&video.readyState>=2&&detector){
+   detecting=true;
+   try{
+    const hits=await detector.detect(video);
+    const hit=hits.find(item=>/^\d{8,14}$/.test(String(item.rawValue||'').replace(/\D/g,'')));
+    if(hit){const code=String(hit.rawValue||'').replace(/\D/g,'');finish(code);return;}
+   }catch(error){console.warn('Falha ao ler código pela câmera.',error);}
+   finally{detecting=false;}
+  }
+  if(!stopped)frameId=requestAnimationFrame(scan);
+ };
+ const start=async()=>{
+  try{
+   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status.textContent='A câmera exige que o aplicativo esteja aberto em uma conexão segura (HTTPS). Digite o código manualmente.';return;}
+   if(typeof window.BarcodeDetector!=='function'){status.textContent='Este navegador não oferece leitura de código de barras pela câmera. Use o campo para digitar o EAN ou abra o aplicativo no Chrome atualizado.';return;}
+   const available=typeof window.BarcodeDetector.getSupportedFormats==='function'?await window.BarcodeDetector.getSupportedFormats():[];
+   const preferred=['ean_13','ean_8','upc_a','upc_e','itf','code_128','code_39','codabar'];
+   const formats=available.length?preferred.filter(format=>available.includes(format)):['ean_13','ean_8','upc_a','upc_e'];
+   if(!formats.length){status.textContent='A leitura de códigos EAN não é compatível com este navegador. Digite o código manualmente.';return;}
+   detector=new window.BarcodeDetector({formats});
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+   if(stopped){stream.getTracks().forEach(track=>track.stop());return;}
+   video.srcObject=stream;await video.play();
+   status.textContent='Câmera ativa. Centralize o código de barras na linha de leitura.';
+   scan();
+  }catch(error){
+   console.warn('Não foi possível iniciar a câmera para leitura do código.',error);
+   const message=error?.name==='NotAllowedError'?'Permita o acesso à câmera nas configurações do navegador e tente novamente.':error?.name==='NotFoundError'?'Nenhuma câmera foi encontrada neste dispositivo.':'Não foi possível iniciar a câmera. Verifique a permissão de acesso e tente novamente.';
+   status.textContent=`${message} Você também pode digitar o código manualmente.`;
+   stopCamera();
+  }
+ };
+ start();
+}
 function offNutritionMissingLabel(food){return Array.isArray(food?.nutritionMissing)&&food.nutritionMissing.length?food.nutritionMissing.join(', '):'';}
 function openIndustrialProductEditor(initialFood=null,onSave=null){
  const original=initialFood?{...initialFood}:{};
@@ -2740,7 +2795,7 @@ function openIndustrialProductEditor(initialFood=null,onSave=null){
 }
 async function openIndustrialFoodSearchModal(onSelect=null){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-industrial-search-modal';
- modal.innerHTML=`<section class="modal-sheet diet-industrial-search-sheet" role="dialog" aria-modal="true" aria-label="Buscar produto industrializado"><div class="modal-head"><div><small>PRODUTOS INDUSTRIALIZADOS E MARCAS</small><h2>Buscar produto</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Pesquise por nome, marca ou código de barras. Os dados vêm da comunidade Open Food Facts: confira a embalagem antes de usar na dieta.</p><div class="diet-off-text-search-row"><label class="diet-food-search-input">Nome do produto ou marca<input id="offProductSearch" type="search" placeholder="Ex.: iogurte, pão, whey, biscoito..."></label><button type="button" class="primary-btn" id="offProductSearchButton">Buscar produtos</button></div><div class="diet-off-barcode-row"><label>Código de barras (EAN / GTIN)<input id="offProductBarcode" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Digite os números do código"></label><button type="button" class="setting-btn" id="offBarcodeLookup">Buscar código</button></div><div class="diet-food-api-status" id="offProductStatus" role="status">Digite pelo menos duas letras ou informe o código de barras.</div><div class="diet-food-api-results diet-off-product-results" id="offProductResults"></div><div class="diet-food-search-actions"><button type="button" class="setting-btn" id="offProductManual">Cadastrar produto pelo rótulo</button><button type="button" class="app-dialog-cancel">Fechar</button></div><p class="note diet-food-api-credit">Fonte: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>. Base colaborativa sob licença ODbL. A disponibilidade varia por produto e país; confira sempre os valores na embalagem.</p></section>`;
+ modal.innerHTML=`<section class="modal-sheet diet-industrial-search-sheet" role="dialog" aria-modal="true" aria-label="Buscar produto industrializado"><div class="modal-head"><div><small>PRODUTOS INDUSTRIALIZADOS E MARCAS</small><h2>Buscar produto</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Pesquise por nome, marca ou código de barras. Os dados vêm da comunidade Open Food Facts: confira a embalagem antes de usar na dieta.</p><div class="diet-off-text-search-row"><label class="diet-food-search-input">Nome do produto ou marca<input id="offProductSearch" type="search" placeholder="Ex.: iogurte, pão, whey, biscoito..."></label><button type="button" class="primary-btn" id="offProductSearchButton">Buscar produtos</button></div><div class="diet-off-barcode-row"><label>Código de barras (EAN / GTIN)<input id="offProductBarcode" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Digite os números do código"></label><div class="diet-off-barcode-actions"><button type="button" class="setting-btn" id="offBarcodeLookup">Buscar código</button><button type="button" class="primary-btn" id="offBarcodeScan">Ler código</button></div></div><div class="diet-food-api-status" id="offProductStatus" role="status">Digite pelo menos duas letras ou informe o código de barras.</div><div class="diet-food-api-results diet-off-product-results" id="offProductResults"></div><div class="diet-food-search-actions"><button type="button" class="setting-btn" id="offProductManual">Cadastrar produto pelo rótulo</button><button type="button" class="app-dialog-cancel">Fechar</button></div><p class="note diet-food-api-credit">Fonte: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>. Base colaborativa sob licença ODbL. A disponibilidade varia por produto e país; confira sempre os valores na embalagem.</p></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
  const input=modal.querySelector('#offProductSearch'),barcodeInput=modal.querySelector('#offProductBarcode'),status=modal.querySelector('#offProductStatus'),results=modal.querySelector('#offProductResults');let sequence=0,lastFoods=[],searching=false;
@@ -2794,6 +2849,7 @@ async function openIndustrialFoodSearchModal(onSelect=null){
  };
  modal.querySelector('#offProductSearchButton').onclick=search;
  modal.querySelector('#offBarcodeLookup').onclick=lookupBarcode;
+ modal.querySelector('#offBarcodeScan').onclick=()=>openDietBarcodeScanner(code=>{barcodeInput.value=code;status.textContent='Código lido pela câmera. Consultando o produto…';lookupBarcode();},()=>barcodeInput.focus());
  barcodeInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();lookupBarcode();}});
  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
  modal.querySelector('#offProductManual').onclick=()=>{close();openIndustrialProductEditor(null,saved=>{if(typeof onSelect==='function')onSelect(saved);else renderDietFoodCatalog();});};
@@ -2822,10 +2878,17 @@ async function openDietFoodSearchModal(){
  input.focus();
 }
 function openManualDietFoodModal(afterSave=null){
- const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
- modal.innerHTML=`<section class="modal-sheet diet-manual-food-sheet" role="dialog" aria-modal="true" aria-label="Cadastrar alimento manualmente"><div class="modal-head"><div><small>MEU CATÁLOGO</small><h2>Novo alimento</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="note">Informe os dados nutricionais referentes a 100 g do alimento.</p><label>Nome do alimento<input id="manualDietFoodName" type="text" maxlength="90" placeholder="Ex.: Iogurte proteico"></label><div class="diet-manual-food-grid"><label>Calorias (kcal)<input id="manualDietFoodKcal" type="number" min="0" max="1000" step="0.1" inputmode="decimal"></label><label>Proteínas (g)<input id="manualDietFoodProtein" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label><label>Carboidratos (g)<input id="manualDietFoodCarbs" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label><label>Gorduras (g)<input id="manualDietFoodFat" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label></div><p class="note">Os valores serão usados como referência por 100 g e poderão ser editados na quantidade de cada refeição.</p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Adicionar ao catálogo</button></div></section>`;
+ const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-manual-food-modal';
+ modal.innerHTML=`<section class="modal-sheet diet-manual-food-sheet" role="dialog" aria-modal="true" aria-label="Cadastrar alimento manualmente"><div class="modal-head"><div><small>MEU CATÁLOGO</small><h2>Novo alimento</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="note">Informe os dados nutricionais referentes a 100 g do alimento.</p><label>Nome do alimento<input id="manualDietFoodName" type="text" maxlength="90" placeholder="Ex.: Iogurte proteico"></label><div class="diet-manual-food-web-search"><button type="button" class="setting-btn" id="manualDietFoodWebSearch">Pesquisar na internet</button><small>Pesquisa a composição nutricional por 100 g no Google.</small></div><div class="diet-manual-food-grid"><label>Calorias (kcal)<input id="manualDietFoodKcal" type="number" min="0" max="1000" step="0.1" inputmode="decimal"></label><label>Proteínas (g)<input id="manualDietFoodProtein" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label><label>Carboidratos (g)<input id="manualDietFoodCarbs" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label><label>Gorduras (g)<input id="manualDietFoodFat" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label></div><p class="note">Os valores serão usados como referência por 100 g e poderão ser editados na quantidade de cada refeição.</p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Adicionar ao catálogo</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ modal.querySelector('#manualDietFoodWebSearch').onclick=()=>{
+  const name=modal.querySelector('#manualDietFoodName').value.trim();
+  if(!name){showAppToast('Informe primeiro o nome do alimento para pesquisar.','info');modal.querySelector('#manualDietFoodName').focus();return;}
+  const query=`composição nutricional de ${name} por 100 g calorias kcal proteínas carboidratos gorduras`;
+  const opened=window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`,'_blank');
+  if(opened)opened.opener=null;else showAppToast('Não foi possível abrir o Google. Verifique se o navegador bloqueou a nova aba.','info');
+ };
  modal.querySelector('.app-dialog-confirm').onclick=()=>{
   const name=modal.querySelector('#manualDietFoodName').value.trim();
   const rawValues=['Kcal','Protein','Carbs','Fat'].map(key=>modal.querySelector(`#manualDietFood${key}`).value.trim());
@@ -4011,7 +4074,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.17.18</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.17.19</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -4045,6 +4108,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.17.18',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.17.19',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

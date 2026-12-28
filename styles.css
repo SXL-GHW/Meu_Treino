@@ -5907,3 +5907,31 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 @media(max-width:390px){
   #openAchievements{column-gap:6px!important;padding:9px 8px!important;}
 }
+
+
+/* v1.17.19 — modais da dieta em camadas corretas, leitura de EAN pela câmera e pesquisa nutricional. */
+.diet-food-search-modal{z-index:1200!important;}
+.diet-food-picker-modal{z-index:1220!important;}
+.diet-manual-food-modal{z-index:1240!important;}
+.diet-industrial-search-modal{z-index:1240!important;}
+.diet-product-editor-modal{z-index:1280!important;}
+.diet-barcode-scanner-modal{z-index:1260!important;}
+.diet-off-barcode-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0;}
+.diet-off-barcode-actions button{min-width:0;min-height:43px;padding:8px 9px;white-space:nowrap;font-size:calc(10px * var(--font-scale,1));}
+.diet-manual-food-web-search{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:-2px 0 12px;}
+.diet-manual-food-web-search button{min-height:38px;padding:8px 12px;font-size:calc(10px * var(--font-scale,1));}
+.diet-manual-food-web-search small{color:var(--muted);font-size:calc(9px * var(--font-scale,1));line-height:1.35;}
+.diet-barcode-scanner-sheet{width:min(100%,560px);}
+.diet-barcode-camera-frame{position:relative;overflow:hidden;display:grid;place-items:center;min-height:210px;max-height:46dvh;border:1px solid var(--line);border-radius:15px;background:#05090f;}
+.diet-barcode-camera-frame video{display:block;width:100%;height:100%;min-height:210px;max-height:46dvh;object-fit:cover;}
+.diet-barcode-scan-line{position:absolute;left:9%;right:9%;top:50%;height:2px;background:#47d49b;box-shadow:0 0 12px #47d49b;pointer-events:none;}
+.diet-barcode-camera-status{margin:12px 2px 0;color:var(--muted);font-size:calc(11px * var(--font-scale,1));line-height:1.5;text-align:center;}
+.diet-barcode-scanner-sheet .app-dialog-actions{margin-top:13px!important;}
+.diet-barcode-scanner-sheet .app-dialog-cancel{width:100%;min-height:42px;}
+@media(max-width:390px){
+ .diet-off-barcode-row{grid-template-columns:minmax(0,1fr)!important;}
+ .diet-off-barcode-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .diet-off-barcode-actions button{width:100%;padding:8px 5px;font-size:calc(9px * var(--font-scale,1));}
+ .diet-manual-food-web-search{align-items:flex-start;flex-direction:column;gap:5px;}
+ .diet-barcode-camera-frame,.diet-barcode-camera-frame video{min-height:190px;}
+}

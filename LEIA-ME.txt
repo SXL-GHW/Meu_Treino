@@ -1,13 +1,18 @@
-MEU TREINO — PADRONIZAÇÃO DOS BOTÕES DE PROGRESSO
+MEU TREINO — MELHORIAS NA PESQUISA E NO CADASTRO DE ALIMENTOS
 
-Atualização do aplicativo: 1.17.18
+Atualização do aplicativo: 1.17.19
 
 O QUE FOI AJUSTADO
-- O botão “Minhas conquistas” agora reutiliza a mesma estrutura HTML e o mesmo padrão visual aprovado no botão “Registrar progresso da semana”.
-- O troféu SVG e o texto “Minhas conquistas” ficam no mesmo fluxo de texto, com o mesmo alinhamento e tamanho tipográfico do botão de registro.
-- O contador de conquistas permanece separado em uma coluna independente à direita, sem sobrepor o texto.
-- O tamanho da fonte acompanha a escala global do aplicativo.
-- O botão “Registrar progresso da semana” permanece inalterado nesta atualização.
+- Corrigida a ordem de sobreposição das janelas da dieta. A busca de produtos industrializados, o cadastro manual, a conferência do rótulo e a leitura pela câmera agora aparecem acima da janela que os abriu.
+- Na busca de produtos industrializados, foi adicionado o botão “Ler código” ao lado de “Buscar código”. Ele solicita acesso à câmera traseira e lê automaticamente códigos EAN/GTIN compatíveis; após a leitura, o aplicativo consulta o produto na Open Food Facts.
+- O campo de digitação do código continua disponível como alternativa quando a câmera não estiver autorizada ou quando o navegador não oferecer a API de leitura.
+- No cadastro manual de alimentos naturais, foi adicionado o botão “Pesquisar na internet”. Ele abre uma busca do Google com o nome informado e os termos de composição nutricional por 100 g, incluindo calorias, proteínas, carboidratos e gorduras.
+- A pesquisa externa abre em uma nova aba; os valores nutricionais continuam sendo preenchidos e conferidos manualmente antes de adicionar o alimento ao catálogo.
+
+OBSERVAÇÕES
+- A leitura pela câmera depende de permissão do usuário, conexão HTTPS e suporte do navegador à API BarcodeDetector. No Chrome atualizado para Android, a funcionalidade pode utilizar a câmera traseira. Se não houver suporte, use o campo de código manual.
+- Os dados consultados na Open Food Facts são colaborativos. Confira sempre o rótulo físico antes de usar os valores na dieta.
+- O botão de pesquisa abre o Google; ele não importa automaticamente os resultados para os campos nutricionais.
 
 INSTALAÇÃO
 1. Faça uma cópia de segurança do repositório atual.
@@ -17,4 +22,4 @@ INSTALAÇÃO
 5. Não limpe os dados locais nem desinstale o PWA.
 
 PRESERVAÇÃO
-A identidade do PWA e as chaves de armazenamento local foram preservadas. Esta atualização modifica somente a estrutura visual e o estilo do botão “Minhas conquistas”, além da identificação da versão e do cache.
+A atualização parte do pacote 1.17.18 e preserva os dados locais, o catálogo de alimentos, as rotinas existentes e os demais módulos do aplicativo. Foram alterados somente os arquivos de interface, lógica, estilos, identificação e cache necessários para esta melhoria.
