@@ -1,17 +1,18 @@
-MEU TREINO — AJUSTES VISUAIS DA EDIÇÃO DA DIETA
+MEU TREINO — TEXTOS EXPANSÍVEIS E RESUMO DA DIETA
 
-Atualização do aplicativo: 1.22.2
-Base: versão 1.22.1.
+Atualização do aplicativo: 1.22.4
+Base: versão 1.22.3.
 
 AJUSTES
-- Os botões “Adicionar alimento” e “Ler código” agora usam o mesmo preenchimento de tema, borda, tipografia, altura e largura de coluna.
-- A área dos dois botões mantém colunas iguais e alinhamento consistente também em telas estreitas.
-- O botão “Pesquisar na internet” foi centralizado nos formulários de alimento natural e produto industrializado.
-- Os títulos “Detalhes do produto (opcional)”, “Outros nutrientes (opcional)” e “Ver mais orientações” receberam fonte maior para facilitar a leitura.
+- Na tela Minha Dieta, o texto introdutório foi reduzido para uma chamada breve e o conteúdo complementar passou a ser exibido por meio de “Ver mais”.
+- Na tela Atividades Livres, a descrição também foi compactada, mantendo a orientação completa disponível em “Ver mais”.
+- No cartão “Resumo do dia”, os valores principais de meta calórica, calorias do plano e macronutrientes permanecem visíveis.
+- Informações complementares do resumo, incluindo a explicação da estimativa e os nutrientes adicionais, agora ficam agrupadas em um controle “Ver mais”.
+- O histórico de refeições mantém seu controle próprio para consultar nutrientes adicionais por dia.
 
 PRESERVAÇÃO
-- Não houve alteração na lógica da dieta, na base alimentar, no catálogo, no histórico ou nos dados locais.
-- Foram alterados somente estilos e identificadores de versão/cache necessários para publicar os ajustes visuais.
+- Não houve alteração nos cálculos, nas metas, nos registros de dieta, no histórico de atividades ou nos dados locais.
+- A atualização modifica apenas a apresentação e a organização dos textos complementares.
 
 INSTALAÇÃO — PATCH
 1. Extraia o ZIP do patch.
