@@ -1,32 +1,31 @@
-MEU TREINO — PADRONIZAÇÃO DOS POPUPS
+MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
 
-VERSÃO
-1.25.0
+Versão do pacote: 1.25.1
+Data: 28/12/2026
 
-BASE DE CONTINUIDADE
-Versão 1.24.1. A atualização preserva a estrutura do PWA, os dados locais, os registros, os favoritos, os treinos, a dieta, o histórico e os recursos existentes.
+OBJETIVO
+Revisão global da navegação dos popups para padronizar cores, alinhamento, dimensões e rolagem, mantendo boa leitura em telas móveis.
 
-O QUE FOI ATUALIZADO
-1. Revisão transversal dos 28 pontos de criação de popups encontrados no aplicativo. Os diálogos usam agora um padrão comum de dimensionamento, posicionamento e rolagem.
-2. Os popups ficam ligeiramente mais altos na tela, aproveitando melhor a área disponível e respeitando as áreas seguras do dispositivo.
-3. Quando o teclado virtual é aberto, o aplicativo acompanha a altura real da área visível por meio do Visual Viewport. O popup se ajusta ao espaço acima do teclado.
-4. Cabeçalhos, títulos, botões de fechar e ações inferiores foram compactados em telas móveis, liberando espaço para o conteúdo.
-5. Cabeçalho e ações permanecem acessíveis durante a rolagem. Os campos recebem ajuste de rolagem para continuar visíveis após o foco.
-6. A navegação por teclado mantém o foco dentro do popup ativo. Os popups aninhados continuam funcionando como camadas independentes.
-7. A pesquisa na internet, que usa um painel com iframe, e o leitor de código de barras mantêm seus layouts específicos, respeitando o novo limite da área visível.
+O QUE MUDOU
+1. Os popups seguem uma posição e um contorno consistentes, com largura responsiva e aproveitamento maior da área útil.
+2. Títulos, rótulos, campos e botões mantêm dimensões legíveis; não são reduzidos automaticamente ao abrir o teclado.
+3. Botões de ação têm alturas, espaçamentos, alinhamento, bordas e tipografia padronizados. Ações primárias, secundárias e destrutivas mantêm cores semânticas consistentes.
+4. O conteúdo do popup rola de forma natural. Com o teclado aberto, o popup pode ficar parcialmente atrás dele; ao focar um campo, a rolagem ajusta a posição para mantê-lo visível. O usuário pode continuar rolando até as ações.
+5. Cabeçalhos e botões não ficam presos em rodapés que o teclado possa cobrir.
+6. A identidade do PWA, os dados locais e os recursos existentes foram preservados.
 
 INSTALAÇÃO DO PATCH
-1. Faça uma cópia de segurança do repositório atual, se desejar.
-2. Extraia o arquivo meu-treino-web-v1.25.0-patch.zip.
-3. Copie os arquivos e pastas extraídos para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
-4. Faça commit/push e aguarde a publicação do GitHub Pages.
-5. Abra o aplicativo com conexão à internet para receber a nova versão e atualizar o cache.
+1. Faça uma cópia de segurança do repositório, se desejar.
+2. Extraia o arquivo meu-treino-web-v1.25.1-patch.zip.
+3. Copie os arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome.
+4. Publique as alterações.
+5. Abra o aplicativo com conexão à internet para receber os novos arquivos e atualizar o cache.
 
-INSTALAÇÃO COMPLETA
-O pacote completo contém o projeto inteiro. Publique os arquivos na raiz do repositório GitHub Pages, preservando a estrutura de pastas.
+PACOTE COMPLETO
+O ZIP completo contém a aplicação inteira. Publique o conteúdo mantendo a estrutura de pastas.
 
-PRESERVAÇÃO DE DADOS
-A identidade do PWA e as chaves de armazenamento local foram mantidas. Não é necessário limpar os dados do navegador nem desinstalar o aplicativo para atualizar.
+PRESERVAÇÃO DOS DADOS
+A identidade do PWA e as chaves de armazenamento local foram mantidas. Não é necessário limpar os dados do navegador nem reinstalar o aplicativo.
 
-VALIDAÇÃO E LIMITES
-A validação técnica inclui sintaxe JavaScript, leitura do manifesto, análise sintática do CSS e conferência das referências do Service Worker. O comportamento do teclado foi implementado para navegadores com suporte a Visual Viewport. A conferência visual final em um aparelho Android real ainda deve ser feita após a publicação.
+VALIDAÇÃO
+A sintaxe JavaScript, manifesto, referências do Service Worker e integridade dos pacotes foram verificadas. A conferência visual com o teclado Android real deve ser feita após a publicação.

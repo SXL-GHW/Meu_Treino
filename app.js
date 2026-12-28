@@ -4156,7 +4156,7 @@ function closeAppDialog(modal){
  setTimeout(()=>modal.remove(),160);
 }
 
-/* v1.25.0 — navegação responsiva e comportamento uniforme de todos os popups. */
+/* v1.25.1 — rolagem natural dos popups com teclado, sem comprimir tipografia ou ações. */
 (function installAppModalViewportManager(){
  const root=document.documentElement;
  let frame=0;
@@ -4166,36 +4166,42 @@ function closeAppDialog(modal){
  const update=()=>{
   frame=0;
   const viewport=window.visualViewport;
-  const visibleHeight=Math.max(180,Math.round(viewport?.height||window.innerHeight||window.screen?.height||600));
-  const visibleTop=Math.max(0,Math.round(viewport?.offsetTop||0));
-  root.style.setProperty('--app-modal-visible-height',`${visibleHeight}px`);
-  root.style.setProperty('--app-modal-visible-top',`${visibleTop}px`);
+  const visibleHeight=Math.max(180,Math.round(viewport?.height||window.innerHeight||600));
   const active=topModal();
-  const layoutHeight=Math.max(window.innerHeight||0,root.clientHeight||0,window.screen?.height||0);
-  const keyboardOpen=Boolean(viewport&&layoutHeight-visibleHeight>145&&active?.contains(document.activeElement)&&document.activeElement?.matches?.(fieldSelector));
+  const layoutHeight=Math.max(window.innerHeight||0,root.clientHeight||0);
+  const focusedField=active?.contains(document.activeElement)&&document.activeElement?.matches?.(fieldSelector);
+  const keyboardOpen=Boolean(viewport&&layoutHeight-visibleHeight>145&&focusedField);
   root.classList.toggle('app-modal-open',modalNodes().length>0);
   root.classList.toggle('app-modal-keyboard-open',keyboardOpen);
   modalNodes().forEach(node=>node.classList.toggle('keyboard-open',keyboardOpen&&node===active));
+  if(keyboardOpen&&document.activeElement)requestAnimationFrame(()=>revealFocusedField(document.activeElement));
  };
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
  const revealFocusedField=field=>{
   if(!field?.isConnected)return;
   const modal=field.closest('.app-modal');if(!modal)return;
-  let scroller=null,node=field.parentElement;
+  const viewport=window.visualViewport;
+  const visibleTop=Math.max(0,Math.round(viewport?.offsetTop||0))+8;
+  const visibleBottom=Math.min(window.innerHeight||Infinity,(viewport?.offsetTop||0)+(viewport?.height||window.innerHeight||0))-18;
+  const scrollers=[];let node=field.parentElement;
   while(node&&node!==modal){
-   const overflow=getComputedStyle(node).overflowY;
-   if((overflow==='auto'||overflow==='scroll')&&node.scrollHeight>node.clientHeight+8){scroller=node;break;}
+   const style=getComputedStyle(node);
+   if((style.overflowY==='auto'||style.overflowY==='scroll')&&node.scrollHeight>node.clientHeight+8)scrollers.push(node);
    node=node.parentElement;
   }
-  scroller=scroller||modal.querySelector('.modal-sheet');
-  if(!scroller)return;
-  const fieldRect=field.getBoundingClientRect(),area=scroller.getBoundingClientRect();
-  const isSheet=scroller.classList.contains('modal-sheet');
-  const topInset=isSheet?48:8,bottomInset=isSheet?54:8;
-  let delta=0;
-  if(fieldRect.bottom>area.bottom-bottomInset)delta=fieldRect.bottom-(area.bottom-bottomInset);
-  else if(fieldRect.top<area.top+topInset)delta=fieldRect.top-(area.top+topInset);
-  if(Math.abs(delta)>2)scroller.scrollBy({top:delta,behavior:'smooth'});
+  const sheet=field.closest('.modal-sheet');
+  if(sheet&&!scrollers.includes(sheet))scrollers.push(sheet);
+  if(!scrollers.length)scrollers.push(modal);
+  // Try the closest scroll region first, then the sheet, so nested forms stay usable.
+  for(const scroller of scrollers){
+   const fieldRect=field.getBoundingClientRect(),area=scroller.getBoundingClientRect();
+   const topLimit=Math.max(area.top+8,visibleTop);
+   const bottomLimit=Math.min(area.bottom-8,visibleBottom);
+   let delta=0;
+   if(fieldRect.bottom>bottomLimit)delta=fieldRect.bottom-bottomLimit;
+   else if(fieldRect.top<topLimit)delta=fieldRect.top-topLimit;
+   if(Math.abs(delta)>2)scroller.scrollBy({top:delta,behavior:'auto'});
+  }
  };
  window.addEventListener('resize',schedule,{passive:true});
  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
@@ -4203,11 +4209,11 @@ function closeAppDialog(modal){
  document.addEventListener('focusin',event=>{
   const field=event.target?.closest?.(fieldSelector);if(!field)return;
   schedule();
-  // Aguarda o teclado do Android redimensionar o visual viewport antes de ajustar a rolagem.
-  setTimeout(()=>revealFocusedField(field),120);
-  setTimeout(()=>{schedule();revealFocusedField(field);},360);
+  // Aguarda o Android abrir/estabilizar o teclado e só então rola o campo para a área visível.
+  setTimeout(()=>revealFocusedField(field),180);
+  setTimeout(()=>{schedule();revealFocusedField(field);},420);
  });
- document.addEventListener('focusout',()=>setTimeout(schedule,100));
+ document.addEventListener('focusout',()=>setTimeout(schedule,120));
  document.addEventListener('keydown',event=>{
   if(event.key!=='Tab')return;
   const modal=topModal();if(!modal)return;
@@ -4616,6 +4622,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.25.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.25.1',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
