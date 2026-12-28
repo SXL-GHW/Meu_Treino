@@ -2941,9 +2941,9 @@ async function lookupOpenFoodFactsBarcode(barcode){
 }
 function openDietBarcodeScanner(onDetected=null,onCancel=null){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-barcode-scanner-modal';
- modal.innerHTML=`<section class="modal-sheet diet-barcode-scanner-sheet" role="dialog" aria-modal="true" aria-label="Ler código de barras"><div class="modal-head"><div><small>LEITURA PELA CÂMERA</small><h2>Ler código de barras</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Posicione o código de barras dentro da área de leitura. O aplicativo identificará o número automaticamente.</p><div class="diet-barcode-camera-frame"><video id="dietBarcodeVideo" autoplay muted playsinline></video><span class="diet-barcode-scan-line" aria-hidden="true"></span></div><p class="diet-barcode-camera-status" id="dietBarcodeCameraStatus" role="status" aria-live="polite">Preparando a câmera traseira…</p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Digitar código manualmente</button></div></section>`;
+ modal.innerHTML=`<section class="modal-sheet diet-barcode-scanner-sheet" role="dialog" aria-modal="true" aria-label="Ler código de barras"><div class="modal-head"><div><small>ADICIONAR PRODUTO</small><h2>Ler código de barras</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="diet-barcode-camera-frame"><video id="dietBarcodeVideo" autoplay muted playsinline></video><span class="diet-barcode-scan-line" aria-hidden="true"></span></div><p class="diet-barcode-camera-status" id="dietBarcodeCameraStatus" role="status" aria-live="polite">Preparando a câmera traseira…</p><div class="diet-barcode-manual-row"><label>Ou digite o código EAN / GTIN<input id="dietBarcodeManualInput" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="8 a 14 números"></label><button type="button" class="primary-btn" id="dietBarcodeManualSearch">Buscar</button></div><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
- const video=modal.querySelector('#dietBarcodeVideo'),status=modal.querySelector('#dietBarcodeCameraStatus');
+ const video=modal.querySelector('#dietBarcodeVideo'),status=modal.querySelector('#dietBarcodeCameraStatus'),manualInput=modal.querySelector('#dietBarcodeManualInput');
  let stream=null,detector=null,frameId=0,stopped=false,detecting=false;
  const stopCamera=()=>{
   stopped=true;if(frameId)cancelAnimationFrame(frameId);
@@ -2955,9 +2955,12 @@ function openDietBarcodeScanner(onDetected=null,onCancel=null){
  modal.querySelector('.app-dialog-cancel').onclick=()=>{close();if(typeof onCancel==='function')onCancel();};
  modal.addEventListener('click',event=>{if(event.target===modal){close();if(typeof onCancel==='function')onCancel();}});
  const finish=code=>{
-  if(stopped)return;stopCamera();closeAppDialog(modal);
+  if(!modal.isConnected)return;stopCamera();closeAppDialog(modal);
   if(typeof onDetected==='function')onDetected(code);
  };
+ const submitManualCode=()=>{const code=String(manualInput.value||'').replace(/\D/g,'');manualInput.value=code;if(!/^\d{8,14}$/.test(code)){status.textContent='Informe um código válido com 8 a 14 números.';manualInput.focus();return;}finish(code);};
+ modal.querySelector('#dietBarcodeManualSearch').onclick=submitManualCode;
+ manualInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submitManualCode();}});
  const scan=async()=>{
   if(stopped)return;
   if(!detecting&&video.readyState>=2&&detector){
@@ -2998,10 +3001,17 @@ function offNutritionMissingLabel(food){return Array.isArray(food?.nutritionMiss
 function openIndustrialProductEditor(initialFood=null,onSave=null){
  const original=initialFood?{...initialFood}:{};
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-product-editor-modal';
- const value=(key,fallback='')=>original[key]===null||original[key]===undefined?fallback:String(original[key]);
- modal.innerHTML=`<section class="modal-sheet diet-product-editor-sheet" role="dialog" aria-modal="true" aria-label="Conferir dados do produto"><div class="modal-head"><div><small>RÓTULO NUTRICIONAL</small><h2>${initialFood?'Conferir produto':'Cadastrar produto industrializado'}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Confira os dados da embalagem. Calorias, proteínas, carboidratos e gorduras são necessários para calcular corretamente a refeição; fibras e sódio são opcionais.</p><div class="diet-product-edit-grid"><label>Nome do produto<input id="offEditName" type="text" maxlength="120" value="${escapeHtml(value('name'))}" required></label><label>Marca<input id="offEditBrand" type="text" maxlength="100" value="${escapeHtml(value('brand'))}"></label><label>Código de barras<input id="offEditBarcode" type="text" inputmode="numeric" maxlength="14" value="${escapeHtml(value('barcode'))}"></label><label>Embalagem / quantidade<input id="offEditPackage" type="text" maxlength="80" value="${escapeHtml(value('packageSize'))}" placeholder="Ex.: 350 g, 1 litro"></label><label>Porção indicada no rótulo<input id="offEditServing" type="text" maxlength="60" value="${escapeHtml(value('servingSize'))}" placeholder="Ex.: 30 g (2 colheres)"></label><label>Medida de referência<select id="offEditUnit"><option value="g" ${value('measureUnit','g')==='g'?'selected':''}>Por 100 g</option><option value="ml" ${value('measureUnit','g')==='ml'?'selected':''}>Por 100 ml</option></select></label></div><h3 class="diet-product-nutrition-title">Informação nutricional por 100 g / 100 ml</h3><div class="diet-product-nutrition-grid"><label>Calorias (kcal)<input id="offEditKcal" type="number" min="0" max="1000" step="0.1" value="${value('kcal')}" required></label><label>Proteínas (g)<input id="offEditProtein" type="number" min="0" max="100" step="0.1" value="${value('p')}" required></label><label>Carboidratos (g)<input id="offEditCarbs" type="number" min="0" max="100" step="0.1" value="${value('c')}" required></label><label>Gorduras (g)<input id="offEditFat" type="number" min="0" max="100" step="0.1" value="${value('f')}" required></label><label>Fibras (g) · opcional<input id="offEditFiber" type="number" min="0" max="100" step="0.1" value="${value('fiber')}" placeholder="Não informado"></label><label>Sódio (mg) · opcional<input id="offEditSodium" type="number" min="0" max="100000" step="1" value="${value('sodiumMg')}" placeholder="Não informado"></label></div><p class="note">Os valores acima devem corresponder à coluna por 100 g ou 100 ml do rótulo. Se o rótulo mostrar somente uma porção, converta os valores para 100 g / 100 ml antes de salvar.</p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Salvar produto</button></div></section>`;
+ const value=(key,fallback='')=>{const missingKey={kcal:'calorias',p:'proteínas',c:'carboidratos',f:'gorduras'}[key];if(missingKey&&Array.isArray(original.nutritionMissing)&&original.nutritionMissing.includes(missingKey))return '';return original[key]===null||original[key]===undefined?fallback:String(original[key]);};
+ const isExistingProduct=Boolean(original.id||original.sourceUrl||original.source);
+ modal.innerHTML=`<section class="modal-sheet diet-product-editor-sheet" role="dialog" aria-modal="true" aria-label="Cadastrar produto industrializado"><div class="modal-head"><div><small>MEU CATÁLOGO</small><h2>${isExistingProduct?'Conferir produto':'Cadastrar produto industrializado'}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="diet-product-edit-grid diet-product-identity-grid"><label>Nome do produto<input id="offEditName" type="text" maxlength="120" value="${escapeHtml(value('name'))}" placeholder="Ex.: Granola tradicional" required></label><label>Marca<input id="offEditBrand" type="text" maxlength="100" value="${escapeHtml(value('brand'))}" placeholder="Ex.: Marca do produto"></label></div><div class="diet-product-web-search"><button type="button" class="setting-btn" id="offEditWebSearch">Pesquisar na internet</button><small>Busca a tabela nutricional usando o nome, a marca e a unidade informados.</small></div><div class="diet-product-edit-grid"><label>Código de barras<input id="offEditBarcode" type="text" inputmode="numeric" maxlength="14" value="${escapeHtml(value('barcode'))}" placeholder="EAN / GTIN"></label><label>Embalagem / quantidade<input id="offEditPackage" type="text" maxlength="80" value="${escapeHtml(value('packageSize'))}" placeholder="Ex.: 350 g, 1 litro"></label><label>Porção indicada no rótulo<input id="offEditServing" type="text" maxlength="60" value="${escapeHtml(value('servingSize'))}" placeholder="Ex.: 30 g (2 colheres)"></label><label>Medida de referência<select id="offEditUnit"><option value="g" ${value('measureUnit','g')==='g'?'selected':''}>Por 100 g</option><option value="ml" ${value('measureUnit','g')==='ml'?'selected':''}>Por 100 ml</option></select></label></div><h3 class="diet-product-nutrition-title">Informação nutricional por 100 g / 100 ml</h3><div class="diet-product-nutrition-grid"><label>Calorias (kcal)<input id="offEditKcal" type="number" min="0" max="1000" step="0.1" inputmode="decimal" value="${value('kcal')}" required></label><label>Proteínas (g)<input id="offEditProtein" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('p')}" required></label><label>Carboidratos (g)<input id="offEditCarbs" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('c')}" required></label><label>Gorduras (g)<input id="offEditFat" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('f')}" required></label><label>Fibras (g) · opcional<input id="offEditFiber" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('fiber')}" placeholder="Não informado"></label><label>Sódio (mg) · opcional<input id="offEditSodium" type="number" min="0" max="100000" step="1" inputmode="numeric" value="${value('sodiumMg')}" placeholder="Não informado"></label></div><details class="diet-product-help"><summary>Ver mais orientações</summary><p>Use os valores da coluna por 100 g ou 100 ml do rótulo. Calorias, proteínas, carboidratos e gorduras são obrigatórios para calcular a refeição; fibras e sódio são opcionais. Se o rótulo apresentar somente uma porção, converta os valores para a base selecionada antes de salvar.</p></details><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Salvar produto</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ modal.querySelector('#offEditWebSearch').onclick=()=>{
+  const name=modal.querySelector('#offEditName').value.trim(),brand=modal.querySelector('#offEditBrand').value.trim(),barcode=modal.querySelector('#offEditBarcode').value.replace(/\D/g,''),unit=modal.querySelector('#offEditUnit').value==='ml'?'100 ml':'100 g';
+  if(!name&&!barcode){showAppToast('Informe o nome do produto ou o código de barras para pesquisar.','info');modal.querySelector('#offEditName').focus();return;}
+  const identity=[name,brand,barcode?`código de barras EAN ${barcode}`:''].filter(Boolean).join(' ');
+  openDietInternetSearchPopup(`tabela nutricional ${identity} informação nutricional por ${unit} calorias kcal proteínas carboidratos gorduras fibras sódio rótulo`);
+ };
  modal.querySelector('.app-dialog-confirm').onclick=()=>{
   const name=modal.querySelector('#offEditName').value.trim(),brand=modal.querySelector('#offEditBrand').value.trim(),barcode=modal.querySelector('#offEditBarcode').value.replace(/\D/g,'');
   const raw=['Kcal','Protein','Carbs','Fat'].map(key=>modal.querySelector(`#offEdit${key}`).value.trim());const nums=raw.map(Number);
@@ -3015,10 +3025,10 @@ function openIndustrialProductEditor(initialFood=null,onSave=null){
 }
 async function openIndustrialFoodSearchModal(onSelect=null){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-industrial-search-modal';
- modal.innerHTML=`<section class="modal-sheet diet-industrial-search-sheet" role="dialog" aria-modal="true" aria-label="Buscar produto industrializado"><div class="modal-head"><div><small>PRODUTOS INDUSTRIALIZADOS E MARCAS</small><h2>Buscar produto</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Pesquise por nome, marca ou código de barras. Os dados nutricionais podem estar incompletos; confira a embalagem antes de usar na dieta.</p><div class="diet-off-text-search-row"><label class="diet-food-search-input">Nome do produto ou marca<input id="offProductSearch" type="search" placeholder="Ex.: iogurte, pão, whey, biscoito..."></label><button type="button" class="primary-btn" id="offProductSearchButton">Buscar produtos</button></div><div class="diet-off-barcode-row"><label>Código de barras (EAN / GTIN)<input id="offProductBarcode" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Digite os números do código"></label><div class="diet-off-barcode-actions"><button type="button" class="setting-btn" id="offBarcodeLookup">Buscar código</button><button type="button" class="primary-btn" id="offBarcodeScan">Ler código</button></div></div><div class="diet-food-api-status" id="offProductStatus" role="status">Digite pelo menos duas letras ou informe o código de barras.</div><div class="diet-food-api-results diet-off-product-results" id="offProductResults"></div><div class="diet-food-search-actions"><button type="button" class="setting-btn" id="offProductManual">Cadastrar produto pelo rótulo</button><button type="button" class="app-dialog-cancel">Fechar</button></div></section>`;
+ modal.innerHTML=`<section class="modal-sheet diet-industrial-search-sheet" role="dialog" aria-modal="true" aria-label="Buscar produto industrializado"><div class="modal-head"><div><small>PRODUTOS INDUSTRIALIZADOS E MARCAS</small><h2>Buscar produto</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><label class="diet-food-search-input">Nome do produto ou marca<input id="offProductSearch" type="search" placeholder="Ex.: iogurte, pão, whey, biscoito..."></label><div class="diet-food-api-status" id="offProductStatus" role="status">Pesquise pelo nome ou pela marca. Confira sempre os dados do rótulo.</div><div class="diet-food-api-results diet-off-product-results" id="offProductResults"></div><div class="diet-food-search-actions"><button type="button" class="setting-btn" id="offProductManual">Cadastrar produto industrializado</button><button type="button" class="app-dialog-cancel">Fechar</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
- const input=modal.querySelector('#offProductSearch'),barcodeInput=modal.querySelector('#offProductBarcode'),status=modal.querySelector('#offProductStatus'),results=modal.querySelector('#offProductResults');let sequence=0,lastFoods=[],searching=false;
+ const input=modal.querySelector('#offProductSearch'),status=modal.querySelector('#offProductStatus'),results=modal.querySelector('#offProductResults');let sequence=0,lastFoods=[],searching=false;
  const selectFood=food=>{
   if(!food)return;
   const known=dietFoodAlreadyInCatalog(food);
@@ -3033,7 +3043,7 @@ async function openIndustrialFoodSearchModal(onSelect=null){
  };
  const renderResults=foods=>{
   lastFoods=foods||[];
-  if(!lastFoods.length){results.innerHTML='<div class="diet-picker-empty">Nenhum produto encontrado. Confira a grafia ou tente o código de barras. Você também pode cadastrar os dados do rótulo manualmente.</div>';return;}
+  if(!lastFoods.length){results.innerHTML='<div class="diet-picker-empty">Nenhum produto encontrado. Confira a grafia ou cadastre o produto usando as informações do rótulo.</div>';return;}
   results.innerHTML=lastFoods.map((food,index)=>{
    const existing=dietFoodAlreadyInCatalog(food),image=food.imageUrl?`<img src="${escapeHtml(food.imageUrl)}" alt="Embalagem de ${escapeHtml(food.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
    const existingComplete=existing&&existing.nutritionComplete!==false&&!offNutritionMissingLabel(existing);
@@ -3043,36 +3053,26 @@ async function openIndustrialFoodSearchModal(onSelect=null){
   }).join('');
   results.querySelectorAll('[data-off-select]').forEach(button=>button.onclick=()=>{const food=lastFoods[Number(button.dataset.offSelect)];if(food)selectFood(food);});
  };
- const lookupBarcode=async()=>{
-  const code=barcodeInput.value.replace(/\D/g,'');barcodeInput.value=code;if(!/^\d{8,14}$/.test(code)){status.textContent='Informe um código de barras válido, com 8 a 14 números.';return;}
-  const requestId=++sequence;status.textContent='Consultando o código de barras…';results.innerHTML='<div class="diet-picker-loading">Buscando produto e tabela nutricional…</div>';
-  try{const food=await lookupOpenFoodFactsBarcode(code);if(requestId!==sequence)return;status.textContent='Produto localizado. Confira marca, embalagem e valores nutricionais.';renderResults([food]);}
-  catch(error){if(requestId!==sequence)return;status.textContent=error.message||'Não foi possível consultar esse código agora.';results.innerHTML='';}
- };
  const search=async()=>{
   if(searching)return;
   const term=input.value.trim(),requestId=++sequence;
-  if(term.length<2){status.textContent='Digite pelo menos duas letras ou informe o código de barras.';results.innerHTML='';return;}
-  if(/^\d{8,14}$/.test(term.replace(/\D/g,''))){barcodeInput.value=term.replace(/\D/g,'');await lookupBarcode();return;}
+  if(term.length<2){status.textContent='Digite pelo menos duas letras para pesquisar.';results.innerHTML='';return;}
   const local=DIET_FOODS.filter(food=>food.productType==='industrialized'&&dietFoodSearchTokensMatch(food,term));
-  status.textContent='Consultando produtos comercializados no Brasil…';results.innerHTML='<div class="diet-picker-loading">Buscando produtos no catálogo brasileiro…</div>';
-  searching=true;modal.querySelector('#offProductSearchButton').disabled=true;
+  status.textContent='Consultando produtos comercializados no Brasil…';results.innerHTML='<div class="diet-picker-loading">Buscando produtos…</div>';
+  searching=true;modal.querySelector('#offProductManual').disabled=true;
   try{
    const foods=await searchOpenFoodFactsProducts(term);if(requestId!==sequence)return;
    const combined=[...local,...foods.filter(food=>!local.some(item=>(item.barcode&&item.barcode===food.barcode)||(dietNormalizeText(item.name)===dietNormalizeText(food.name)&&dietNormalizeText(item.brand)===dietNormalizeText(food.brand))))];
-   status.textContent=combined.length?`${combined.length} produto(s) encontrado(s). Confira o rótulo antes de adicionar.`:'Nenhum produto encontrado na base.';renderResults(combined);
+   status.textContent=combined.length?`${combined.length} produto(s) encontrado(s). Confira o rótulo antes de adicionar.`:'Nenhum produto encontrado na base. Você pode cadastrar os dados do rótulo.';renderResults(combined);
   }catch(error){
    if(requestId!==sequence)return;console.warn('Falha ao consultar a base brasileira de produtos.',error);
    if(local.length){status.textContent=`Sem consulta externa no momento. Exibindo ${local.length} produto(s) já salvos no catálogo.`;renderResults(local);}
-   else{status.textContent=error.message||'Não foi possível consultar a base agora. Verifique sua conexão ou cadastre os dados do rótulo manualmente.';results.innerHTML='';}
-  }finally{searching=false;const button=modal.querySelector('#offProductSearchButton');if(button)button.disabled=false;}
+   else{status.textContent=error.message||'Não foi possível consultar a base agora. Você pode cadastrar o produto com o rótulo em mãos.';results.innerHTML='';}
+  }finally{searching=false;const button=modal.querySelector('#offProductManual');if(button)button.disabled=false;}
  };
- modal.querySelector('#offProductSearchButton').onclick=search;
- modal.querySelector('#offBarcodeLookup').onclick=lookupBarcode;
- modal.querySelector('#offBarcodeScan').onclick=()=>openDietBarcodeScanner(code=>{barcodeInput.value=code;status.textContent='Código lido pela câmera. Consultando o produto…';lookupBarcode();},()=>barcodeInput.focus());
- barcodeInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();lookupBarcode();}});
  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();search();}});
- modal.querySelector('#offProductManual').onclick=()=>{close();openIndustrialProductEditor(null,saved=>{if(typeof onSelect==='function')onSelect(saved);else renderDietFoodCatalog();});};
+ input.addEventListener('input',()=>{if(input.value.trim().length<2){sequence++;results.innerHTML='';status.textContent='Pesquise pelo nome ou pela marca. Confira sempre os dados do rótulo.';}});
+ modal.querySelector('#offProductManual').onclick=()=>{const name=input.value.trim();close();openIndustrialProductEditor(name?{name,productType:'industrialized'}:null,saved=>{if(typeof onSelect==='function')onSelect(saved);else renderDietFoodCatalog();});};
  input.focus();
 }
 async function openDietFoodSearchModal(){
@@ -3107,17 +3107,17 @@ function openDietInternetSearchPopup(query){
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;
  modal.addEventListener('click',event=>{if(event.target===modal)close();});
 }
-function openManualDietFoodModal(afterSave=null){
+function openManualDietFoodModal(afterSave=null,initialName=''){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-manual-food-modal';
  modal.innerHTML=`<section class="modal-sheet diet-manual-food-sheet" role="dialog" aria-modal="true" aria-label="Cadastrar alimento manualmente">
   <div class="modal-head"><div><small>MEU CATÁLOGO</small><h2>Novo alimento</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <div class="diet-manual-food-form-panel diet-manual-food-form-single">
-   <p class="note">Informe a composição nutricional usando a mesma base de medida indicada no rótulo ou na fonte consultada.</p>
-   <label class="diet-manual-food-name-label">Nome do alimento<input id="manualDietFoodName" type="text" maxlength="90" placeholder="Ex.: Leite, suco de laranja, iogurte"></label>
+   <label class="diet-manual-food-name-label">Nome do alimento<input id="manualDietFoodName" type="text" maxlength="90" value="${escapeHtml(initialName)}" placeholder="Ex.: Leite, suco de laranja, iogurte"></label>
    <div class="diet-manual-food-web-search"><button type="button" class="setting-btn" id="manualDietFoodWebSearch">Pesquisar na internet</button><small>A pesquisa abre em uma janela temporária sobre o cadastro.</small></div>
    <label class="diet-manual-food-unit-label">Unidade / base dos valores<select id="manualDietFoodUnit"><option value="g">Por 100 g (alimentos sólidos)</option><option value="ml">Por 100 ml (bebidas e líquidos)</option></select></label>
    <div class="diet-manual-food-grid"><label>Calorias (kcal)<input id="manualDietFoodKcal" type="number" min="0" max="1000" step="0.1" inputmode="decimal"></label><label>Proteínas (g)<input id="manualDietFoodProtein" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label><label>Carboidratos (g)<input id="manualDietFoodCarbs" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label><label>Gorduras (g)<input id="manualDietFoodFat" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label></div>
    <p class="note" id="manualDietFoodBasisNote">Os valores serão salvos por 100 g. As quantidades poderão ser ajustadas em cada refeição.</p>
+   <details class="diet-product-help diet-manual-food-help"><summary>Ver mais orientações</summary><p>Informe a composição nutricional usando a mesma base de medida indicada no rótulo ou na fonte consultada. Calorias, proteínas, carboidratos e gorduras são obrigatórios para calcular a refeição.</p></details>
   </div>
   <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Adicionar ao catálogo</button></div>
  </section>`;
@@ -3168,49 +3168,61 @@ function dietFoodSearchTokensMatch(food,query){
 }
 function openDietFoodPickerModal(onSelect){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-food-picker-modal';
- modal.innerHTML=`<section class="modal-sheet diet-food-picker-sheet" role="dialog" aria-modal="true" aria-label="Adicionar alimento à refeição"><div class="modal-head"><div><small>PERSONALIZAR REFEIÇÃO</small><h2>Adicionar alimento</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Pesquise primeiro nos alimentos do seu catálogo. Quando não houver correspondência, consultaremos automaticamente a base de alimentos disponível.</p><label class="diet-food-search-input">Pesquisar pelo nome<input id="dietMealFoodSearch" type="search" placeholder="Ex.: arroz integral, ovo cozido, abacate..."></label><div class="diet-food-picker-status" id="dietMealFoodStatus" role="status">Digite o nome do alimento para pesquisar no seu catálogo.</div><div class="diet-food-picker-results" id="dietMealFoodResults"></div><div class="diet-food-search-actions diet-picker-main-actions"><button type="button" class="setting-btn" id="dietMealIndustrialSearch">Buscar produto industrializado</button><button type="button" class="setting-btn" id="dietMealFoodManual">Cadastrar alimento natural</button></div><div class="diet-food-search-actions diet-picker-cancel-actions"><button type="button" class="app-dialog-cancel">Cancelar</button></div></section>`;
+ modal.innerHTML=`<section class="modal-sheet diet-food-picker-sheet" role="dialog" aria-modal="true" aria-label="Adicionar alimento à refeição"><div class="modal-head"><div><small>PERSONALIZAR REFEIÇÃO</small><h2>Adicionar alimento</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><label class="diet-food-search-input">Pesquisar alimento<input id="dietMealFoodSearch" type="search" placeholder="Ex.: arroz integral, ovo cozido, granola..."></label><div class="diet-food-picker-status" id="dietMealFoodStatus" role="status">Digite o nome para pesquisar nas bases do Meu Treino.</div><div class="diet-food-picker-results" id="dietMealFoodResults"></div><div class="diet-food-picker-fallback" id="dietMealFoodFallback" hidden><p>Não encontramos esse alimento nas bases de dados do Meu Treino. Como deseja continuar?</p><div class="diet-food-search-actions diet-picker-main-actions"><button type="button" class="setting-btn" id="dietMealFoodManual">Cadastrar alimento natural</button><button type="button" class="setting-btn" id="dietMealIndustrialSearch">Cadastrar produto industrializado</button></div></div><div class="diet-food-search-actions diet-picker-cancel-actions"><button type="button" class="app-dialog-cancel">Cancelar</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
- const input=modal.querySelector('#dietMealFoodSearch'),status=modal.querySelector('#dietMealFoodStatus'),results=modal.querySelector('#dietMealFoodResults');
+ const input=modal.querySelector('#dietMealFoodSearch'),status=modal.querySelector('#dietMealFoodStatus'),results=modal.querySelector('#dietMealFoodResults'),fallback=modal.querySelector('#dietMealFoodFallback');
  let database=null,searchTimer=null,requestToken=0;
+ const allKnownFoods=()=>{
+  const map=new Map();
+  [...DIET_FOODS,...DIET_EXTERNAL_FOODS,...(Array.isArray(database)?database:[])].forEach(food=>{if(food&&food.id&&!map.has(food.id))map.set(food.id,food);});
+  return [...map.values()];
+ };
  const chooseFood=food=>{
   if(!food)return;
+  if(food.productType==='industrialized'&&(food.nutritionComplete===false||offNutritionMissingLabel(food))){
+   const known=dietFoodAlreadyInCatalog(food);close();openIndustrialProductEditor(known||food,saved=>{const selected=dietFoodAlreadyInCatalog(saved)||saved;if(typeof onSelect==='function')onSelect(selected);});return;
+  }
   let selected=dietFoodAlreadyInCatalog(food);
   if(!selected){addDietCatalogFood(food);selected=dietFoodAlreadyInCatalog(food)||food;}
   const wasExternal=food.source==='MapaNutri'&&!DIET_BASE_FOODS.some(item=>item.id===food.id);
   close();if(typeof onSelect==='function')onSelect(selected);
   if(wasExternal)showAppToast(`${selected.name} foi adicionado ao catálogo e à refeição.`,'success');
  };
- const renderFoodResults=(foods,source)=>{
+ const renderFoodResults=foods=>{
+  fallback.hidden=true;
   if(!foods.length){results.innerHTML='';return;}
-  results.innerHTML=foods.slice(0,30).map(food=>`<article class="diet-picker-result"><div class="diet-picker-result-info"><strong>${escapeHtml(food.name)}</strong><small>${escapeHtml(food.category||'Alimento')} · ${source==='catalog'?'Meu catálogo':'Base de alimentos'}</small><span>${dietRound(food.kcal,1)} kcal · P ${dietRound(food.p,1)} g · C ${dietRound(food.c,1)} g · G ${dietRound(food.f,1)} g <small>por 100 ${food.nutritionBasis==='100ml'?'ml':'g'} · quantidade em ${food.measureUnit==='ml'?'ml':'g'}${food.densityEstimated?' · conversão aproximada':''}</small></span></div><button type="button" class="setting-btn" data-diet-picker-select="${escapeHtml(food.id)}">Adicionar</button></article>`).join('');
+  results.innerHTML=foods.slice(0,30).map(food=>`<article class="diet-picker-result"><div class="diet-picker-result-info"><strong>${escapeHtml(food.name)}</strong><small>${escapeHtml(food.category||'Alimento')}${food.productType==='industrialized'?' · Produto industrializado':' · Alimento natural'}</small><span>${dietRound(food.kcal,1)} kcal · P ${dietRound(food.p,1)} g · C ${dietRound(food.c,1)} g · G ${dietRound(food.f,1)} g <small>por 100 ${food.nutritionBasis==='100ml'?'ml':'g'} · quantidade em ${food.measureUnit==='ml'?'ml':'g'}${food.densityEstimated?' · conversão aproximada':''}</small></span></div><button type="button" class="setting-btn" data-diet-picker-select="${escapeHtml(food.id)}">Adicionar</button></article>`).join('');
   results.querySelectorAll('[data-diet-picker-select]').forEach(button=>button.onclick=()=>{const selected=foods.find(food=>food.id===button.dataset.dietPickerSelect);chooseFood(selected);});
+ };
+ const showCreateOptions=message=>{
+  status.textContent=message;results.innerHTML='';fallback.hidden=false;
  };
  const search=async()=>{
   const term=input.value.trim(),token=++requestToken;
-  if(term.length<2){status.textContent='Digite pelo menos duas letras para pesquisar no catálogo.';results.innerHTML='';return;}
-  const localMatches=DIET_FOODS.filter(food=>food.productType!=='industrialized'&&dietFoodSearchTokensMatch(food,term)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
-  if(localMatches.length){status.textContent=`${localMatches.length} alimento(s) encontrado(s) no seu catálogo.`;renderFoodResults(localMatches,'catalog');return;}
-  status.textContent='Nenhum alimento no catálogo. Consultando a base nutricional...';results.innerHTML='<div class="diet-picker-loading">Pesquisando na base de alimentos…</div>';
+  fallback.hidden=true;
+  if(term.length<2){status.textContent='Digite pelo menos duas letras para pesquisar nas bases do Meu Treino.';results.innerHTML='';return;}
+  status.textContent='Pesquisando nas bases do Meu Treino…';results.innerHTML='<div class="diet-picker-loading">Consultando catálogo e base nutricional…</div>';
   try{
-   database=database||await loadDietFoodDatabase();
+   if(!database)database=await loadDietFoodDatabase();
    if(token!==requestToken)return;
-   const externalMatches=database.filter(food=>dietFoodSearchTokensMatch(food,term)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).slice(0,30);
-   if(externalMatches.length){status.textContent=`${externalMatches.length} resultado(s) na base externa. Ao selecionar, o alimento será salvo no seu catálogo.`;renderFoodResults(externalMatches,'api');}
-   else{status.textContent='Não encontramos esse alimento na base nutricional.';results.innerHTML='<div class="diet-picker-empty">Você pode cadastrar esse alimento manualmente no seu catálogo.</div>';}
+   const matches=allKnownFoods().filter(food=>dietFoodSearchTokensMatch(food,term)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).slice(0,30);
+   if(matches.length){status.textContent=`${matches.length} alimento(s) encontrado(s).`;renderFoodResults(matches);}
+   else showCreateOptions('Não encontramos esse alimento nas bases de dados do Meu Treino.');
   }catch(error){
-   console.warn('Falha ao pesquisar alimento na base externa.',error);
+   console.warn('Falha ao consultar a base nutricional.',error);
    if(token!==requestToken)return;
-   const cached=safeRead(DIET_FOOD_DB_CACHE_KEY,null),fallback=Array.isArray(cached?.foods)?cached.foods.map(food=>dietApplyFoodMeasureMetadata({...food})):[];
-   const matches=fallback.filter(food=>dietFoodSearchTokensMatch(food,term)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).slice(0,30);
-   if(matches.length){status.textContent='Sem conexão com a fonte. Exibindo resultados da última consulta armazenada.';renderFoodResults(matches,'api');}
-   else{status.textContent='Não foi possível consultar a base externa agora.';results.innerHTML='<div class="diet-picker-empty">Verifique sua conexão ou cadastre o alimento manualmente.</div>';}
+   const cached=safeRead(DIET_FOOD_DB_CACHE_KEY,null),fallbackFoods=Array.isArray(cached?.foods)?cached.foods.map(food=>dietApplyFoodMeasureMetadata({...food})):[];
+   const map=new Map();[...DIET_FOODS,...DIET_EXTERNAL_FOODS,...fallbackFoods].forEach(food=>{if(food?.id&&!map.has(food.id))map.set(food.id,food);});
+   const matches=[...map.values()].filter(food=>dietFoodSearchTokensMatch(food,term)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).slice(0,30);
+   if(matches.length){status.textContent='Sem conexão com a base atual. Exibindo os alimentos locais e armazenados.';renderFoodResults(matches);}
+   else showCreateOptions('Não foi possível consultar toda a base agora. Não encontramos correspondência no catálogo disponível; você pode cadastrar o alimento.');
   }
  };
- input.oninput=()=>{requestToken++;clearTimeout(searchTimer);searchTimer=setTimeout(search,220);};
+ input.oninput=()=>{requestToken++;clearTimeout(searchTimer);if(input.value.trim().length<2){fallback.hidden=true;results.innerHTML='';status.textContent='Digite pelo menos duas letras para pesquisar nas bases do Meu Treino.';return;}searchTimer=setTimeout(search,240);};
  input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();clearTimeout(searchTimer);search();}});
- modal.querySelector('#dietMealFoodManual').onclick=()=>{close();openManualDietFoodModal(food=>{if(food&&typeof onSelect==='function')onSelect(food);});};
- modal.querySelector('#dietMealIndustrialSearch').onclick=()=>openIndustrialFoodSearchModal(chooseFood);
+ modal.querySelector('#dietMealFoodManual').onclick=()=>{const name=input.value.trim();close();openManualDietFoodModal(food=>{if(food&&typeof onSelect==='function')onSelect(food);},name);};
+ modal.querySelector('#dietMealIndustrialSearch').onclick=()=>{const name=input.value.trim();close();openIndustrialProductEditor({name,productType:'industrialized'},saved=>{if(typeof onSelect==='function')onSelect(saved);});};
  input.focus();
 }
 function openDietOptionEditor(mealId){
@@ -3232,7 +3244,7 @@ function openDietOptionEditor(mealId){
   target.querySelectorAll('[data-editor-step-size]').forEach(select=>select.onchange=()=>{readRows();const index=Number(select.dataset.editorStepSize);if(draft.items[index])draft.items[index].stepGrams=Number(select.value);});
   target.querySelectorAll('[data-editor-adjust]').forEach(button=>button.onclick=()=>{readRows();const index=Number(button.dataset.editorIndex),input=target.querySelector(`[data-editor-grams="${index}"]`),step=Number(draft.items[index]?.stepGrams)||25;const next=Math.min(1500,Math.max(1,(Number(input.value)||1)+Number(button.dataset.editorAdjust)*step));input.value=String(next);draft.items[index].grams=next;});
  };
- modal.innerHTML=`<section class="modal-sheet diet-editor-sheet" role="dialog" aria-modal="true" aria-label="Editar alternativa alimentar"><div class="modal-head"><div><small>${escapeHtml(meal.label)}</small><h2>Editar alternativa</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><label class="diet-editor-name">Nome da alternativa<input id="dietEditorName" type="text" maxlength="70" value="${escapeHtml(draft.name)}"></label><div id="dietEditorRows" class="diet-editor-food-list"></div><button type="button" class="setting-btn diet-add-food" id="dietAddFood">＋ Adicionar alimento</button><p class="note">Ajuste as quantidades manualmente ou use − e +. Escolha incrementos de 5, 25 ou 50 g/ml, conforme a unidade de cada alimento. Os nutrientes serão recalculados ao salvar.</p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Salvar alternativa</button></div></section>`;
+ modal.innerHTML=`<section class="modal-sheet diet-editor-sheet" role="dialog" aria-modal="true" aria-label="Editar alternativa alimentar"><div class="modal-head"><div><small>${escapeHtml(meal.label)}</small><h2>Editar alternativa</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><label class="diet-editor-name">Nome da alternativa<input id="dietEditorName" type="text" maxlength="70" value="${escapeHtml(draft.name)}"></label><div id="dietEditorRows" class="diet-editor-food-list"></div><div class="diet-editor-add-actions"><button type="button" class="setting-btn diet-add-food" id="dietAddFood">Adicionar alimento</button><button type="button" class="primary-btn diet-scan-food" id="dietScanFoodBarcode">Ler código</button></div><details class="diet-editor-help"><summary>Ver mais orientações</summary><p>Ajuste as quantidades manualmente ou use − e +. Escolha incrementos de 5, 25 ou 50 g/ml, conforme a unidade de cada alimento. Os nutrientes serão recalculados ao salvar.</p></details><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Salvar alternativa</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
  function readRows(){
@@ -3240,7 +3252,32 @@ function openDietOptionEditor(mealId){
   modal.querySelectorAll('[data-editor-step-size]').forEach(select=>{const index=Number(select.dataset.editorStepSize);if(draft.items[index])draft.items[index].stepGrams=Number(select.value)||25;});
  }
  renderRows();
- modal.querySelector('#dietAddFood').onclick=()=>{readRows();openDietFoodPickerModal(food=>{if(!food)return;const existing=draft.items.find(item=>item.foodId===food.id);if(existing){showAppToast('Esse alimento já está nesta alternativa.','info');return;}draft.items.push({foodId:food.id,grams:Math.max(1,Number(food.servingAmount)||100),stepGrams:Number(food.incrementGrams)||dietSuggestedStep(food)});renderRows();});};
+ const appendFoodToDraft=food=>{
+  if(!food)return;
+  const selected=dietFoodAlreadyInCatalog(food)||food;
+  const existing=draft.items.find(item=>item.foodId===selected.id);
+  if(existing){showAppToast('Esse alimento já está nesta alternativa.','info');return;}
+  draft.items.push({foodId:selected.id,grams:Math.max(1,Number(selected.servingAmount)||100),stepGrams:Number(selected.incrementGrams)||dietSuggestedStep(selected)});
+  renderRows();showAppToast(`${selected.name} adicionado à alternativa.`,'success');
+ };
+ modal.querySelector('#dietAddFood').onclick=()=>{readRows();openDietFoodPickerModal(appendFoodToDraft);};
+ modal.querySelector('#dietScanFoodBarcode').onclick=()=>{
+  readRows();
+  openDietBarcodeScanner(async code=>{
+   try{
+    const scanned=await lookupOpenFoodFactsBarcode(code),known=dietFoodAlreadyInCatalog(scanned);
+    const completeKnown=known&&known.nutritionComplete!==false&&!offNutritionMissingLabel(known);
+    const candidate=completeKnown?known:scanned;
+    if(candidate.nutritionComplete===false||offNutritionMissingLabel(candidate)){
+     openIndustrialProductEditor(candidate,saved=>appendFoodToDraft(saved));
+     return;
+    }
+    const saved=upsertIndustrialDietFood(candidate)||candidate;appendFoodToDraft(saved);
+   }catch(error){
+    showAppDialog({title:'Produto não localizado',message:error?.message||'Não foi possível consultar esse código de barras. Confira o código e tente novamente.',confirmLabel:'Cadastrar pelo rótulo',cancelLabel:'Voltar à edição',onConfirm:()=>openIndustrialProductEditor({barcode:code,productType:'industrialized'},saved=>appendFoodToDraft(saved))});
+   }
+  });
+ };
  modal.querySelector('.app-dialog-confirm').onclick=()=>{
   readRows();
   if(!draft.items.length||draft.items.some(item=>!DIET_FOOD_BY_ID[item.foodId]||!Number.isFinite(Number(item.grams))||Number(item.grams)<=0||Number(item.grams)>1500)){showAppToast('Confira os alimentos e informe quantidades entre 1 e 1.500 g ou ml, conforme cada alimento.','error');return;}

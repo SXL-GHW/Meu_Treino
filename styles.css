@@ -6058,3 +6058,42 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
  .diet-web-search-modal>.diet-web-search-sheet{height:min(86dvh,900px)!important;min-height:360px!important;max-height:calc(100dvh - 46px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;padding:8px!important;border-radius:16px!important;}
  .diet-web-search-head h2{font-size:calc(17px * var(--font-scale,1))!important;}
 }
+
+
+/* v1.22.0 — busca nas bases antes de oferecer cadastro e leitura EAN direto na edição da refeição. */
+.diet-food-picker-fallback[hidden]{display:none!important;}
+.diet-food-picker-fallback{display:grid;gap:8px;margin-top:10px;padding:11px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft,rgba(70,140,220,.08));}
+.diet-food-picker-fallback>p{margin:0;color:var(--txt);font-size:calc(11px * var(--font-scale,1));line-height:1.4;font-weight:700;}
+.diet-food-picker-fallback .diet-picker-main-actions{margin:0!important;}
+.diet-food-picker-fallback .diet-picker-main-actions button{min-height:48px;border-color:var(--accent);background:var(--panel);color:var(--accent);font-weight:850;}
+.diet-food-picker-sheet>.diet-food-search-input{margin-top:7px;}
+.diet-editor-add-actions{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:8px;margin:12px 0 4px;}
+.diet-editor-add-actions>*{width:100%;min-width:0;min-height:46px;margin:0!important;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.2;font-size:calc(11px * var(--font-scale,1));font-weight:850;}
+.diet-editor-add-actions .diet-add-food{border-style:solid!important;border-color:var(--accent)!important;color:var(--accent)!important;background:var(--accent-soft,transparent)!important;}
+.diet-editor-add-actions .diet-scan-food{border:1px solid var(--accent)!important;background:var(--accent)!important;color:var(--accent-contrast,#fff)!important;}
+.diet-editor-add-actions button:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important;}
+.diet-editor-help,.diet-product-help{margin:7px 0 12px;border-top:1px solid var(--line);padding-top:8px;}
+.diet-editor-help>summary,.diet-product-help>summary{cursor:pointer;color:var(--accent);font-size:calc(10px * var(--font-scale,1));font-weight:850;list-style:none;}
+.diet-editor-help>summary::-webkit-details-marker,.diet-product-help>summary::-webkit-details-marker{display:none;}
+.diet-editor-help>p,.diet-product-help>p{margin:7px 0 0;color:var(--muted);font-size:calc(10px * var(--font-scale,1));line-height:1.45;}
+.diet-product-editor-sheet .diet-product-identity-grid{margin-top:8px;margin-bottom:5px;}
+.diet-product-web-search{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:3px 0 8px;}
+.diet-product-web-search button{min-height:39px;padding:8px 13px;border-color:var(--accent);color:var(--accent);font-size:calc(10px * var(--font-scale,1));font-weight:850;}
+.diet-product-web-search small{color:var(--muted);font-size:calc(9px * var(--font-scale,1));line-height:1.35;}
+.diet-product-editor-sheet .diet-product-nutrition-title{margin-top:9px;}
+.diet-product-editor-sheet .diet-product-help{margin-top:7px;}
+.diet-product-editor-sheet>.app-dialog-actions{margin-top:8px!important;}
+.diet-barcode-manual-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px;}
+.diet-barcode-manual-row label{display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:800;}
+.diet-barcode-manual-row input{width:100%;min-width:0;min-height:43px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--txt);font:inherit;font-size:calc(12px * var(--font-scale,1));box-sizing:border-box;}
+.diet-barcode-manual-row button{min-height:43px;padding:8px 14px;white-space:nowrap;font-size:calc(10px * var(--font-scale,1));}
+:root[data-theme="light"] .diet-barcode-manual-row input{background:#f2f5f8;color:#172436;border-color:#c8d4e0;}
+@media(max-width:390px){
+ .diet-editor-add-actions{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:6px;}
+ .diet-editor-add-actions>*{padding:8px 5px;font-size:calc(10px * var(--font-scale,1));}
+ .diet-barcode-manual-row{grid-template-columns:minmax(0,1fr);}
+ .diet-barcode-manual-row button{width:100%;}
+ .diet-product-web-search{align-items:flex-start;flex-direction:column;gap:5px;}
+}
+.diet-manual-food-help{margin:7px 0 0;}
+.diet-manual-food-form-single>#manualDietFoodBasisNote{font-size:calc(9px * var(--font-scale,1));line-height:1.35;margin:6px 0 0;}

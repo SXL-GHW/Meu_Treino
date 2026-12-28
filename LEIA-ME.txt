@@ -1,33 +1,39 @@
-MEU TREINO — AJUSTES DE INTERFACE NA DIETA
+MEU TREINO — MELHORIAS NA ADIÇÃO DE ALIMENTOS À DIETA
 
-Atualização do aplicativo: 1.21.1
-Base: 1.21.0. Correção incremental e cumulativa.
+Atualização do aplicativo: 1.22.0
+Base: versão 1.21.1. Atualização de melhoria cumulativa.
 
-AJUSTES REALIZADOS
-- O botão “Cancelar” da janela “Adicionar alimento” recebeu o acabamento visual padrão do aplicativo: bordas arredondadas, destaque pela cor do tema, contorno e tipografia reforçada.
-- A janela de pesquisa na internet agora ocupa uma área significativamente maior da tela, priorizando a visualização dos resultados em celulares.
-- Removido o texto explicativo longo que ocupava espaço antes dos resultados.
-- Título reduzido para “Pesquisa na internet”.
-- Removido o botão “Fechar” duplicado do rodapé; o controle de fechamento permanece no cabeçalho.
-- O link de alternativa foi simplificado para “Abrir no navegador”.
-- Mantidos o cadastro de alimento ao fundo, o contexto da pesquisa, o fechamento do popup e o link externo alternativo.
+O QUE MUDOU
+- A busca para adicionar alimentos à refeição consulta primeiro as bases disponíveis no Meu Treino: catálogo pessoal, tabela local de referência e base MapaNutri/TACO carregada/armazenada pelo aplicativo.
+- Os resultados incluem alimentos naturais e produtos industrializados que já estejam no catálogo local.
+- Quando não há correspondência, o aplicativo explica que o alimento não foi encontrado e oferece duas ações: “Cadastrar alimento natural” ou “Cadastrar produto industrializado”. O nome pesquisado é reaproveitado no formulário.
+- O cadastro de produto industrializado agora segue uma organização semelhante à do cadastro natural: nome e marca primeiro, pesquisa contextual na internet, informações de embalagem/unidade e campos nutricionais em seguida.
+- A pesquisa externa de produto utiliza o nome, a marca, o código informado e a unidade de referência selecionada (100 g ou 100 ml). Os dados devem ser conferidos com o rótulo antes de salvar.
+- Orientações longas foram movidas para áreas expansíveis para priorizar os campos de preenchimento.
+- A leitura de código de barras foi removida da janela de busca de produtos e passou para o editor da alternativa alimentar, ao lado do botão “Adicionar alimento”.
+- Após a leitura, o produto é consultado na Open Food Facts e adicionado diretamente à alternativa quando os dados necessários estão completos. Se faltarem nutrientes, o formulário de conferência do rótulo é aberto antes da inclusão.
+- A janela de leitura também permite digitar o código manualmente caso a câmera ou o BarcodeDetector não estejam disponíveis.
+- Mantida a opção de pesquisar produtos por nome/marca no Open Food Facts a partir do fluxo de catálogo.
 
 PRESERVAÇÃO
-- Nenhuma alteração nas fontes nutricionais, cálculos, catálogo local, plano alimentar, histórico ou demais módulos.
-- Nenhum armazenamento local foi removido ou migrado.
-- Cache do Service Worker atualizado para a versão 1.21.1.
+- Mantidos o catálogo de alimentos, os alimentos personalizados, as alternativas, o plano alimentar, os históricos e os demais módulos.
+- Não há limpeza de localStorage nem migração destrutiva.
+- Nenhum dado da TBCA foi incorporado.
+- A busca de alimentos naturais continua utilizando a base MapaNutri/TACO, com sua atribuição e licença já identificadas no popup de fontes.
+- Produtos industrializados continuam consultados no Open Food Facts, com os créditos e licenças já apresentados no popup de fontes.
 
 INSTALAÇÃO — PATCH
-1. Extraia o ZIP do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-2. Publique as alterações no GitHub Pages.
-3. Abra o aplicativo com conexão à internet para instalar o novo Service Worker.
-4. Não limpe os dados locais nem desinstale o PWA.
+1. Extraia o conteúdo do ZIP patch.
+2. Copie os arquivos da pasta patch-v1.22.0 para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+3. Faça commit/push e aguarde a publicação.
+4. Abra o aplicativo com conexão à internet para que o Service Worker 1.22.0 instale o novo cache.
+5. Não limpe os dados do site nem desinstale o PWA.
 
 INSTALAÇÃO — COMPLETO
-- Extraia o ZIP completo e copie o conteúdo da pasta do aplicativo para a raiz do repositório publicado. O index.html deve ficar na raiz.
+- Extraia o ZIP completo e copie o conteúdo da pasta meu-treino-web-v1.22.0 para a raiz do repositório publicado. O index.html deve ficar na raiz.
 
-VALIDAÇÃO
-- Sintaxe JavaScript e Service Worker verificadas.
-- Manifesto validado como JSON.
-- Integridade dos arquivos ZIP verificada.
-- Teste visual em aparelho Android ainda depende da publicação e da conferência no navegador do dispositivo.
+TESTES
+- Sintaxe JS, JSON do manifesto, referências do Service Worker e integridade dos pacotes foram verificadas.
+- Foram verificadas as rotas de busca local/MapaNutri, fallback de cadastro natural/industrializado, pesquisa contextual do editor industrializado, scanner por câmera e entrada manual de EAN.
+- A leitura de código depende de HTTPS, permissão da câmera e suporte do navegador. O campo manual permanece como alternativa.
+- Teste visual completo no Chrome Android ainda depende da publicação e validação no aparelho.
