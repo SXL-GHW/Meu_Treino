@@ -1,22 +1,18 @@
 MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
 
-Versão do pacote: 1.25.1
+Versão do pacote: 1.25.2
 Data: 28/12/2026
 
-OBJETIVO
-Revisão global da navegação dos popups para padronizar cores, alinhamento, dimensões e rolagem, mantendo boa leitura em telas móveis.
-
-O QUE MUDOU
-1. Os popups seguem uma posição e um contorno consistentes, com largura responsiva e aproveitamento maior da área útil.
-2. Títulos, rótulos, campos e botões mantêm dimensões legíveis; não são reduzidos automaticamente ao abrir o teclado.
-3. Botões de ação têm alturas, espaçamentos, alinhamento, bordas e tipografia padronizados. Ações primárias, secundárias e destrutivas mantêm cores semânticas consistentes.
-4. O conteúdo do popup rola de forma natural. Com o teclado aberto, o popup pode ficar parcialmente atrás dele; ao focar um campo, a rolagem ajusta a posição para mantê-lo visível. O usuário pode continuar rolando até as ações.
-5. Cabeçalhos e botões não ficam presos em rodapés que o teclado possa cobrir.
-6. A identidade do PWA, os dados locais e os recursos existentes foram preservados.
+AJUSTES DESTA VERSÃO
+1. Os popups da biblioteca de alimentos usam o nome “Produtos industrializados” no lugar de “Produtos industrializados e marcas”.
+2. Os botões de acesso às duas categorias do catálogo agora se chamam “Alimentos naturais” e “Produtos industrializados”.
+3. A ação de cadastro manual no popup de busca de produtos industrializados foi padronizada como “Cadastrar manualmente”, igual à busca de alimentos naturais.
+4. O cabeçalho “Produtos industrializados e marcas” na área de fontes e créditos também foi simplificado para “Produtos industrializados”.
+5. Os popups foram posicionados ligeiramente mais acima, sem reduzir fontes, campos ou botões e sem alterar o comportamento de rolagem com o teclado aberto.
 
 INSTALAÇÃO DO PATCH
 1. Faça uma cópia de segurança do repositório, se desejar.
-2. Extraia o arquivo meu-treino-web-v1.25.1-patch.zip.
+2. Extraia o arquivo meu-treino-web-v1.25.2-patch.zip.
 3. Copie os arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome.
 4. Publique as alterações.
 5. Abra o aplicativo com conexão à internet para receber os novos arquivos e atualizar o cache.
@@ -25,7 +21,7 @@ PACOTE COMPLETO
 O ZIP completo contém a aplicação inteira. Publique o conteúdo mantendo a estrutura de pastas.
 
 PRESERVAÇÃO DOS DADOS
-A identidade do PWA e as chaves de armazenamento local foram mantidas. Não é necessário limpar os dados do navegador nem reinstalar o aplicativo.
+A identidade do PWA, as chaves de armazenamento local, os registros, os catálogos e os favoritos foram preservados. Não é necessário apagar os dados do navegador nem reinstalar o aplicativo.
 
 VALIDAÇÃO
-A sintaxe JavaScript, manifesto, referências do Service Worker e integridade dos pacotes foram verificadas. A conferência visual com o teclado Android real deve ser feita após a publicação.
+A sintaxe JavaScript, o manifesto, as referências do Service Worker, a existência dos arquivos do cache e a integridade dos pacotes foram verificadas. A conferência visual final deve ser feita no Android após a publicação.
