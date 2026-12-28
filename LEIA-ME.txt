@@ -1,18 +1,27 @@
-MEU TREINO — VERSÃO 1.17.13
+MEU TREINO — VERSÃO 1.17.14
 
-CORREÇÃO DO BOTÃO MINHAS CONQUISTAS
+CORREÇÃO DO BOTÃO “MINHAS CONQUISTAS”
 
-- O botão agora usa uma grade de três colunas simétricas (1fr / auto / 1fr).
-- Troféu + texto ficam centralizados no centro geométrico do botão inteiro, não no espaço restante.
-- O contador 6/60 ocupa a coluna direita e permanece alinhado à extremidade direita.
-- O texto tem largura controlada para quebrar em linhas sem encostar no contador.
-- O SVG do troféu e o botão Registrar progresso da semana foram preservados.
+- Troféu e texto ficam centralizados juntos em relação à largura total do botão.
+- Contador (por exemplo, 6/60) fica ancorado separadamente à direita.
+- Redimensionamento responsivo do ícone e dos textos para manter uma faixa livre entre o conjunto central e o contador.
+- Mantidos o SVG do troféu, o contador dinâmico, a ação de abrir conquistas e o botão “Registrar progresso da semana”.
+
+VALIDAÇÃO REALIZADA
+
+- Teste de layout em navegador headless nas larguras de viewport de 320, 360 e 393 px.
+- Teste com escala de texto 125% e 150%.
+- Em todas as combinações, o centro do conjunto troféu + texto coincide com o centro geométrico do botão e não há colisão com o contador.
+- JavaScript e Service Worker validados sintaticamente.
+- Manifesto JSON validado; identidade e ID do PWA preservados.
+- Lista do cache conferida e ZIPs verificados.
 
 INSTALAÇÃO
-1. Faça backup do repositório atual.
-2. Extraia o patch e copie os arquivos para a raiz do repositório GitHub Pages, substituindo os correspondentes.
-3. Publique e abra o app conectado à internet para atualizar o Service Worker.
-4. Não limpe o armazenamento local nem os dados do aplicativo.
 
-PRESERVAÇÃO
-Identidade do PWA, dados locais, perfil, treinos, favoritos, dieta, histórico, progresso e conquistas preservados.
+1. Faça uma cópia de segurança do repositório.
+2. Extraia o conteúdo do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+3. Publique as alterações.
+4. Abra o aplicativo com conexão à internet para receber o Service Worker e os arquivos atualizados.
+5. Não limpe os dados do navegador ou o armazenamento local do aplicativo.
+
+A versão mantém os dados locais e a identidade do PWA.
