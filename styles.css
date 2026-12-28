@@ -5418,3 +5418,86 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
   #openAchievements .progress-achievement-icon svg{width:18px!important;height:18px!important;flex-basis:18px!important;}
   #openAchievements .progress-achievement-label{overflow-wrap:anywhere!important;}
 }
+
+
+/* v1.17.12 — centraliza troféu + rótulo no botão inteiro; contador independente à direita.
+   Diferente das regras anteriores, o conteúdo não é centralizado apenas na coluna esquerda. */
+#openAchievements.progress-achievement-trigger{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  padding:10px 12px!important;
+  text-align:center!important;
+  overflow:visible!important;
+}
+#openAchievements > .progress-achievement-content{
+  position:static!important;
+  display:inline-flex!important;
+  flex:0 1 auto!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  width:max-content!important;
+  max-width:calc(100% - 48px)!important;
+  min-width:0!important;
+  margin:0 auto!important;
+  text-align:center!important;
+}
+#openAchievements .progress-achievement-icon,
+#openAchievements .progress-achievement-icon svg{
+  position:static!important;
+  display:inline-flex!important;
+  flex:0 0 18px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:18px!important;
+  height:18px!important;
+  margin:0!important;
+}
+#openAchievements .progress-achievement-icon svg{
+  display:block!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#openAchievements .progress-achievement-label{
+  display:block!important;
+  flex:0 1 auto!important;
+  width:auto!important;
+  max-width:9ch!important;
+  min-width:0!important;
+  margin:0!important;
+  text-align:center!important;
+  font-size:calc(10.5px * var(--font-scale,1))!important;
+  line-height:1.18!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+#openAchievements > .progress-achievement-count{
+  position:absolute!important;
+  top:50%!important;
+  right:10px!important;
+  transform:translateY(-50%)!important;
+  z-index:2!important;
+  display:block!important;
+  flex:none!important;
+  margin:0!important;
+  white-space:nowrap!important;
+  font-size:calc(10.5px * var(--font-scale,1))!important;
+  line-height:1!important;
+}
+@media(max-width:380px){
+  #openAchievements.progress-achievement-trigger{padding:9px 8px!important;}
+  #openAchievements > .progress-achievement-content{gap:4px!important;max-width:calc(100% - 40px)!important;}
+  #openAchievements .progress-achievement-icon,
+  #openAchievements .progress-achievement-icon svg{width:16px!important;height:16px!important;flex-basis:16px!important;}
+  #openAchievements .progress-achievement-label{font-size:calc(9.5px * var(--font-scale,1))!important;max-width:8ch!important;}
+  #openAchievements > .progress-achievement-count{right:8px!important;font-size:calc(9.5px * var(--font-scale,1))!important;}
+}

@@ -1,28 +1,17 @@
-MEU TREINO — VERSÃO 1.17.11
+MEU TREINO — VERSÃO 1.17.12
 
-CORREÇÃO DO BOTÃO “MINHAS CONQUISTAS” EM MEU PROGRESSO
+CORREÇÃO DO BOTÃO MINHAS CONQUISTAS
 
-- O troféu e o texto “Minhas conquistas” agora ficam dentro de um único grupo flexível, centralizado na área reservada do botão.
-- O contador (por exemplo, 6/60) ocupa uma coluna própria à direita, dentro do fluxo do Grid.
-- Removido o posicionamento absoluto do contador e o padding assimétrico que permitia a sobreposição do texto.
-- Ajuste responsivo para telas estreitas. O SVG do troféu foi preservado.
+- Troféu e texto “Minhas conquistas” agora formam um único grupo compacto, centralizado horizontalmente no botão inteiro.
+- O contador (ex.: 6/60) fica ancorado de forma independente à direita e não desloca o centro do grupo.
+- O troféu SVG original foi mantido; o ajuste é de layout e espaçamento, não do desenho.
+- Ajustes responsivos para larguras menores, sem alterar o botão “Registrar progresso da semana”.
 
-INSTALAÇÃO DO PATCH
+INSTALAÇÃO
 1. Faça uma cópia de segurança do repositório atual.
-2. Extraia o arquivo meu-treino-web-v1.17.11-patch.zip.
-3. Copie os arquivos da pasta patch-v1.17.11 para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-4. Publique as alterações e abra o aplicativo com conexão à internet para atualizar o Service Worker.
-5. Não limpe os dados do navegador nem o armazenamento local do aplicativo.
-
-ARQUIVOS DO PATCH
-- index.html
-- app.js
-- styles.css
-- sw.js
-- este arquivo de instruções
+2. Para atualização incremental, copie os arquivos do patch para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+3. Publique as alterações e abra o app com conexão à internet para receber o novo Service Worker.
+4. Não limpe os dados do navegador nem o armazenamento local.
 
 PRESERVAÇÃO
-A versão foi preparada sobre a base completa 1.17.10. Não foram alteradas as chaves de armazenamento, os registros, os planos, o perfil, a dieta, o histórico ou a identidade do PWA.
-
-VALIDAÇÃO TÉCNICA
-A sintaxe JavaScript e do Service Worker, o manifesto, a integridade dos ZIPs e a existência dos arquivos precacheados foram conferidos. A aparência final deve ser confirmada após a publicação no Android.
+A identidade do PWA, as chaves do armazenamento local, perfil, treinos, favoritos, dieta, histórico, progresso e conquistas foram preservados.
