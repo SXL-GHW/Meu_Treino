@@ -1,16 +1,13 @@
-MEU TREINO — VERSÃO 1.17.6
+MEU TREINO — VERSÃO 1.17.7
 
-Ajuste: alinhamento dos botões na tela Meu Progresso.
+Correção dos botões da tela Meu Progresso:
+- O botão “Registrar progresso da semana” centraliza o grupo do símbolo + e texto como uma única unidade.
+- O botão “Minhas conquistas” centraliza o grupo troféu + texto na área disponível, mantendo o contador à direita.
+- A estrutura reserva a coluna do contador, evitando deslocamento ou sobreposição em telas menores.
 
-- O ícone de “Registrar progresso da semana” agora fica imediatamente antes do texto. O conjunto ícone + texto é centralizado no botão, seguindo o padrão de “Gerar treinos” e “Biblioteca de exercícios” da tela Meus Treinos.
-- O troféu de “Minhas conquistas” também fica junto ao texto, com o conjunto centralizado na área disponível.
-- O contador de conquistas permanece alinhado à direita, sem sobrepor o texto.
-- Mantidos tamanho, altura, cores do tema, ações e responsividade dos dois botões.
+Instalação incremental:
+1. Extraia o arquivo meu-treino-web-v1.17.7-patch.zip.
+2. Copie os arquivos extraídos para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
+3. Aguarde a publicação e abra o aplicativo com conexão à internet para receber a nova versão.
 
-INSTALAÇÃO
-1. Faça uma cópia de segurança dos arquivos atuais do repositório.
-2. Extraia o conteúdo do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique/aguarde a atualização do GitHub Pages e abra o aplicativo com conexão à internet para o Service Worker receber a nova versão.
-4. Não limpe os dados do site nem o armazenamento local.
-
-A identidade do PWA e as chaves de armazenamento local foram preservadas.
+O pacote não altera as chaves nem os dados armazenados localmente. Não limpe os dados do aplicativo.
