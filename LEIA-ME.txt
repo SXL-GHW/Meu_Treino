@@ -1,25 +1,41 @@
-MEU TREINO — MELHORIAS NA PESQUISA E NO CADASTRO DE ALIMENTOS
+MEU TREINO — ATUALIZAÇÃO DA LÓGICA NUTRICIONAL E PREPARAÇÃO PARA AVALIAÇÃO DA TBCA
 
-Atualização do aplicativo: 1.17.19
+Atualização do aplicativo: 1.18.0
+Base de desenvolvimento: pacote aprovado 1.17.19.
 
-O QUE FOI AJUSTADO
-- Corrigida a ordem de sobreposição das janelas da dieta. A busca de produtos industrializados, o cadastro manual, a conferência do rótulo e a leitura pela câmera agora aparecem acima da janela que os abriu.
-- Na busca de produtos industrializados, foi adicionado o botão “Ler código” ao lado de “Buscar código”. Ele solicita acesso à câmera traseira e lê automaticamente códigos EAN/GTIN compatíveis; após a leitura, o aplicativo consulta o produto na Open Food Facts.
-- O campo de digitação do código continua disponível como alternativa quando a câmera não estiver autorizada ou quando o navegador não oferecer a API de leitura.
-- No cadastro manual de alimentos naturais, foi adicionado o botão “Pesquisar na internet”. Ele abre uma busca do Google com o nome informado e os termos de composição nutricional por 100 g, incluindo calorias, proteínas, carboidratos e gorduras.
-- A pesquisa externa abre em uma nova aba; os valores nutricionais continuam sendo preenchidos e conferidos manualmente antes de adicionar o alimento ao catálogo.
+O QUE MUDA NESTA VERSÃO
+- A geração das sugestões agora consulta a compilação MapaNutri/TACO (597 registros) antes de calcular o plano, quando há conexão ou cache válido.
+- As 3 alternativas de cada refeição são dimensionadas para a meta energética e passam por ajustes limitados por ingrediente. A ordenação considera a proximidade conjunta de calorias, proteínas, carboidratos e gorduras, com penalização para evitar alterações exageradas nas porções.
+- O cálculo passa a considerar 24 componentes nutricionais disponibilizados pela fonte ativa: água estimada, cinzas, fibras, gorduras saturadas/mono/poli-insaturadas, colesterol, minerais e vitaminas (incluindo as diferentes medidas de vitamina A).
+- Os valores ausentes e os valores em traços são preservados como estados distintos; dados não analisados não são silenciosamente tratados como zero nos novos detalhes nutricionais.
+- A composição de cada item continua normalizada por 100 g de parte comestível; quantidades de cada refeição são aplicadas proporcionalmente.
+- O resumo da dieta ganhou um detalhamento expandido de nutrientes, com indicação de cobertura/ausência de dados. Novos registros de refeições consumidas também guardam os totais nutricionais ampliados no histórico; os registros antigos continuam válidos e aparecem sem micronutrientes retroativos.
+- Foi incluído um painel de consulta oficial à TBCA/USP, identificando claramente que esta versão ainda não armazena nem reproduz registros da TBCA.
 
-OBSERVAÇÕES
-- A leitura pela câmera depende de permissão do usuário, conexão HTTPS e suporte do navegador à API BarcodeDetector. No Chrome atualizado para Android, a funcionalidade pode utilizar a câmera traseira. Se não houver suporte, use o campo de código manual.
-- Os dados consultados na Open Food Facts são colaborativos. Confira sempre o rótulo físico antes de usar os valores na dieta.
-- O botão de pesquisa abre o Google; ele não importa automaticamente os resultados para os campos nutricionais.
+SOBRE A TBCA/USP
+A TBCA 7.3 permanece disponível para consulta externa pelo endereço https://tbca.net.br/.
+Os termos oficiais divulgados no próprio site estimulam divulgação não comercial com citação, mas também vedam a reprodução total ou parcial e a alteração do conteúdo. Por isso, nenhum registro da TBCA foi copiado para este pacote. A integração local da TBCA depende de autorização expressa dos coordenadores, incluindo as condições de consulta, armazenamento/cache, uso em cálculos, atribuição e atualização.
+
+FONTES ATIVAS DE DADOS
+- Alimentos e composição ampliada: compilação MapaNutri com referência à TACO 4ª edição (NEPA/UNICAMP, 2011), publicada sob CC BY 4.0; a fonte e sua identificação são mantidas no modelo interno.
+- Produtos industrializados e marcas: Open Food Facts, com conferência recomendada no rótulo.
+- TBCA/USP: acesso externo ao site oficial; não integrada localmente nesta versão.
+
+IMPORTANTE SOBRE OS CÁLCULOS
+As estimativas energéticas continuam baseadas na equação de Mifflin–St Jeor, fator de atividade escolhido e ajuste do objetivo configurado. A ordenação das alternativas é um critério técnico de aproximação de macros, não uma prescrição clínica. A aplicação é um projeto pessoal e não substitui avaliação de nutricionista. A composição dos alimentos, porções, marcas e preparo pode variar.
+
+PRESERVAÇÃO E COMPATIBILIDADE
+- Partiu-se diretamente do patch 1.17.19.
+- Foram preservadas as chaves locais existentes, catálogo pessoal, planos, histórico de refeições, perfil, treinos e demais módulos.
+- A atualização é aditiva: registros existentes continuam legíveis. Novos campos de nutrientes são armazenados apenas quando disponíveis.
+- O cache MapaNutri existente é mantido e atualizado com identificação de origem/licença; a validade continua limitada a 30 dias.
 
 INSTALAÇÃO
-1. Faça uma cópia de segurança do repositório atual.
-2. Extraia os arquivos do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
-3. Publique as alterações no GitHub Pages.
-4. Abra o aplicativo com conexão à internet para que o novo Service Worker instale o cache atualizado.
-5. Não limpe os dados locais nem desinstale o PWA.
+1. Extraia o conteúdo do patch na raiz do repositório do Meu Treino, substituindo os arquivos correspondentes.
+2. Publique no GitHub Pages.
+3. Abra o app conectado à internet e aguarde a atualização do Service Worker.
+4. Acesse Minha Dieta e selecione “Gerar sugestão de dieta” ou “Atualizar sugestão de dieta”.
+5. Na primeira geração com cache vencido/inexistente, o app tentará atualizar a base MapaNutri/TACO; se não conseguir, usará a tabela local de referência.
 
-PRESERVAÇÃO
-A atualização parte do pacote 1.17.18 e preserva os dados locais, o catálogo de alimentos, as rotinas existentes e os demais módulos do aplicativo. Foram alterados somente os arquivos de interface, lógica, estilos, identificação e cache necessários para esta melhoria.
+OBSERVAÇÃO PARA A APRESENTAÇÃO
+O painel TBCA dentro do app é deliberadamente identificado como consulta externa, não como integração concluída. A proposta de autorização e os pontos a alinhar com os coordenadores estão no arquivo PROPOSTA-TBCA-COORDENADORES.txt.

@@ -5935,3 +5935,27 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
  .diet-manual-food-web-search{align-items:flex-start;flex-direction:column;gap:5px;}
  .diet-barcode-camera-frame,.diet-barcode-camera-frame video{min-height:190px;}
 }
+
+
+/* v1.18.0 — arquitetura nutricional ampliada e referência oficial TBCA em consulta externa. */
+.diet-source-panel{display:grid;gap:12px;border:1px solid var(--line);}
+.diet-source-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.diet-source-panel-head h3{margin:3px 0 0;font-size:1.05rem;}
+.diet-source-panel-head small{font-size:calc(10px * var(--font-scale,1));letter-spacing:.08em;color:var(--muted);font-weight:800;}
+.diet-source-status{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:5px 9px;color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:800;}
+.diet-source-panel>p{margin:0;color:var(--muted);font-size:calc(12px * var(--font-scale,1));line-height:1.55;}
+.diet-source-current{display:grid;gap:4px;padding:11px 12px;border-radius:12px;background:var(--surface-2,rgba(128,144,164,.08));}
+.diet-source-current strong{font-size:calc(12px * var(--font-scale,1));}
+.diet-source-current span{font-size:calc(12px * var(--font-scale,1));color:var(--text);}
+.diet-source-current small{font-size:calc(10px * var(--font-scale,1));color:var(--muted);line-height:1.45;}
+.diet-tbca-link{width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;}
+.diet-nutrient-details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;}
+.diet-nutrient-details>summary{cursor:pointer;list-style:none;font-size:calc(12px * var(--font-scale,1));font-weight:800;color:var(--accent);}
+.diet-nutrient-details>summary::-webkit-details-marker{display:none;}
+.diet-nutrient-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px;}
+.diet-nutrient-detail-row{min-width:0;display:flex;flex-direction:column;gap:3px;padding:8px 9px;border-radius:9px;background:var(--surface-2,rgba(128,144,164,.07));}
+.diet-nutrient-detail-row span{font-size:calc(10px * var(--font-scale,1));color:var(--muted);}
+.diet-nutrient-detail-row b{font-size:calc(12px * var(--font-scale,1));font-variant-numeric:tabular-nums;}
+.diet-nutrient-detail-row small{font-size:calc(9px * var(--font-scale,1));font-weight:500;line-height:1.3;}
+.diet-nutrient-details>.note{margin:8px 0 0;font-size:calc(10px * var(--font-scale,1));line-height:1.45;}
+@media(min-width:560px){.diet-nutrient-detail-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}

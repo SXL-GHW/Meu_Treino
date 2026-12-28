@@ -1460,8 +1460,9 @@ function dietConsumptionRecords(){
 function dietConsumptionByDate(){
  const groups=new Map();
  dietConsumptionRecords().forEach(record=>{
-  if(!groups.has(record.date))groups.set(record.date,{date:record.date,kcal:0,p:0,c:0,f:0,meals:[]});
+  if(!groups.has(record.date))groups.set(record.date,{date:record.date,kcal:0,p:0,c:0,f:0,meals:[],nutrients:Object.fromEntries(DIET_NUTRIENT_FIELDS.map(field=>[field.key,{value:0,known:0,measured:0,trace:0,missing:0,unit:field.unit}]))});
   const day=groups.get(record.date);day.kcal+=Number(record.kcal)||0;day.p+=Number(record.p)||0;day.c+=Number(record.c)||0;day.f+=Number(record.f)||0;day.meals.push(record);
+  DIET_NUTRIENT_FIELDS.forEach(field=>{const stored=record.nutrients?.[field.key],target=day.nutrients[field.key];if(!stored)return;target.value+=Number(stored.value)||0;target.known+=Number(stored.known)||0;target.measured+=Number(stored.measured)||0;target.trace+=Number(stored.trace)||0;target.missing+=Number(stored.missing)||0;});
  });
  return groups;
 }
@@ -1476,7 +1477,7 @@ function dietConsumptionHistoryList(groups=dietConsumptionByDate(),emptyTitle='N
    const macroValues=[['P',record.p],['C',record.c],['G',record.f]].filter(([,value])=>Number(value)>0).map(([label,value])=>`${label} ${dietRound(value,1)} g`).join(' · ');
    return `<article class="diet-intake-meal"><div><span><strong>${escapeHtml(knownMeal)}</strong>${record.optionName?`<small>${escapeHtml(record.optionName)}</small>`:''}</span><b>${formatKcal(record.kcal)}</b></div>${foods?`<p>${foods}</p>`:''}${macroValues?`<small class="diet-intake-macros">${macroValues}</small>`:''}</article>`;
   }).join('');
-  return `<article class="diet-intake-day"><div class="diet-intake-day-head"><strong>${escapeHtml(label)}</strong><b>${formatKcal(day.kcal)}</b></div>${meals}</article>`;
+  return `<article class="diet-intake-day"><div class="diet-intake-day-head"><strong>${escapeHtml(label)}</strong><b>${formatKcal(day.kcal)}</b></div>${meals}${dietNutrientDetailsMarkup(day,'diet-history-nutrients')}</article>`;
  }).join('')}</div>`;
 }
 function dietIntakeBarChart(groups=dietConsumptionByDate()){
@@ -1495,7 +1496,7 @@ function toggleDietMealConsumed(mealId,snapshot={}){
  const date=localDateValue();if(!dietConsumptionLog||typeof dietConsumptionLog!=='object')dietConsumptionLog={};if(!dietConsumptionLog[date])dietConsumptionLog[date]={};
  if(dietConsumptionLog[date][mealId])delete dietConsumptionLog[date][mealId];else{
   const data=typeof snapshot==='number'?{kcal:snapshot}:snapshot||{};
-  dietConsumptionLog[date][mealId]={kcal:Math.max(0,Number(data.kcal)||0),p:Math.max(0,Number(data.p)||0),c:Math.max(0,Number(data.c)||0),f:Math.max(0,Number(data.f)||0),mealLabel:String(data.mealLabel||''),optionName:String(data.optionName||''),items:Array.isArray(data.items)?data.items.map(item=>({name:String(item.name||''),grams:Math.max(0,Number(item.grams)||0),unit:item.unit==='ml'?'ml':'g',kcal:Math.max(0,Number(item.kcal)||0),p:Math.max(0,Number(item.p)||0),c:Math.max(0,Number(item.c)||0),f:Math.max(0,Number(item.f)||0)})):[],recordedAt:new Date().toISOString()};
+  dietConsumptionLog[date][mealId]={kcal:Math.max(0,Number(data.kcal)||0),p:Math.max(0,Number(data.p)||0),c:Math.max(0,Number(data.c)||0),f:Math.max(0,Number(data.f)||0),nutrients:data.nutrients&&typeof data.nutrients==='object'?JSON.parse(JSON.stringify(data.nutrients)):{},mealLabel:String(data.mealLabel||''),optionName:String(data.optionName||''),items:Array.isArray(data.items)?data.items.map(item=>({name:String(item.name||''),grams:Math.max(0,Number(item.grams)||0),unit:item.unit==='ml'?'ml':'g',kcal:Math.max(0,Number(item.kcal)||0),p:Math.max(0,Number(item.p)||0),c:Math.max(0,Number(item.c)||0),f:Math.max(0,Number(item.f)||0)})):[],recordedAt:new Date().toISOString()};
  }
  if(!Object.keys(dietConsumptionLog[date]).length)delete dietConsumptionLog[date];
  localStorage.setItem('dietConsumptionLogV1',JSON.stringify(dietConsumptionLog));
@@ -2438,9 +2439,32 @@ function dietBaseFoodCategory(id){
  const map={'rice':'Cereais e derivados','brown-rice':'Cereais e derivados','beans':'Leguminosas','chicken':'Carnes e aves','oats':'Cereais e derivados','egg':'Ovos','banana':'Frutas','apple':'Frutas','papaya':'Frutas','yogurt':'Leites e derivados','yogurt-skim':'Leites e derivados','bread':'Cereais e derivados','cheese':'Leites e derivados','sweet-potato':'Raízes e tubérculos','potato':'Raízes e tubérculos','cassava':'Raízes e tubérculos','peanuts':'Oleaginosas','olive-oil':'Óleos e gorduras','tomato':'Verduras e hortaliças','ricotta':'Leites e derivados'};
  return map[id]||'Alimentos diversos';
 }
+let DIET_EXTERNAL_FOODS=[];
+let DIET_STATIC_SOURCE_MAP={};
 let DIET_FOODS=[...DIET_BASE_FOODS.map(food=>({...food,category:food.category||dietBaseFoodCategory(food.id)})),...DIET_CUSTOM_FOODS];
 let DIET_FOOD_BY_ID=Object.fromEntries(DIET_FOODS.map(food=>[food.id,food]));
-function refreshDietFoodCatalog(){DIET_FOODS=[...DIET_BASE_FOODS.map(food=>({...food,category:food.category||dietBaseFoodCategory(food.id)})),...DIET_CUSTOM_FOODS];DIET_FOOD_BY_ID=Object.fromEntries(DIET_FOODS.map(food=>[food.id,food]));}
+function refreshDietFoodCatalog(){DIET_FOODS=[...DIET_BASE_FOODS.map(food=>({...food,category:food.category||dietBaseFoodCategory(food.id)})),...DIET_CUSTOM_FOODS];DIET_FOOD_BY_ID=Object.fromEntries([...DIET_EXTERNAL_FOODS,...DIET_FOODS].map(food=>[food.id,food]));}
+function dietResolveStaticFoodSources(foods){
+ const ignored=new Set(['com','para','por','sem','tipo','de','da','do','em','e','cru','crua','cozido','cozida']);
+ const next={};
+ DIET_BASE_FOODS.forEach(base=>{
+  const normalizeTokens=value=>dietNormalizeText(value).replace(/[^a-z0-9]+/g,' ').trim();
+  const tokens=normalizeTokens(base.name).split(/\s+/).filter(token=>token.length>1&&!ignored.has(token));
+  let best=null,bestScore=0;
+  foods.forEach(food=>{
+   const haystack=normalizeTokens(`${food.originalName||''} ${food.name||''}`);
+   if(base.id==='yogurt'&&/desnatado/.test(haystack))return;
+   if(base.id==='yogurt-skim'&&!/desnatado/.test(haystack))return;
+   const matched=tokens.filter(token=>haystack.includes(token)).length;
+   const score=tokens.length?matched/tokens.length:0;
+   if(score>bestScore){best=food;bestScore=score;}
+  });
+  if(best&&bestScore>=.8)next[base.id]=best.id;
+ });
+ DIET_STATIC_SOURCE_MAP=next;
+}
+function dietFoodForCalculation(foodId){const mappedId=DIET_STATIC_SOURCE_MAP[foodId]||foodId;return DIET_FOOD_BY_ID[mappedId]||DIET_FOOD_BY_ID[foodId]||null;}
+function dietInstallExternalFoods(foods){DIET_EXTERNAL_FOODS=Array.isArray(foods)?foods:[];dietResolveStaticFoodSources(DIET_EXTERNAL_FOODS);refreshDietFoodCatalog();}
 function saveDietFoodCatalog(){localStorage.setItem('dietFoodCatalogV1',JSON.stringify(DIET_CUSTOM_FOODS));}
 function dietNormalizeText(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();}
 function dietSuggestedStep(food){
@@ -2450,10 +2474,50 @@ function dietSuggestedStep(food){
  return 25;
 }
 function dietSafeNumber(value){if(value==='tr'||value===null||value===undefined||value==='')return 0;const number=Number(value);return Number.isFinite(number)&&number>0?number:0;}
+const DIET_NUTRIENT_FIELDS=[
+ {key:'water',label:'Água estimada',unit:'g',sourceKey:'umidade_pct'},
+ {key:'ash',label:'Cinzas',unit:'g',sourceKey:'cinzas_g'},
+ {key:'fiber',label:'Fibras',unit:'g',sourceKey:'fibras_g'},
+ {key:'saturatedFat',label:'Gorduras saturadas',unit:'g',sourceKey:'gorduras_saturadas_g'},
+ {key:'monounsaturatedFat',label:'Gorduras monoinsaturadas',unit:'g',sourceKey:'gorduras_mono_g'},
+ {key:'polyunsaturatedFat',label:'Gorduras poli-insaturadas',unit:'g',sourceKey:'gorduras_poli_g'},
+ {key:'cholesterol',label:'Colesterol',unit:'mg',sourceKey:'colesterol_mg'},
+ {key:'calcium',label:'Cálcio',unit:'mg',sourceKey:'calcio_mg'},
+ {key:'magnesium',label:'Magnésio',unit:'mg',sourceKey:'magnesio_mg'},
+ {key:'manganese',label:'Manganês',unit:'mg',sourceKey:'manganes_mg'},
+ {key:'phosphorus',label:'Fósforo',unit:'mg',sourceKey:'fosforo_mg'},
+ {key:'iron',label:'Ferro',unit:'mg',sourceKey:'ferro_mg'},
+ {key:'sodium',label:'Sódio',unit:'mg',sourceKey:'sodio_mg'},
+ {key:'potassium',label:'Potássio',unit:'mg',sourceKey:'potassio_mg'},
+ {key:'copper',label:'Cobre',unit:'mg',sourceKey:'cobre_mg'},
+ {key:'zinc',label:'Zinco',unit:'mg',sourceKey:'zinco_mg'},
+ {key:'retinol',label:'Retinol',unit:'µg',sourceKey:'retinol_mcg'},
+ {key:'vitaminARE',label:'Vitamina A (RE)',unit:'µg',sourceKey:'vit_a_re_mcg'},
+ {key:'vitaminARAE',label:'Vitamina A (RAE)',unit:'µg',sourceKey:'vit_a_rae_mcg'},
+ {key:'thiamin',label:'Tiamina (B1)',unit:'mg',sourceKey:'tiamina_mg'},
+ {key:'riboflavin',label:'Riboflavina (B2)',unit:'mg',sourceKey:'riboflavina_mg'},
+ {key:'pyridoxine',label:'Piridoxina (B6)',unit:'mg',sourceKey:'piridoxina_mg'},
+ {key:'niacin',label:'Niacina (B3)',unit:'mg',sourceKey:'niacina_mg'},
+ {key:'vitaminC',label:'Vitamina C',unit:'mg',sourceKey:'vitamina_c_mg'}
+];
+function dietParseCompositionValue(raw){
+ if(raw===null||raw===undefined||raw==='')return {value:null,status:'not_analyzed'};
+ if(typeof raw==='string'&&/^(?:tr|tra[cç]os?)$/i.test(raw.trim()))return {value:0,status:'trace'};
+ if(typeof raw==='string'&&/^nd$/i.test(raw.trim()))return {value:null,status:'not_determined'};
+ const value=Number(raw);return Number.isFinite(value)?{value,status:'measured'}:{value:null,status:'not_analyzed'};
+}
+function dietFoodCompositionFromMapaNutri(data={}){
+ const nutrients={};
+ DIET_NUTRIENT_FIELDS.forEach(field=>{nutrients[field.key]={...dietParseCompositionValue(data[field.sourceKey]),unit:field.unit};});
+ return nutrients;
+}
 function dietFoodFromMapaNutri(entry){
  const data=entry?.por_100g||{};const slug=String(entry?.slug||'').trim();const name=String(entry?.nome||'').trim();
  if(!slug||!name||data.kcal==null||data.proteinas_g==null||data.carboidratos_g==null||data.gorduras_totais_g==null)return null;
- const food={id:`mapanutri-${slug}`,slug,name,category:String(entry.categoria||'Outros'),kcal:dietSafeNumber(data.kcal),p:dietSafeNumber(data.proteinas_g),c:dietSafeNumber(data.carboidratos_g),f:dietSafeNumber(data.gorduras_totais_g),unit:'porção',unitGrams:100,source:'MapaNutri',sourceUrl:String(entry.url||`https://mapanutri.com.br/calorias/${slug}/`)};
+ const nutrients=dietFoodCompositionFromMapaNutri(data);
+ const fiberValue=nutrients.fiber?.value,sodiumValue=nutrients.sodium?.value;
+ const food={id:`mapanutri-${slug}`,slug,name,originalName:String(entry.nome_original_taco||name),tacoId:entry.taco_id??null,category:String(entry.categoria||'Outros'),kcal:dietSafeNumber(data.kcal),p:dietSafeNumber(data.proteinas_g),c:dietSafeNumber(data.carboidratos_g),f:dietSafeNumber(data.gorduras_totais_g),fiber:fiberValue,sodiumMg:sodiumValue,nutrients,unit:'porção',unitGrams:100,source:'MapaNutri · TACO 4ª edição',sourceUrl:String(entry.url||`https://mapanutri.com.br/calorias/${slug}/`),sourceLicense:'CC BY 4.0',sourcePer100g:true};
+ food.measureSuggestions=Array.isArray(entry.medidas_caseiras)?entry.medidas_caseiras.filter(item=>item&&Number(item.gramas)>0).map(item=>({label:String(item.medida||''),grams:Number(item.gramas),reference:String(item.fonte||'')})):[];
  food.incrementGrams=dietSuggestedStep(food);return food;
 }
 const DIET_MEALS=[
@@ -2488,7 +2552,44 @@ const DIET_MEALS=[
   {name:'Banana com ricota',items:[['banana',60],['ricotta',35]]}
  ]}
 ];
-function dietFoodTotals(items){return (items||[]).reduce((sum,item)=>{const food=DIET_FOOD_BY_ID[item.foodId];if(!food)return sum;const factor=Math.max(0,Number(item.grams)||0)/100;sum.kcal+=food.kcal*factor;sum.p+=food.p*factor;sum.c+=food.c*factor;sum.f+=food.f*factor;sum.fiber+=(Number(food.fiber)||0)*factor;sum.sodiumMg+=(Number(food.sodiumMg)||0)*factor;return sum;},{kcal:0,p:0,c:0,f:0,fiber:0,sodiumMg:0});}
+function dietEmptyTotals(){return {kcal:0,p:0,c:0,f:0,fiber:0,sodiumMg:0,nutrients:Object.fromEntries(DIET_NUTRIENT_FIELDS.map(field=>[field.key,{value:0,known:0,measured:0,trace:0,missing:0,unit:field.unit}]))};}
+function dietFoodNutrient(food,key){
+ const entry=food?.nutrients?.[key];
+ if(entry&&typeof entry==='object')return entry;
+ if(key==='fiber'&&food&&food.fiber!==undefined)return dietParseCompositionValue(food.fiber);
+ if(key==='sodium'&&food&&food.sodiumMg!==undefined)return dietParseCompositionValue(food.sodiumMg);
+ return {value:null,status:'not_available'};
+}
+function dietFoodTotals(items){
+ const sum=dietEmptyTotals();
+ (items||[]).forEach(item=>{
+  const food=dietFoodForCalculation(item.foodId);if(!food)return;
+  const factor=Math.max(0,Number(item.grams)||0)/100;
+  sum.kcal+=Number(food.kcal||0)*factor;sum.p+=Number(food.p||0)*factor;sum.c+=Number(food.c||0)*factor;sum.f+=Number(food.f||0)*factor;
+  DIET_NUTRIENT_FIELDS.forEach(field=>{
+   const raw=dietFoodNutrient(food,field.key),slot=sum.nutrients[field.key];
+   if(raw.status==='trace'){slot.trace+=1;slot.known+=1;return;}
+   if(raw.value!==null&&Number.isFinite(Number(raw.value))){slot.value+=Number(raw.value)*factor;slot.known+=1;slot.measured+=1;}
+   else slot.missing+=1;
+  });
+ });
+ sum.fiber=sum.nutrients.fiber?.value||0;sum.sodiumMg=sum.nutrients.sodium?.value||0;
+ return sum;
+}
+function dietMergeTotals(target,source){
+ const result=target||dietEmptyTotals();['kcal','p','c','f'].forEach(key=>result[key]=(Number(result[key])||0)+(Number(source?.[key])||0));
+ DIET_NUTRIENT_FIELDS.forEach(field=>{const a=result.nutrients[field.key]||(result.nutrients[field.key]={value:0,known:0,measured:0,trace:0,missing:0,unit:field.unit}),b=source?.nutrients?.[field.key];if(!b)return;a.value+=Number(b.value)||0;a.known+=Number(b.known)||0;a.measured+=Number(b.measured)||0;a.trace+=Number(b.trace)||0;a.missing+=Number(b.missing)||0;});
+ result.fiber=result.nutrients.fiber?.value||0;result.sodiumMg=result.nutrients.sodium?.value||0;return result;
+}
+function dietNutrientDetailsMarkup(totals,context=''){
+ const rows=DIET_NUTRIENT_FIELDS.filter(field=>{const slot=totals?.nutrients?.[field.key];return slot&&(slot.known>0||slot.missing>0);}).map(field=>{
+  const slot=totals.nutrients[field.key],display=slot.measured?`${dietRound(slot.value,1)} ${field.unit}${slot.trace?' + traços':''}`:slot.trace?'Traços':'Sem dados';
+  const coverage=slot.missing?`<small>${slot.known} item(ns) com dado · ${slot.missing} sem análise/registro</small>`:slot.trace?'<small>Inclui valor(es) em traços</small>':'';
+  return `<div class="diet-nutrient-detail-row"><span>${escapeHtml(field.label)}${coverage}</span><b>${display}</b></div>`;
+ }).join('');
+ if(!rows)return '';
+ return `<details class="diet-nutrient-details ${context}"><summary>Ver fibras, gorduras, minerais, vitaminas e outros componentes</summary><div class="diet-nutrient-detail-grid">${rows}</div><p class="note">Somatórios calculados somente com os valores disponíveis. Campo não analisado ou ausente não é tratado como zero; “traços” é preservado como categoria própria.</p></details>`;
+}
 function dietRound(value,digits=0){const n=Number(value)||0;return n.toLocaleString('pt-BR',{minimumFractionDigits:digits,maximumFractionDigits:digits});}
 function dietFoodPortion(food,grams){const amount=Math.max(0,Number(grams)||0),unit=food?.measureUnit==='ml'?'ml':'g';if(food?.unitGrams&&amount>=food.unitGrams*.65){const count=amount/food.unitGrams;if(Math.abs(count-Math.round(count))<.08){const plural={'unidade':'unidades','fatia':'fatias','concha':'conchas','pote':'potes','colher de sopa':'colheres de sopa','porção':'porções'}[food.unit]||food.unit;return `${Math.round(count)} ${Math.round(count)>1?plural:food.unit} · ${dietRound(amount)} ${unit}`;}}return `${dietRound(amount)} ${unit}`;}
 function dietEstimate(){
@@ -2505,15 +2606,50 @@ function dietEstimate(){
  if(carb<.5){protein=weight*1.6;fat=weight*.65;carb=Math.max(0,(target-protein*4-fat*9)/4);}
  return {weight,height,age,gender,genderAssumed:!gender,bmr,tdee,target:Math.round(target/25)*25,goal,macros:{p:protein,c:carb,f:fat}};
 }
+function dietRecipeFitScore(totals,target,items=[],seedItems=[]){
+ const relative=(actual,goal)=>Math.abs((Number(actual)||0)-(Number(goal)||0))/Math.max(1,Number(goal)||1);
+ const macroError=relative(totals.kcal,target.kcal)*2.2+relative(totals.p,target.p)*2.0+relative(totals.c,target.c)*1.0+relative(totals.f,target.f)*1.1;
+ const portionDrift=items.reduce((sum,item,index)=>{const seed=Math.max(5,Number(seedItems[index]?.grams)||5);return sum+Math.abs(Math.log(Math.max(1,Number(item.grams)||1)/seed));},0)/Math.max(1,items.length);
+ return macroError+portionDrift*.22;
+}
+function dietOptimizeRecipePortions(originalItems,target){
+ const initialKcal=dietFoodTotals(originalItems).kcal;
+ const calorieFactor=Math.min(2,Math.max(.55,target.kcal/Math.max(1,initialKcal)));
+ const seedItems=originalItems.map(item=>({foodId:item.foodId,grams:Math.max(5,Math.round(item.grams*calorieFactor/5)*5)}));
+ let items=seedItems.map(item=>({...item}));
+ let totals=dietFoodTotals(items),score=dietRecipeFitScore(totals,target,items,seedItems);
+ // Ajuste limitado por ingrediente: procura melhorar os macros sem transformar a receita em porções extremas.
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  for(let index=0;index<items.length;index++){
+   const seed=Math.max(5,Number(seedItems[index].grams)||5);
+   const min=Math.max(5,Math.round(seed*.72/5)*5),max=Math.min(1200,Math.round(seed*1.28/5)*5);
+   const candidates=[items[index].grams-10,items[index].grams-5,items[index].grams,items[index].grams+5,items[index].grams+10,seed].map(value=>Math.min(max,Math.max(min,Math.round(value/5)*5)));
+   let best={grams:items[index].grams,totals,score};
+   [...new Set(candidates)].forEach(grams=>{
+    const trial=items.map((item,itemIndex)=>itemIndex===index?{...item,grams}:item);
+    const trialTotals=dietFoodTotals(trial),trialScore=dietRecipeFitScore(trialTotals,target,trial,seedItems);
+    if(trialScore<best.score)best={grams,totals:trialTotals,score:trialScore};
+   });
+   if(best.grams!==items[index].grams){items[index]={...items[index],grams:best.grams};totals=best.totals;score=best.score;changed=true;}
+  }
+  if(!changed)break;
+ }
+ return {items,totals,macroFitScore:score};
+}
 function createDietPlan(){
  const estimate=dietEstimate();if(!estimate)return null;
- const meals=DIET_MEALS.map(meal=>({id:meal.id,label:meal.label,selected:0,visible:true,options:meal.recipes.map((recipe,index)=>{
-  const originalItems=recipe.items.map(([foodId,grams])=>({foodId,grams}));
-  const initial=dietFoodTotals(originalItems).kcal;
-  const factor=Math.min(2,Math.max(.55,(estimate.target*meal.share)/Math.max(1,initial)));
-  return {name:recipe.name,items:originalItems.map(item=>({foodId:item.foodId,grams:Math.max(5,Math.round(item.grams*factor/5)*5)}))};
- })}));
- return {schemaVersion:1,createdAt:new Date().toISOString(),source:'TACO 4ª edição (NEPA/Unicamp, 2011)',estimate,meals};
+ const meals=DIET_MEALS.map(meal=>{
+  const target={kcal:estimate.target*meal.share,p:estimate.macros.p*meal.share,c:estimate.macros.c*meal.share,f:estimate.macros.f*meal.share};
+  const options=meal.recipes.map(recipe=>{
+   const originalItems=recipe.items.map(([foodId,grams])=>({foodId,grams}));
+   const optimized=dietOptimizeRecipePortions(originalItems,target);
+   return {name:recipe.name,items:optimized.items,macroFitScore:optimized.macroFitScore};
+  }).sort((a,b)=>a.macroFitScore-b.macroFitScore);
+  return {id:meal.id,label:meal.label,selected:0,visible:true,target,options};
+ });
+ const dataMode=DIET_EXTERNAL_FOODS.length?`MapaNutri/TACO ampliada (${DIET_EXTERNAL_FOODS.length} registros consultados)`:'Tabela local de referência TACO';
+ return {schemaVersion:2,createdAt:new Date().toISOString(),source:dataMode,sourceVersion:'TACO 4ª edição / MapaNutri CC BY 4.0',estimate,meals};
 }
 function saveDietPlan(){localStorage.setItem('dietPlanV1',JSON.stringify(dietPlan));}
 function saveDietPreferences(){localStorage.setItem('dietPreferencesV1',JSON.stringify(dietPreferences));}
@@ -2534,14 +2670,16 @@ function openDietGeneratorModal(){
   dietPreferences={...dietPreferences,goal:nextGoal,activityFactor:nextFactor};saveDietPreferences();
   const nextEstimate=dietEstimate();
   if(!nextEstimate){showAppToast('Informe peso, altura e data de nascimento válida no Perfil para calcular a sugestão.','error');return;}
-  const build=()=>{
+  const build=async()=>{
+   const confirmButton=modal.querySelector('#dietGenerateConfirm');if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Atualizando composição nutricional…';}
+   try{await loadDietFoodDatabase();}catch(error){console.warn('Usando a tabela local de referência porque a base ampliada não pôde ser consultada.',error);}
    const previousVisibility=new Map((dietPlan?.meals||[]).map(meal=>[meal.id,meal.visible!==false]));
    dietPlan=createDietPlan();
+   if(!dietPlan){showAppToast('Não foi possível calcular a sugestão com os dados atuais.','error');return;}
    dietPlan.meals.forEach(meal=>{if(previousVisibility.has(meal.id))meal.visible=previousVisibility.get(meal.id);});
-   dietOriginalPlan=JSON.parse(JSON.stringify(dietPlan));saveDietPlan();localStorage.setItem('dietPlanOriginalV1',JSON.stringify(dietOriginalPlan));dietEditMode=false;renderDiet();renderHome();showAppToast('Sugestão de dieta gerada.','success');
+   dietOriginalPlan=JSON.parse(JSON.stringify(dietPlan));saveDietPlan();localStorage.setItem('dietPlanOriginalV1',JSON.stringify(dietOriginalPlan));dietEditMode=false;close();renderDiet();renderHome();showAppToast(DIET_EXTERNAL_FOODS.length?'Sugestão gerada com composição ampliada MapaNutri/TACO.':'Sugestão gerada com a tabela local de referência.','success');
   };
-  close();
-  if(dietPlan)showAppDialog({title:'Atualizar sugestão de dieta?',message:'A nova sugestão substituirá as quantidades e edições manuais do plano atual. A ingestão já registrada continuará no histórico.',confirmLabel:'Atualizar sugestão',cancelLabel:'Manter plano atual',onConfirm:build});else build();
+  if(dietPlan){close();showAppDialog({title:'Atualizar sugestão de dieta?',message:'A nova sugestão substituirá as quantidades e edições manuais do plano atual. A ingestão já registrada continuará no histórico.',confirmLabel:'Atualizar sugestão',cancelLabel:'Manter plano atual',onConfirm:build});}else build();
  };
 }
 function renderDiet(){
@@ -2551,22 +2689,22 @@ function renderDiet(){
  const incomplete=!estimate;
  const planMeals=profileComplete?(dietPlan?.meals||[]):[];
  const visiblePlanMeals=planMeals.filter(meal=>meal.visible!==false);
- const daily=dietPlan?visiblePlanMeals.reduce((sum,meal)=>{const option=meal.options[meal.selected||0]||meal.options[0];const totals=dietFoodTotals(option?.items);sum.kcal+=totals.kcal;sum.p+=totals.p;sum.c+=totals.c;sum.f+=totals.f;return sum;},{kcal:0,p:0,c:0,f:0}):{kcal:0,p:0,c:0,f:0};
+ const daily=dietPlan?visiblePlanMeals.reduce((sum,meal)=>{const option=meal.options[meal.selected||0]||meal.options[0];return dietMergeTotals(sum,dietFoodTotals(option?.items));},dietEmptyTotals()):dietEmptyTotals();
  const today=localDateValue(),todayMeals=dietConsumptionLog?.[today]||{};
  const mealsToRender=dietEditMode?planMeals:visiblePlanMeals;
  const mealMarkup=mealsToRender.map(meal=>{
   const mealIndex=planMeals.findIndex(item=>item.id===meal.id);
   const visible=meal.visible!==false;
   const option=meal.options[meal.selected||0]||meal.options[0],totals=dietFoodTotals(option.items),consumed=!!todayMeals[meal.id];
-  const ingredients=option.items.map(item=>{const food=DIET_FOOD_BY_ID[item.foodId];return food?`<div class="diet-food-row"><span><b>${escapeHtml(food.name)}</b><small>${dietFoodPortion(food,item.grams)}</small></span><strong>${dietRound(food.kcal*item.grams/100)} kcal</strong></div>`:'';}).join('');
+  const ingredients=option.items.map(item=>{const food=dietFoodForCalculation(item.foodId);return food?`<div class="diet-food-row"><span><b>${escapeHtml(food.name)}</b><small>${dietFoodPortion(food,item.grams)}</small></span><strong>${dietRound(food.kcal*item.grams/100)} kcal</strong></div>`:'';}).join('');
   const visibilityButton=dietEditMode?`<button type="button" class="diet-visibility-toggle ${visible?'is-visible':'is-hidden'}" data-diet-visibility="${escapeHtml(meal.id)}" aria-pressed="${visible}" aria-label="${visible?'Ocultar':'Tornar visível'} a refeição ${escapeHtml(meal.label)}" title="${visible?'Ocultar refeição':'Tornar refeição visível'}">${visible?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.4-6.5 9.8-6.5 9.8 6.5 9.8 6.5-3.4 6.5-9.8 6.5S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 5.7A10.7 10.7 0 0 1 12 5.5c6.4 0 9.8 6.5 9.8 6.5a16 16 0 0 1-3.1 3.8M6.2 6.2C3.6 8 2.2 12 2.2 12s3.4 6.5 9.8 6.5a10 10 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button>`:'';
   const actionButtons=`<div class="diet-meal-actions">${dietEditMode?`<button type="button" class="setting-btn diet-edit-btn" data-diet-edit="${meal.id}">Editar esta alternativa</button>`:`<button type="button" class="setting-btn diet-consumed-btn ${consumed?'is-consumed':''}" data-diet-consumed="${meal.id}" aria-pressed="${consumed}">${consumed?'Consumida hoje':'Marcar como consumida'}</button>`}</div>`;
   return `<article class="diet-meal-card ${dietEditMode&&!visible?'is-meal-hidden':''}" data-diet-meal="${meal.id}"><div class="diet-meal-heading"><div class="diet-meal-heading-copy"><small>REFEIÇÃO ${String(mealIndex+1).padStart(2,'0')}</small><h3>${escapeHtml(meal.label)}</h3>${dietEditMode&&!visible?'<span class="diet-meal-hidden-note">Oculta na dieta</span>':''}</div><div class="diet-meal-heading-actions">${visibilityButton}<strong>${dietRound(totals.kcal)} <small>kcal</small></strong></div></div><div class="diet-option-nav"><button type="button" class="diet-option-arrow" data-diet-step="${meal.id}" data-step="-1" aria-label="Alternativa anterior">‹</button><div class="diet-option-tabs">${meal.options.map((item,index)=>`<button type="button" class="diet-option-tab ${index===(meal.selected||0)?'selected':''}" data-diet-select="${meal.id}" data-option="${index}" aria-pressed="${index===(meal.selected||0)}">Opção ${index+1}</button>`).join('')}</div><button type="button" class="diet-option-arrow" data-diet-step="${meal.id}" data-step="1" aria-label="Próxima alternativa">›</button></div><div class="diet-option-name">${escapeHtml(option.name)}</div><div class="diet-food-list">${ingredients}</div><div class="diet-meal-macros"><span><b>${dietRound(totals.c,1)} g</b> carboidratos</span><span><b>${dietRound(totals.p,1)} g</b> proteínas</span><span><b>${dietRound(totals.f,1)} g</b> gorduras</span></div>${actionButtons}</article>`;
  }).join('');
  const dietTopActions=profileComplete&&(estimate||dietPlan)?`<div class="diet-top-actions ${estimate&&dietPlan?'':'diet-top-actions-single'}">${estimate?`<button type="button" class="workout-generator-shortcut diet-open-generator" id="dietOpenGenerator" aria-label="${dietPlan?'Atualizar sugestão de dieta':'Gerar sugestão de dieta'}"><span class="diet-action-content"><span class="diet-action-icon" aria-hidden="true">✦</span><span class="diet-action-label">${dietPlan?'Atualizar sugestão de dieta':'Gerar sugestão de dieta'}</span></span></button>`:''}${dietPlan?'<button type="button" class="library-list-shortcut diet-open-catalog" id="dietOpenFoodCatalog" aria-label="Catálogo de alimentos">▦ Catálogo de alimentos</button>':''}</div>`:'';
  const assumptionNotes=estimate?`${estimate.genderAssumed?' Gênero não informado; foi usado um coeficiente intermediário para uma estimativa inicial.':''}`:'';
- const summary=estimate?`<div class="diet-target-strip"><div><small>Meta calórica estimada</small><strong>${dietRound(estimate.target)} kcal</strong></div><div><small>Plano selecionado</small><strong>${dietPlan?`${dietRound(daily.kcal)} kcal`:'Aguardando geração'}</strong></div></div><div class="diet-macro-goals"><div><span>Carboidratos</span><b>${dietRound(dietPlan?daily.c:estimate.macros.c)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Proteínas</span><b>${dietRound(dietPlan?daily.p:estimate.macros.p)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Gorduras</span><b>${dietRound(dietPlan?daily.f:estimate.macros.f)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div></div>`:'';
- extraView.innerHTML=`<div class="view-heading diet-view-heading"><small>ALIMENTAÇÃO</small><h2>Minha Dieta</h2></div>${dietTopActions}${profileComplete?`<section class="view-card diet-generate-card"><p class="note">Gere uma sugestão a partir dos seus dados e registre as refeições consumidas ao longo do dia. A sugestão pode ser atualizada sem apagar o histórico de refeições que você marcou como consumidas.</p></section>`:``}${estimate?`<section class="view-card diet-daily-summary"><div class="diet-daily-head"><div><small>RESUMO DO DIA</small><h3>Calorias e macronutrientes</h3></div><span>Estimativa</span></div>${summary}<p class="note">${escapeHtml(assumptionNotes)} A meta usa a equação de Mifflin–St Jeor e um fator de atividade selecionável. Os macros são parâmetros iniciais, não uma prescrição nutricional.</p></section>`:`<section class="view-card diet-incomplete"><strong>Complete seu Perfil para calcular a sugestão.</strong><p>Informe seu nome de preferência, gênero, peso, altura e data de nascimento no Perfil. A foto e as medidas complementares são opcionais. Para esta estimativa, é necessário ter entre 19 e 78 anos.</p><button type="button" class="primary-btn" id="dietGoProfile">Abrir Perfil</button></section>`}${profileComplete&&dietPlan?`<div class="diet-meals-heading"><div><small>SUGESTÃO DE REFEIÇÕES DIÁRIAS</small><h3>Escolha uma alternativa em cada refeição</h3></div><div class="diet-meal-header-actions"><button type="button" class="setting-btn" id="dietEditToggle">${dietEditMode?'Concluir alterações':'Alterar sugestão'}</button><button type="button" class="setting-btn" id="dietRestore">Restaurar original</button></div></div>${!dietEditMode&&!visiblePlanMeals.length?'<div class="diet-hidden-meals-empty">Todas as refeições estão ocultas. Use “Alterar sugestão” para escolher quais deseja exibir.</div>':''}${mealMarkup}<p class="note diet-source-note">Composição por 100 g de parte comestível baseada na Tabela Brasileira de Composição de Alimentos (TACO), 4ª edição, NEPA/Unicamp, 2011 (<a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener">consultar a tabela oficial</a>). Valores aproximados para os alimentos e preparações indicados; marcas, receitas e métodos de preparo podem alterar os números.</p>`:''}${renderDietHistorySection()}`;
+ const summary=estimate?`<div class="diet-target-strip"><div><small>Meta calórica estimada</small><strong>${dietRound(estimate.target)} kcal</strong></div><div><small>Plano selecionado</small><strong>${dietPlan?`${dietRound(daily.kcal)} kcal`:'Aguardando geração'}</strong></div></div><div class="diet-macro-goals"><div><span>Carboidratos</span><b>${dietRound(dietPlan?daily.c:estimate.macros.c)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Proteínas</span><b>${dietRound(dietPlan?daily.p:estimate.macros.p)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Gorduras</span><b>${dietRound(dietPlan?daily.f:estimate.macros.f)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div></div>${dietPlan?dietNutrientDetailsMarkup(daily,'diet-daily-nutrients'):''}`:'';
+ extraView.innerHTML=`<div class="view-heading diet-view-heading"><small>ALIMENTAÇÃO</small><h2>Minha Dieta</h2></div>${dietTopActions}${profileComplete?`<section class="view-card diet-generate-card"><p class="note">Gere uma sugestão a partir dos seus dados e registre as refeições consumidas ao longo do dia. A sugestão pode ser atualizada sem apagar o histórico de refeições que você marcou como consumidas.</p></section>`:``}<section class="view-card diet-source-panel"><div class="diet-source-panel-head"><div><small>BASE DE COMPOSIÇÃO EM AVALIAÇÃO</small><h3>TBCA · USP / FoRC</h3></div><span class="diet-source-status">Consulta externa</span></div><p>A TBCA 7.3 pode ser consultada no site oficial. Esta versão ainda não incorpora nem armazena registros da TBCA: a inclusão local depende de autorização expressa dos coordenadores.</p><div class="diet-source-current"><strong>Fonte nutricional ativa para os cálculos</strong><span>MapaNutri · TACO 4ª edição · quando disponível; tabela TACO local como contingência</span><small>O app preserva a identificação da fonte e diferencia valores numéricos, traços e nutrientes não analisados.</small></div><a class="setting-btn diet-tbca-link" href="https://tbca.net.br/" target="_blank" rel="noopener noreferrer">Consultar TBCA/USP ↗</a></section>${estimate?`<section class="view-card diet-daily-summary"><div class="diet-daily-head"><div><small>RESUMO DO DIA</small><h3>Calorias e macronutrientes</h3></div><span>Estimativa</span></div>${summary}<p class="note">${escapeHtml(assumptionNotes)} A meta usa a equação de Mifflin–St Jeor e um fator de atividade selecionável. Os macros são parâmetros iniciais, não uma prescrição nutricional.</p></section>`:`<section class="view-card diet-incomplete"><strong>Complete seu Perfil para calcular a sugestão.</strong><p>Informe seu nome de preferência, gênero, peso, altura e data de nascimento no Perfil. A foto e as medidas complementares são opcionais. Para esta estimativa, é necessário ter entre 19 e 78 anos.</p><button type="button" class="primary-btn" id="dietGoProfile">Abrir Perfil</button></section>`}${profileComplete&&dietPlan?`<div class="diet-meals-heading"><div><small>SUGESTÃO DE REFEIÇÕES DIÁRIAS</small><h3>Escolha uma alternativa em cada refeição</h3></div><div class="diet-meal-header-actions"><button type="button" class="setting-btn" id="dietEditToggle">${dietEditMode?'Concluir alterações':'Alterar sugestão'}</button><button type="button" class="setting-btn" id="dietRestore">Restaurar original</button></div></div>${!dietEditMode&&!visiblePlanMeals.length?'<div class="diet-hidden-meals-empty">Todas as refeições estão ocultas. Use “Alterar sugestão” para escolher quais deseja exibir.</div>':''}${mealMarkup}<p class="note diet-source-note">Composição por 100 g da compilação MapaNutri, referenciada à TACO 4ª edição (NEPA/UNICAMP, 2011) e publicada sob CC BY 4.0 (<a href="https://mapanutri.com.br/dados/" target="_blank" rel="noopener">fonte MapaNutri</a> · <a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener">TACO oficial</a>). A TBCA/USP pode ser consultada externamente; seus registros não estão embutidos nesta versão. Valores aproximados; marcas, receitas e métodos de preparo podem alterar os números.</p>`:''}${renderDietHistorySection()}`;
  const openGenerator=$('#dietOpenGenerator');if(openGenerator)openGenerator.onclick=openDietGeneratorModal;
  const openFoodCatalog=$('#dietOpenFoodCatalog');if(openFoodCatalog)openFoodCatalog.onclick=()=>showMain('alimentos');
  const profileBtn=$('#dietGoProfile');if(profileBtn)profileBtn.onclick=()=>showMain('ajustes');
@@ -2582,8 +2720,8 @@ function renderDiet(){
  extraView.querySelectorAll('[data-diet-consumed]').forEach(button=>button.onclick=()=>{
   const meal=dietPlan?.meals.find(item=>item.id===button.dataset.dietConsumed);if(!meal)return;
   const option=meal.options[meal.selected||0]||meal.options[0],totals=dietFoodTotals(option.items);
-  const items=(option.items||[]).map(item=>{const food=DIET_FOOD_BY_ID[item.foodId];if(!food)return null;const factor=Math.max(0,Number(item.grams)||0)/100;return {name:food.name,grams:Number(item.grams)||0,unit:food.measureUnit==='ml'?'ml':'g',kcal:food.kcal*factor,p:food.p*factor,c:food.c*factor,f:food.f*factor};}).filter(Boolean);
-  toggleDietMealConsumed(meal.id,{...totals,mealLabel:meal.label,optionName:option.name,items});renderDiet();renderHome();
+  const items=(option.items||[]).map(item=>{const food=dietFoodForCalculation(item.foodId);if(!food)return null;const factor=Math.max(0,Number(item.grams)||0)/100;return {name:food.name,grams:Number(item.grams)||0,unit:food.measureUnit==='ml'?'ml':'g',kcal:food.kcal*factor,p:food.p*factor,c:food.c*factor,f:food.f*factor};}).filter(Boolean);
+  toggleDietMealConsumed(meal.id,{...totals,nutrients:totals.nutrients,mealLabel:meal.label,optionName:option.name,items});renderDiet();renderHome();
  });
  const restore=$('#dietRestore');if(restore)restore.onclick=()=>showAppDialog({title:'Restaurar sugestão original?',message:'As alterações feitas manualmente nas refeições serão substituídas pela sugestão original gerada para este plano. A preferência de visibilidade das refeições será mantida.',confirmLabel:'Restaurar',cancelLabel:'Cancelar',onConfirm:()=>{if(!dietOriginalPlan)return;const visibility=new Map((dietPlan?.meals||[]).map(meal=>[meal.id,meal.visible!==false]));dietPlan=JSON.parse(JSON.stringify(dietOriginalPlan));dietPlan.meals.forEach(meal=>{if(visibility.has(meal.id))meal.visible=visibility.get(meal.id);});saveDietPlan();dietEditMode=false;renderDiet();showAppToast('Sugestão original restaurada.','success');}});
 }
@@ -2593,8 +2731,9 @@ let dietFoodDatabasePromise=null;
 const DIET_FOOD_DB_CACHE_KEY='mapaNutriFoodDatabaseV1';
 const DIET_FOOD_DB_URL='https://mapanutri.com.br/dados/alimentos.json';
 async function loadDietFoodDatabase(){
+ const install=foods=>{dietInstallExternalFoods(foods);return foods;};
  const cached=safeRead(DIET_FOOD_DB_CACHE_KEY,null);
- if(cached&&Array.isArray(cached.foods)&&cached.foods.length&&Date.now()-Number(cached.savedAt||0)<30*86400000)return cached.foods;
+ if(cached?.schemaVersion===2&&Array.isArray(cached.foods)&&cached.foods.length&&Date.now()-Number(cached.savedAt||0)<30*86400000)return install(cached.foods);
  if(dietFoodDatabasePromise)return dietFoodDatabasePromise;
  dietFoodDatabasePromise=(async()=>{
   const response=await fetch(DIET_FOOD_DB_URL,{method:'GET',headers:{Accept:'application/json'}});
@@ -2603,8 +2742,8 @@ async function loadDietFoodDatabase(){
   if(!Array.isArray(payload?.alimentos))throw new Error('A base nutricional retornou um formato inesperado.');
   const foods=payload.alimentos.map(dietFoodFromMapaNutri).filter(Boolean);
   if(!foods.length)throw new Error('A base nutricional não retornou alimentos válidos.');
-  try{localStorage.setItem(DIET_FOOD_DB_CACHE_KEY,JSON.stringify({savedAt:Date.now(),foods}));}catch(error){console.warn('Não foi possível armazenar o cache nutricional.',error);}
-  return foods;
+  try{localStorage.setItem(DIET_FOOD_DB_CACHE_KEY,JSON.stringify({schemaVersion:2,savedAt:Date.now(),foods,source:'MapaNutri/TACO',license:'CC BY 4.0'}));}catch(error){console.warn('Não foi possível armazenar o cache nutricional.',error);}
+  return install(foods);
  })().finally(()=>{dietFoodDatabasePromise=null;});
  return dietFoodDatabasePromise;
 }
@@ -2956,10 +3095,10 @@ function openDietOptionEditor(mealId){
  const meal=dietPlan?.meals.find(item=>item.id===mealId);if(!meal)return;
  const option=meal.options[meal.selected||0];if(!option)return;
  let draft=JSON.parse(JSON.stringify(option));
- draft.items=(Array.isArray(draft.items)?draft.items:[]).map(item=>({...item,stepGrams:[5,25,50].includes(Number(item.stepGrams))?Number(item.stepGrams):dietSuggestedStep(DIET_FOOD_BY_ID[item.foodId])}));
+ draft.items=(Array.isArray(draft.items)?draft.items:[]).map(item=>({...item,stepGrams:[5,25,50].includes(Number(item.stepGrams))?Number(item.stepGrams):dietSuggestedStep(dietFoodForCalculation(item.foodId))}));
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
  const rows=()=>draft.items.map((item,index)=>{
-  const food=DIET_FOOD_BY_ID[item.foodId]||DIET_FOODS[0];
+  const food=dietFoodForCalculation(item.foodId)||DIET_FOODS[0];
   const step=Number(item.stepGrams)||Number(food?.incrementGrams)||dietSuggestedStep(food);
   const unit=food?.measureUnit==='ml'?'ml':'g';
   return `<article class="diet-editor-food-card" data-editor-row="${index}"><div class="diet-editor-food-head"><div><strong>${escapeHtml(food?.name||'Alimento indisponível')}</strong><small>${escapeHtml(food?.brand?`${food.brand} · `:'')}${escapeHtml(food?.category||'Catálogo')} · ${dietRound(food?.kcal||0,1)} kcal por 100 ${unit}</small></div><button type="button" class="danger-btn diet-editor-remove" data-editor-remove="${index}" aria-label="Remover ${escapeHtml(food?.name||'alimento')}">Remover</button></div><div class="diet-editor-food-controls"><label class="diet-editor-quantity-label">Quantidade (${unit})<span class="diet-grams-stepper"><button type="button" data-editor-adjust="-1" data-editor-index="${index}" aria-label="Diminuir ${step} ${unit}">−</button><input data-editor-grams="${index}" type="number" min="1" max="1500" step="1" value="${Math.round(item.grams)}"><button type="button" data-editor-adjust="1" data-editor-index="${index}" aria-label="Aumentar ${step} ${unit}">＋</button></span></label><label class="diet-editor-step-label">Incremento<select data-editor-step-size="${index}"><option value="5" ${step===5?'selected':''}>5 ${unit}</option><option value="25" ${step===25?'selected':''}>25 ${unit}</option><option value="50" ${step===50?'selected':''}>50 ${unit}</option></select></label></div></article>`;
@@ -2984,7 +3123,7 @@ function openDietOptionEditor(mealId){
   readRows();
   if(!draft.items.length||draft.items.some(item=>!DIET_FOOD_BY_ID[item.foodId]||!Number.isFinite(Number(item.grams))||Number(item.grams)<=0||Number(item.grams)>1500)){showAppToast('Confira os alimentos e informe quantidades entre 1 e 1.500 g.','error');return;}
   draft.name=modal.querySelector('#dietEditorName').value.trim()||'Alternativa personalizada';
-  option.name=draft.name;option.items=draft.items.map(item=>({foodId:item.foodId,grams:Math.round(Number(item.grams)),stepGrams:[5,25,50].includes(Number(item.stepGrams))?Number(item.stepGrams):dietSuggestedStep(DIET_FOOD_BY_ID[item.foodId])}));
+  option.name=draft.name;option.items=draft.items.map(item=>({foodId:item.foodId,grams:Math.round(Number(item.grams)),stepGrams:[5,25,50].includes(Number(item.stepGrams))?Number(item.stepGrams):dietSuggestedStep(dietFoodForCalculation(item.foodId))}));
   saveDietPlan();close();renderDiet();showAppToast('Alternativa atualizada.','success');
  };
 }
@@ -4074,7 +4213,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.17.19</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.18.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><span aria-hidden="true">←</span><b>Voltar</b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -4108,6 +4247,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.17.19',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.18.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
