@@ -6379,3 +6379,27 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .home-today-muscles{display:grid;gap:4px;margin:10px 0 0;padding:0;min-width:0;}
 .home-today-muscles>strong{color:var(--accent);font-size:calc(9px * var(--font-scale,1));font-weight:950;letter-spacing:1.1px;line-height:1.25;}
 .home-today-muscles>span{color:var(--muted);font-size:calc(12px * var(--font-scale,1));font-weight:650;line-height:1.45;overflow-wrap:anywhere;}
+
+
+/* v1.24.1 — corrige a largura dos produtos industrializados sem imagem. */
+.diet-catalog-food.is-industrial-product:not(.has-product-image),
+.diet-catalog-food.is-industrial-product.no-product-image{
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.diet-catalog-food.is-industrial-product .diet-catalog-food-main{
+  width:100%;
+  min-width:0;
+}
+.diet-catalog-food.is-industrial-product .diet-catalog-food-head>div{
+  flex:1 1 0;
+  min-width:0;
+}
+.diet-catalog-food.is-industrial-product .diet-catalog-food-head strong{
+  overflow-wrap:break-word;
+  word-break:normal;
+  hyphens:auto;
+}
+.diet-catalog-food.is-industrial-product .diet-catalog-macros span{
+  min-width:0;
+  overflow-wrap:anywhere;
+}

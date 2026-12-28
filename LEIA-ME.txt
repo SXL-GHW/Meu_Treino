@@ -1,24 +1,24 @@
-MEU TREINO — GRUPOS MUSCULARES ATUALIZADOS
+MEU TREINO — AJUSTE DO CATÁLOGO DE PRODUTOS
 
-Versão 1.24.0
+Versão 1.24.1
 
 O QUE FOI AJUSTADO
 
-1. A descrição do treino agora é calculada com base nos grupos musculares dos exercícios atualmente presentes na sessão. Ao adicionar ou remover exercícios na edição manual, a descrição acompanha a alteração automaticamente.
-2. A tela “Meus treinos” também exibe os grupos musculares atuais de cada programação.
-3. O card “Treino de hoje”, na tela inicial, agora apresenta uma linha “Grupos musculares” com os mesmos dados da programação do dia.
-4. Os grupos são deduplicados e variações detalhadas do mesmo grupo (por exemplo, antebraço com subdivisões) são consolidadas.
+1. Catálogo de produtos industrializados: os cards sem imagem agora usam toda a largura disponível, evitando que o nome do produto, a marca e os valores nutricionais fiquem comprimidos em uma coluna estreita.
+2. Imagens indisponíveis: quando a imagem do produto falha ao carregar, o card se reorganiza automaticamente para o layout de largura total.
+3. Produtos com imagem válida: a miniatura continua ao lado das informações, com o conteúdo ocupando o espaço restante.
+4. Nome e informações nutricionais: o texto pode quebrar em linhas de forma natural, preservando a leitura em telas pequenas.
 
 PRESERVAÇÃO
 
-- Base utilizada: pacote completo 1.23.2.
+- Base utilizada: pacote completo 1.24.0.
 - Nenhuma chave de armazenamento local foi alterada.
-- Exercícios, séries, repetições, cargas, favoritos, programação semanal, histórico, perfil, dieta e demais recursos foram preservados.
-- A descrição é derivada dos exercícios já salvos; não é necessário editar novamente os treinos nem limpar os dados locais.
+- Produtos cadastrados, códigos de barras, marcas, imagens, informações nutricionais, busca, edição de rótulos, treinos, favoritos, histórico, perfil e demais recursos foram preservados.
+- Não é necessário apagar os dados do navegador nem cadastrar novamente os produtos.
 
 INSTALAÇÃO DO PATCH
 
-1. Extraia meu-treino-web-v1.24.0-patch.zip.
+1. Extraia meu-treino-web-v1.24.1-patch.zip.
 2. Copie os arquivos para a raiz do repositório GitHub Pages, mantendo a estrutura e substituindo os arquivos de mesmo nome.
 3. Publique as alterações e abra o aplicativo com conexão à internet para atualizar o cache.
 
@@ -26,6 +26,4 @@ INSTALAÇÃO COMPLETA
 
 O ZIP completo contém a aplicação inteira. Publique seu conteúdo na raiz do repositório, preservando as pastas.
 
-VALIDAÇÃO
-
-A validação estática inclui sintaxe JavaScript, manifesto JSON, unicidade e existência de todos os arquivos precacheados e integridade dos pacotes ZIP. A conferência visual final deve ser feita no Chrome Android após a publicação.
+A validação técnica está descrita em RELATORIO-VALIDACAO-v1.24.1.txt. A conferência visual final deve ser feita no Chrome Android após a publicação.
