@@ -1,41 +1,59 @@
-MEU TREINO — ATUALIZAÇÃO DA LÓGICA NUTRICIONAL E PREPARAÇÃO PARA AVALIAÇÃO DA TBCA
+MEU TREINO — AMPLIAÇÃO DA BASE DE ALIMENTOS E UNIDADES DE MEDIDA
 
-Atualização do aplicativo: 1.18.0
-Base de desenvolvimento: pacote aprovado 1.17.19.
+Atualização do aplicativo: 1.19.0
+Base de desenvolvimento: pacote 1.18.0, cuja continuidade parte do patch aprovado 1.17.19.
 
 O QUE MUDA NESTA VERSÃO
-- A geração das sugestões agora consulta a compilação MapaNutri/TACO (597 registros) antes de calcular o plano, quando há conexão ou cache válido.
-- As 3 alternativas de cada refeição são dimensionadas para a meta energética e passam por ajustes limitados por ingrediente. A ordenação considera a proximidade conjunta de calorias, proteínas, carboidratos e gorduras, com penalização para evitar alterações exageradas nas porções.
-- O cálculo passa a considerar 24 componentes nutricionais disponibilizados pela fonte ativa: água estimada, cinzas, fibras, gorduras saturadas/mono/poli-insaturadas, colesterol, minerais e vitaminas (incluindo as diferentes medidas de vitamina A).
-- Os valores ausentes e os valores em traços são preservados como estados distintos; dados não analisados não são silenciosamente tratados como zero nos novos detalhes nutricionais.
-- A composição de cada item continua normalizada por 100 g de parte comestível; quantidades de cada refeição são aplicadas proporcionalmente.
-- O resumo da dieta ganhou um detalhamento expandido de nutrientes, com indicação de cobertura/ausência de dados. Novos registros de refeições consumidas também guardam os totais nutricionais ampliados no histórico; os registros antigos continuam válidos e aparecem sem micronutrientes retroativos.
-- Foi incluído um painel de consulta oficial à TBCA/USP, identificando claramente que esta versão ainda não armazena nem reproduz registros da TBCA.
+- Mantida a base MapaNutri com dados da TACO/NEPA-UNICAMP, 597 alimentos e 29 componentes nutricionais por 100 g, em consulta online com cache local de até 30 dias.
+- A busca de alimentos naturais agora considera também o nome original da TACO, slug e sinônimos regionais comuns, como aipim/macaxeira/mandioca, mandioquinha/batata-baroa, jerimum/abóbora e mexerica/bergamota/tangerina.
+- Atribuição das fontes nutricionais exibida na tela Minha Dieta: MapaNutri/TACO para alimentos naturais e Open Food Facts para industrializados e marcas.
+- A TBCA/USP ficou totalmente fora desta versão: nenhum registro ou painel de consulta da TBCA foi incorporado.
+- A FatSecret não foi integrada porque os termos atuais limitam o armazenamento da maioria dos dados a 24 horas e proíbem o uso da API para aconselhamento, orientação ou diagnóstico nutricional. Isso não é compatível com o modelo de cálculo e histórico do Meu Treino.
+- A tabela de composição da POF/IBGE não foi incorporada: o relatório consultado informa que os perfis nutricionais utilizados foram obtidos da TBCA e não foi encontrada autorização clara para redistribuição desses dados.
 
-SOBRE A TBCA/USP
-A TBCA 7.3 permanece disponível para consulta externa pelo endereço https://tbca.net.br/.
-Os termos oficiais divulgados no próprio site estimulam divulgação não comercial com citação, mas também vedam a reprodução total ou parcial e a alteração do conteúdo. Por isso, nenhum registro da TBCA foi copiado para este pacote. A integração local da TBCA depende de autorização expressa dos coordenadores, incluindo as condições de consulta, armazenamento/cache, uso em cálculos, atribuição e atualização.
+BEBIDAS E MEDIDAS
+- Bebidas reconhecidas pela descrição passam a utilizar ml como unidade de quantidade: água, sucos, néctares, refrigerantes, leite líquido, café preparado, chá preparado, bebidas lácteas, isotônicos e similares.
+- Alimentos em pó, leite em pó, café em pó, chá em folhas, sucos em pó e caldos em cubo/pó não são classificados automaticamente como bebidas.
+- Cadastro manual permite escolher valores nutricionais por 100 g ou por 100 ml. Ao digitar um nome reconhecido como bebida, a unidade ml é sugerida automaticamente.
+- Produtos da Open Food Facts preservam a base do rótulo: por 100 g ou por 100 ml.
+- Para bebidas da TACO cujos nutrientes estão publicados por 100 g, o app usa conversão aproximada de 1 g/ml e identifica essa aproximação na interface. A densidade real pode variar conforme o produto.
+- Alimentos naturais já cadastrados com nomes de bebidas são migrados sem apagar registros: os valores originais continuam tratados como por 100 g, com conversão aproximada para ml.
+- O cálculo de calorias e macronutrientes, a edição de quantidades e o histórico de consumo usam a unidade e a base nutricional registradas para cada alimento.
 
-FONTES ATIVAS DE DADOS
-- Alimentos e composição ampliada: compilação MapaNutri com referência à TACO 4ª edição (NEPA/UNICAMP, 2011), publicada sob CC BY 4.0; a fonte e sua identificação são mantidas no modelo interno.
-- Produtos industrializados e marcas: Open Food Facts, com conferência recomendada no rótulo.
-- TBCA/USP: acesso externo ao site oficial; não integrada localmente nesta versão.
+PESQUISA EXTERNA EM TELA DIVIDIDA
+- O cadastro manual de alimentos naturais foi reorganizado em duas áreas: formulário nutricional e painel de pesquisa externa.
+- Em telas largas, formulário e resultados aparecem lado a lado; em celulares, as áreas ficam empilhadas para manter campos e resultados legíveis.
+- A pesquisa usa Google com o nome do alimento e os termos de composição por 100 g ou 100 ml. Os valores devem ser conferidos e preenchidos manualmente.
+- Alguns navegadores ou o próprio Google podem bloquear a exibição incorporada. Nesse caso, o link “Abrir pesquisa em nova aba” continua disponível.
+- Nenhum resultado externo é importado automaticamente ou tratado como fonte oficial sem conferência.
 
-IMPORTANTE SOBRE OS CÁLCULOS
-As estimativas energéticas continuam baseadas na equação de Mifflin–St Jeor, fator de atividade escolhido e ajuste do objetivo configurado. A ordenação das alternativas é um critério técnico de aproximação de macros, não uma prescrição clínica. A aplicação é um projeto pessoal e não substitui avaliação de nutricionista. A composição dos alimentos, porções, marcas e preparo pode variar.
+FONTES E LICENÇAS
+- MapaNutri: https://mapanutri.com.br/dados/ — compilação de dados TACO/NEPA-UNICAMP publicada sob CC BY 4.0. Atribuição: “MapaNutri (dados TACO/NEPA-UNICAMP)”.
+- NEPA/UNICAMP: https://nepa.unicamp.br/publicacoes/ — orientação institucional informa que a TACO pode ser incorporada em aplicativos e ferramentas digitais sem autorização individual prévia, com atribuição de autoria e referência à publicação original.
+- Open Food Facts: https://world.openfoodfacts.org/ — dados colaborativos sob ODbL; a atribuição e as condições share-alike devem ser respeitadas. Os produtos permanecem identificados separadamente dos alimentos naturais.
+- FatSecret: não integrada. A API não pode ser usada para aconselhamento nutricional e limita o cache da maioria dos dados a 24 horas.
+- IBGE/POF: não integrada nesta versão por falta de licença específica clara para a redistribuição dos perfis nutricionais consultados.
+- TBCA/USP: fora do escopo desta versão, conforme solicitado.
 
 PRESERVAÇÃO E COMPATIBILIDADE
-- Partiu-se diretamente do patch 1.17.19.
-- Foram preservadas as chaves locais existentes, catálogo pessoal, planos, histórico de refeições, perfil, treinos e demais módulos.
-- A atualização é aditiva: registros existentes continuam legíveis. Novos campos de nutrientes são armazenados apenas quando disponíveis.
-- O cache MapaNutri existente é mantido e atualizado com identificação de origem/licença; a validade continua limitada a 30 dias.
+- Continuidade cumulativa a partir do pacote 1.18.0, construído sobre o patch 1.17.19 aprovado.
+- Preservadas as chaves de armazenamento, perfil, treinos, planos alimentares, catálogo pessoal, produtos industrializados, histórico de refeições e demais módulos.
+- Migração de unidade das bebidas é aditiva e não apaga alimentos nem histórico anterior.
+- Cache do Service Worker atualizado para 1.19.0.
 
-INSTALAÇÃO
-1. Extraia o conteúdo do patch na raiz do repositório do Meu Treino, substituindo os arquivos correspondentes.
-2. Publique no GitHub Pages.
+INSTALAÇÃO — PATCH
+1. Extraia o ZIP do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+2. Publique as alterações no GitHub Pages.
 3. Abra o app conectado à internet e aguarde a atualização do Service Worker.
-4. Acesse Minha Dieta e selecione “Gerar sugestão de dieta” ou “Atualizar sugestão de dieta”.
-5. Na primeira geração com cache vencido/inexistente, o app tentará atualizar a base MapaNutri/TACO; se não conseguir, usará a tabela local de referência.
+4. Acesse Minha Dieta > Catálogo de alimentos e teste a busca natural e industrializada.
+5. Para pesquisar um alimento ainda não cadastrado, abra o cadastro manual: o formulário e o painel de pesquisa aparecem em tela dividida (ou empilhados no celular).
+6. Confira a unidade sugerida para bebidas e valide a base nutricional por 100 ml ou 100 g antes de salvar.
 
-OBSERVAÇÃO PARA A APRESENTAÇÃO
-O painel TBCA dentro do app é deliberadamente identificado como consulta externa, não como integração concluída. A proposta de autorização e os pontos a alinhar com os coordenadores estão no arquivo PROPOSTA-TBCA-COORDENADORES.txt.
+INSTALAÇÃO — COMPLETO
+- Extraia o ZIP completo e copie o conteúdo da pasta para a raiz do repositório GitHub Pages.
+
+LIMITES DA VALIDAÇÃO
+- Sintaxe JavaScript, JSON do manifesto, referências do Service Worker e integridade dos ZIPs foram verificadas.
+- Testes isolados verificam conversão g/ml, preservação da base por 100 g ou 100 ml, classificação de bebidas, busca por sinônimos e cálculo proporcional.
+- A busca Google incorporada depende de permitir iframe no navegador. O link externo é o fallback.
+- Não foi realizado teste visual completo em aparelho Android nesta sessão. A consulta MapaNutri/TACO depende de conexão na primeira carga e usa o cache local nas consultas seguintes.
