@@ -5661,55 +5661,249 @@ html body #days .week-favorite-quick.is-active .week-favorite-quick-mark{
 }
 
 
-/* v1.17.15 — correção isolada do botão Registrar progresso da semana.
-   Ícone + rótulo são centralizados como um único grupo, preservando a escala tipográfica. */
+/* Correção consolidada do botão Registrar progresso da semana.
+   O símbolo vetorial e o rótulo formam um único grupo; a fonte acompanha a escala global. */
 #openProgressRegistration.progress-register-trigger{
   display:flex!important;
   align-items:center!important;
   justify-content:center!important;
-  padding:10px 12px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:52px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:10px 8px!important;
+  box-sizing:border-box!important;
   text-align:center!important;
-  font-size:calc(11px * var(--font-scale,1))!important;
+  white-space:normal!important;
+  font-size:calc(13px * var(--font-scale,1))!important;
   line-height:1.16!important;
 }
 #openProgressRegistration > .progress-register-content{
-  display:inline-flex!important;
+  display:flex!important;
   flex:0 1 auto!important;
+  flex-direction:row!important;
   align-items:center!important;
   justify-content:center!important;
   gap:8px!important;
   width:max-content!important;
   max-width:100%!important;
   min-width:0!important;
-  margin:0 auto!important;
+  margin:0!important;
   text-align:center!important;
 }
 #openProgressRegistration .progress-register-icon{
   display:inline-flex!important;
-  flex:0 0 auto!important;
+  flex:0 0 20px!important;
   align-items:center!important;
   justify-content:center!important;
-  width:22px!important;
-  height:22px!important;
+  width:20px!important;
+  height:20px!important;
+  min-width:20px!important;
   margin:0!important;
-  font-size:22px!important;
+  padding:0!important;
+  color:inherit!important;
   line-height:1!important;
+  font-size:0!important;
+}
+#openProgressRegistration .progress-register-icon svg{
+  display:block!important;
+  flex:0 0 20px!important;
+  width:20px!important;
+  height:20px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:2.2!important;
+  stroke-linecap:round!important;
 }
 #openProgressRegistration .progress-register-label{
   display:block!important;
   flex:0 1 auto!important;
   width:auto!important;
-  max-width:13ch!important;
+  max-width:14ch!important;
   min-width:0!important;
   margin:0!important;
+  padding:0!important;
   text-align:center!important;
-  font-size:inherit!important;
+  font-size:calc(13px * var(--font-scale,1))!important;
+  font-weight:900!important;
   line-height:1.16!important;
   white-space:normal!important;
   overflow-wrap:normal!important;
   word-break:normal!important;
 }
+
+
+/* v1.17.18 — cópia do padrão funcional do botão “Gerar sugestão de dieta”. */
+#openProgressRegistration{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:52px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:9px 10px!important;
+  box-sizing:border-box!important;
+  border:1px solid var(--accent)!important;
+  border-radius:12px!important;
+  background:var(--accent-soft)!important;
+  color:var(--accent-ink)!important;
+  font-size:calc(13px * var(--font-scale,1))!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+  white-space:normal!important;
+  text-align:center!important;
+  box-shadow:none!important;
+}
+#openProgressRegistration .diet-action-content{
+  display:block!important;
+  flex:1 1 100%!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  text-align:center!important;
+  white-space:normal!important;
+  line-height:1.2!important;
+}
+#openProgressRegistration .diet-action-icon{
+  display:inline-block!important;
+  position:static!important;
+  float:none!important;
+  flex:none!important;
+  width:1em!important;
+  height:1em!important;
+  margin:0 .34em 0 0!important;
+  vertical-align:-.08em!important;
+  font-size:1em!important;
+  line-height:1!important;
+  text-align:center!important;
+}
+#openProgressRegistration .diet-action-label{
+  display:inline!important;
+  position:static!important;
+  float:none!important;
+  flex:none!important;
+  width:auto!important;
+  min-width:0!important;
+  margin:0!important;
+  text-align:inherit!important;
+  white-space:normal!important;
+  line-height:1.2!important;
+}
+
+
+/* v1.17.18 — O botão Minhas conquistas passa a usar o mesmo padrão aprovado
+   no botão Registrar progresso da semana: ícone SVG inline + rótulo no mesmo fluxo.
+   O contador permanece em uma coluna independente à direita. */
+#openAchievements{
+  position:relative!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;
+  justify-items:stretch!important;
+  column-gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:52px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:9px 10px!important;
+  box-sizing:border-box!important;
+  border:1px solid var(--accent)!important;
+  border-radius:12px!important;
+  background:var(--accent-soft)!important;
+  color:var(--accent-ink)!important;
+  font-size:calc(13px * var(--font-scale,1))!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+  white-space:normal!important;
+  text-align:center!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+}
+#openAchievements .diet-action-content{
+  display:block!important;
+  grid-column:1!important;
+  grid-row:1!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+  text-align:center!important;
+  white-space:normal!important;
+  line-height:1.2!important;
+}
+#openAchievements .diet-action-icon{
+  display:inline-block!important;
+  position:static!important;
+  float:none!important;
+  flex:none!important;
+  width:1em!important;
+  height:1em!important;
+  margin:0 .34em 0 0!important;
+  padding:0!important;
+  vertical-align:-.08em!important;
+  font-size:1em!important;
+  line-height:1!important;
+  text-align:center!important;
+}
+#openAchievements .diet-action-icon svg{
+  display:inline-block!important;
+  width:1em!important;
+  height:1em!important;
+  max-width:1em!important;
+  max-height:1em!important;
+  vertical-align:middle!important;
+  fill:none!important;
+  color:var(--accent-ink,var(--accent))!important;
+  stroke:var(--accent-ink,var(--accent))!important;
+  stroke-width:1.8!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+#openAchievements .diet-action-label{
+  display:inline!important;
+  position:static!important;
+  float:none!important;
+  flex:none!important;
+  width:auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  text-align:inherit!important;
+  white-space:normal!important;
+  line-height:1.2!important;
+  font-size:inherit!important;
+  font-weight:900!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+#openAchievements > .progress-achievement-count{
+  position:static!important;
+  grid-column:2!important;
+  grid-row:1!important;
+  justify-self:end!important;
+  align-self:center!important;
+  display:block!important;
+  flex:none!important;
+  width:auto!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  z-index:auto!important;
+  color:var(--accent-ink)!important;
+  font-family:inherit!important;
+  font-size:inherit!important;
+  font-weight:900!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
 @media(max-width:390px){
-  #openProgressRegistration > .progress-register-content{gap:7px!important;}
-  #openProgressRegistration .progress-register-icon{width:21px!important;height:21px!important;font-size:21px!important;}
+  #openAchievements{column-gap:6px!important;padding:9px 8px!important;}
 }

@@ -1,15 +1,20 @@
-MEU TREINO — VERSÃO 1.17.15
+MEU TREINO — PADRONIZAÇÃO DOS BOTÕES DE PROGRESSO
 
-CORREÇÃO ISOLADA DO BOTÃO “REGISTRAR PROGRESSO DA SEMANA”
+Atualização do aplicativo: 1.17.18
 
-- O símbolo + e o texto agora ficam dentro de um único grupo flexível.
-- O grupo completo é centralizado no botão, em vez de centralizar o texto separadamente do símbolo.
-- Fonte restaurada para 13px × escala configurada, sem reduzir a tipografia do botão.
-- Mantidos cor, borda, altura, ação de abrir o registro semanal e todos os demais componentes.
-- O botão “Minhas conquistas” não foi alterado nesta versão, conforme solicitado.
+O QUE FOI AJUSTADO
+- O botão “Minhas conquistas” agora reutiliza a mesma estrutura HTML e o mesmo padrão visual aprovado no botão “Registrar progresso da semana”.
+- O troféu SVG e o texto “Minhas conquistas” ficam no mesmo fluxo de texto, com o mesmo alinhamento e tamanho tipográfico do botão de registro.
+- O contador de conquistas permanece separado em uma coluna independente à direita, sem sobrepor o texto.
+- O tamanho da fonte acompanha a escala global do aplicativo.
+- O botão “Registrar progresso da semana” permanece inalterado nesta atualização.
 
 INSTALAÇÃO
-1. Faça uma cópia de segurança do repositório.
-2. Extraia os arquivos do patch na raiz do GitHub Pages, substituindo os correspondentes.
-3. Publique e abra o app com conexão à internet para atualizar o Service Worker.
-4. Não limpe os dados locais nem desinstale o PWA.
+1. Faça uma cópia de segurança do repositório atual.
+2. Extraia os arquivos do patch na raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+3. Publique as alterações no GitHub Pages.
+4. Abra o aplicativo com conexão à internet para que o novo Service Worker instale o cache atualizado.
+5. Não limpe os dados locais nem desinstale o PWA.
+
+PRESERVAÇÃO
+A identidade do PWA e as chaves de armazenamento local foram preservadas. Esta atualização modifica somente a estrutura visual e o estilo do botão “Minhas conquistas”, além da identificação da versão e do cache.
