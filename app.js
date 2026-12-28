@@ -3003,14 +3003,49 @@ function openIndustrialProductEditor(initialFood=null,onSave=null){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-product-editor-modal';
  const value=(key,fallback='')=>{const missingKey={kcal:'calorias',p:'proteínas',c:'carboidratos',f:'gorduras'}[key];if(missingKey&&Array.isArray(original.nutritionMissing)&&original.nutritionMissing.includes(missingKey))return '';return original[key]===null||original[key]===undefined?fallback:String(original[key]);};
  const isExistingProduct=Boolean(original.id||original.sourceUrl||original.source);
- modal.innerHTML=`<section class="modal-sheet diet-product-editor-sheet" role="dialog" aria-modal="true" aria-label="Cadastrar produto industrializado"><div class="modal-head"><div><small>MEU CATÁLOGO</small><h2>${isExistingProduct?'Conferir produto':'Cadastrar produto industrializado'}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="diet-product-edit-grid diet-product-identity-grid"><label>Nome do produto<input id="offEditName" type="text" maxlength="120" value="${escapeHtml(value('name'))}" placeholder="Ex.: Granola tradicional" required></label><label>Marca<input id="offEditBrand" type="text" maxlength="100" value="${escapeHtml(value('brand'))}" placeholder="Ex.: Marca do produto"></label></div><div class="diet-product-web-search"><button type="button" class="setting-btn" id="offEditWebSearch">Pesquisar na internet</button><small>Busca a tabela nutricional usando o nome, a marca e a unidade informados.</small></div><div class="diet-product-edit-grid"><label>Código de barras<input id="offEditBarcode" type="text" inputmode="numeric" maxlength="14" value="${escapeHtml(value('barcode'))}" placeholder="EAN / GTIN"></label><label>Embalagem / quantidade<input id="offEditPackage" type="text" maxlength="80" value="${escapeHtml(value('packageSize'))}" placeholder="Ex.: 350 g, 1 litro"></label><label>Porção indicada no rótulo<input id="offEditServing" type="text" maxlength="60" value="${escapeHtml(value('servingSize'))}" placeholder="Ex.: 30 g (2 colheres)"></label><label>Medida de referência<select id="offEditUnit"><option value="g" ${value('measureUnit','g')==='g'?'selected':''}>Por 100 g</option><option value="ml" ${value('measureUnit','g')==='ml'?'selected':''}>Por 100 ml</option></select></label></div><h3 class="diet-product-nutrition-title">Informação nutricional por 100 g / 100 ml</h3><div class="diet-product-nutrition-grid"><label>Calorias (kcal)<input id="offEditKcal" type="number" min="0" max="1000" step="0.1" inputmode="decimal" value="${value('kcal')}" required></label><label>Proteínas (g)<input id="offEditProtein" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('p')}" required></label><label>Carboidratos (g)<input id="offEditCarbs" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('c')}" required></label><label>Gorduras (g)<input id="offEditFat" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('f')}" required></label><label>Fibras (g) · opcional<input id="offEditFiber" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('fiber')}" placeholder="Não informado"></label><label>Sódio (mg) · opcional<input id="offEditSodium" type="number" min="0" max="100000" step="1" inputmode="numeric" value="${value('sodiumMg')}" placeholder="Não informado"></label></div><details class="diet-product-help"><summary>Ver mais orientações</summary><p>Use os valores da coluna por 100 g ou 100 ml do rótulo. Calorias, proteínas, carboidratos e gorduras são obrigatórios para calcular a refeição; fibras e sódio são opcionais. Se o rótulo apresentar somente uma porção, converta os valores para a base selecionada antes de salvar.</p></details><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Salvar produto</button></div></section>`;
+ modal.innerHTML=`<section class="modal-sheet diet-product-editor-sheet" role="dialog" aria-modal="true" aria-label="Cadastrar produto industrializado">
+  <div class="modal-head"><div><small>MEU CATÁLOGO</small><h2>${isExistingProduct?'Conferir produto':'Cadastrar produto industrializado'}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
+  <div class="diet-product-name-block">
+   <label class="diet-product-name-label">Nome do produto<input id="offEditName" type="text" maxlength="120" value="${escapeHtml(value('name'))}" placeholder="Ex.: Granola tradicional" required></label>
+   <div class="diet-manual-food-web-search"><button type="button" class="setting-btn" id="offEditWebSearch">Pesquisar na internet</button><small>A pesquisa considera o nome, a marca e a unidade nutricional, quando informados.</small></div>
+  </div>
+  <label class="diet-product-unit-row">Unidade / base dos valores<select id="offEditUnit"><option value="g" ${value('measureUnit','g')==='g'?'selected':''}>Por 100 g (produtos sólidos)</option><option value="ml" ${value('measureUnit','g')==='ml'?'selected':''}>Por 100 ml (bebidas e líquidos)</option></select></label>
+  <h3 class="diet-product-nutrition-title" id="offEditNutritionTitle">Macronutrientes por 100 ${value('measureUnit','g')==='ml'?'ml':'g'}</h3>
+  <div class="diet-product-nutrition-grid diet-product-required-macros">
+   <label>Calorias (kcal)<input id="offEditKcal" type="number" min="0" max="1000" step="0.1" inputmode="decimal" value="${value('kcal')}" required></label>
+   <label>Proteínas (g)<input id="offEditProtein" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('p')}" required></label>
+   <label>Carboidratos (g)<input id="offEditCarbs" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('c')}" required></label>
+   <label>Gorduras (g)<input id="offEditFat" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('f')}" required></label>
+  </div>
+  <details class="diet-product-details">
+   <summary>Detalhes do produto (opcional)</summary>
+   <div class="diet-product-edit-grid">
+    <label>Marca<input id="offEditBrand" type="text" maxlength="100" value="${escapeHtml(value('brand'))}" placeholder="Ex.: Marca do produto"></label>
+    <label>Código de barras<input id="offEditBarcode" type="text" inputmode="numeric" maxlength="14" value="${escapeHtml(value('barcode'))}" placeholder="EAN / GTIN"></label>
+    <label>Embalagem / quantidade<input id="offEditPackage" type="text" maxlength="80" value="${escapeHtml(value('packageSize'))}" placeholder="Ex.: 350 g, 1 litro"></label>
+    <label>Porção indicada no rótulo<input id="offEditServing" type="text" maxlength="60" value="${escapeHtml(value('servingSize'))}" placeholder="Ex.: 30 g (2 colheres)"></label>
+   </div>
+  </details>
+  <details class="diet-product-details diet-product-extra-nutrients">
+   <summary>Outros nutrientes (opcional)</summary>
+   <div class="diet-product-nutrition-grid">
+    <label>Fibras (g)<input id="offEditFiber" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${value('fiber')}" placeholder="Não informado"></label>
+    <label>Sódio (mg)<input id="offEditSodium" type="number" min="0" max="100000" step="1" inputmode="numeric" value="${value('sodiumMg')}" placeholder="Não informado"></label>
+   </div>
+  </details>
+  <details class="diet-product-help"><summary>Ver mais orientações</summary><p>Informe os valores de calorias, proteínas, carboidratos e gorduras na mesma base selecionada: por 100 g ou por 100 ml. Use os valores do rótulo. Marca, código de barras, embalagem e porção são opcionais, mas ajudam a identificar o produto e localizar a versão correta em futuras pesquisas.</p></details>
+  <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Salvar produto</button></div>
+ </section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ const unitInput=modal.querySelector('#offEditUnit'),nutritionTitle=modal.querySelector('#offEditNutritionTitle');
+ const syncProductUnit=()=>{nutritionTitle.textContent=`Macronutrientes por 100 ${unitInput.value==='ml'?'ml':'g'}`;};
+ unitInput.addEventListener('change',syncProductUnit);syncProductUnit();
  modal.querySelector('#offEditWebSearch').onclick=()=>{
-  const name=modal.querySelector('#offEditName').value.trim(),brand=modal.querySelector('#offEditBrand').value.trim(),barcode=modal.querySelector('#offEditBarcode').value.replace(/\D/g,''),unit=modal.querySelector('#offEditUnit').value==='ml'?'100 ml':'100 g';
-  if(!name&&!barcode){showAppToast('Informe o nome do produto ou o código de barras para pesquisar.','info');modal.querySelector('#offEditName').focus();return;}
-  const identity=[name,brand,barcode?`código de barras EAN ${barcode}`:''].filter(Boolean).join(' ');
-  openDietInternetSearchPopup(`tabela nutricional ${identity} informação nutricional por ${unit} calorias kcal proteínas carboidratos gorduras fibras sódio rótulo`);
+  const name=modal.querySelector('#offEditName').value.trim(),brand=modal.querySelector('#offEditBrand').value.trim(),barcode=modal.querySelector('#offEditBarcode').value.replace(/\D/g,''),packageSize=modal.querySelector('#offEditPackage').value.trim(),servingSize=modal.querySelector('#offEditServing').value.trim(),unit=unitInput.value==='ml'?'100 ml':'100 g';
+  if(!name&&!barcode){showAppToast('Informe primeiro o nome do produto para pesquisar.','info');modal.querySelector('#offEditName').focus();return;}
+  const identity=[name,brand?`marca ${brand}`:'',barcode?`código de barras EAN ${barcode}`:'',packageSize?`embalagem ${packageSize}`:'',servingSize?`porção ${servingSize}`:''].filter(Boolean).join(' ');
+  openDietInternetSearchPopup(`composição nutricional ${identity} produto industrializado por ${unit} calorias kcal proteínas carboidratos gorduras fibras sódio tabela nutricional rótulo`);
  };
  modal.querySelector('.app-dialog-confirm').onclick=()=>{
   const name=modal.querySelector('#offEditName').value.trim(),brand=modal.querySelector('#offEditBrand').value.trim(),barcode=modal.querySelector('#offEditBarcode').value.replace(/\D/g,'');

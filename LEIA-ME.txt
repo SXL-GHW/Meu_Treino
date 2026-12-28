@@ -1,39 +1,37 @@
-MEU TREINO — MELHORIAS NA ADIÇÃO DE ALIMENTOS À DIETA
+MEU TREINO — AJUSTE DO CADASTRO DE PRODUTOS INDUSTRIALIZADOS
 
-Atualização do aplicativo: 1.22.0
-Base: versão 1.21.1. Atualização de melhoria cumulativa.
+Atualização do aplicativo: 1.22.1
+Base: versão 1.22.0. Correção incremental da experiência de cadastro.
 
 O QUE MUDOU
-- A busca para adicionar alimentos à refeição consulta primeiro as bases disponíveis no Meu Treino: catálogo pessoal, tabela local de referência e base MapaNutri/TACO carregada/armazenada pelo aplicativo.
-- Os resultados incluem alimentos naturais e produtos industrializados que já estejam no catálogo local.
-- Quando não há correspondência, o aplicativo explica que o alimento não foi encontrado e oferece duas ações: “Cadastrar alimento natural” ou “Cadastrar produto industrializado”. O nome pesquisado é reaproveitado no formulário.
-- O cadastro de produto industrializado agora segue uma organização semelhante à do cadastro natural: nome e marca primeiro, pesquisa contextual na internet, informações de embalagem/unidade e campos nutricionais em seguida.
-- A pesquisa externa de produto utiliza o nome, a marca, o código informado e a unidade de referência selecionada (100 g ou 100 ml). Os dados devem ser conferidos com o rótulo antes de salvar.
-- Orientações longas foram movidas para áreas expansíveis para priorizar os campos de preenchimento.
-- A leitura de código de barras foi removida da janela de busca de produtos e passou para o editor da alternativa alimentar, ao lado do botão “Adicionar alimento”.
-- Após a leitura, o produto é consultado na Open Food Facts e adicionado diretamente à alternativa quando os dados necessários estão completos. Se faltarem nutrientes, o formulário de conferência do rótulo é aberto antes da inclusão.
-- A janela de leitura também permite digitar o código manualmente caso a câmera ou o BarcodeDetector não estejam disponíveis.
-- Mantida a opção de pesquisar produtos por nome/marca no Open Food Facts a partir do fluxo de catálogo.
+- O cadastro de produto industrializado agora segue a mesma sequência visual da pesquisa de alimento natural: nome do produto e botão “Pesquisar na internet” logo abaixo.
+- A pesquisa externa considera o nome, a marca (quando preenchida), o código de barras, a embalagem, a porção e a unidade nutricional informados.
+- A unidade de referência (por 100 g ou por 100 ml) ocupa uma linha inteira, com o mesmo tratamento visual do cadastro de alimento natural.
+- Os quatro macronutrientes obrigatórios aparecem imediatamente depois da unidade, antes dos detalhes do produto.
+- Marca, código de barras, embalagem e porção ficam agrupados em “Detalhes do produto (opcional)”, que pode ser expandido quando necessário.
+- Fibras e sódio foram separados em “Outros nutrientes (opcional)”, sem ocupar o espaço prioritário dos macros.
+- O título dos macronutrientes acompanha a unidade escolhida (100 g ou 100 ml).
+- As opções de cadastro natural e industrializado exibidas quando não há correspondência na busca agora usam o fundo principal do tema, seguindo o botão de salvar.
 
 PRESERVAÇÃO
-- Mantidos o catálogo de alimentos, os alimentos personalizados, as alternativas, o plano alimentar, os históricos e os demais módulos.
-- Não há limpeza de localStorage nem migração destrutiva.
-- Nenhum dado da TBCA foi incorporado.
-- A busca de alimentos naturais continua utilizando a base MapaNutri/TACO, com sua atribuição e licença já identificadas no popup de fontes.
-- Produtos industrializados continuam consultados no Open Food Facts, com os créditos e licenças já apresentados no popup de fontes.
+- Mantidos os dados do catálogo, registros personalizados, códigos de barras, plano alimentar, históricos e demais módulos.
+- Nenhuma chave do armazenamento local foi apagada ou migrada de forma destrutiva.
+- Mantidas as fontes alimentares e os créditos já existentes.
+- A leitura de código de barras permanece no editor da alternativa alimentar, ao lado de “Adicionar alimento”.
 
 INSTALAÇÃO — PATCH
-1. Extraia o conteúdo do ZIP patch.
-2. Copie os arquivos da pasta patch-v1.22.0 para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
+1. Extraia o conteúdo do ZIP patch-v1.22.1.
+2. Copie os arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos correspondentes.
 3. Faça commit/push e aguarde a publicação.
-4. Abra o aplicativo com conexão à internet para que o Service Worker 1.22.0 instale o novo cache.
+4. Abra o aplicativo com conexão à internet para que o Service Worker 1.22.1 instale o novo cache.
 5. Não limpe os dados do site nem desinstale o PWA.
 
 INSTALAÇÃO — COMPLETO
-- Extraia o ZIP completo e copie o conteúdo da pasta meu-treino-web-v1.22.0 para a raiz do repositório publicado. O index.html deve ficar na raiz.
+- Extraia o ZIP completo e copie o conteúdo da pasta meu-treino-web-v1.22.1 para a raiz do repositório publicado. O index.html deve ficar na raiz.
 
 TESTES
-- Sintaxe JS, JSON do manifesto, referências do Service Worker e integridade dos pacotes foram verificadas.
-- Foram verificadas as rotas de busca local/MapaNutri, fallback de cadastro natural/industrializado, pesquisa contextual do editor industrializado, scanner por câmera e entrada manual de EAN.
-- A leitura de código depende de HTTPS, permissão da câmera e suporte do navegador. O campo manual permanece como alternativa.
-- Teste visual completo no Chrome Android ainda depende da publicação e validação no aparelho.
+- Sintaxe JavaScript verificada com Node.js.
+- Manifesto JSON validado.
+- Cache do Service Worker conferido em relação aos arquivos presentes no pacote completo.
+- Integridade dos pacotes ZIP verificada.
+- Teste visual em Chrome/Android ainda depende de publicação e conferência no aparelho.
