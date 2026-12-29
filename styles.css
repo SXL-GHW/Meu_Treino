@@ -6997,3 +6997,179 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
  .diet-outside-meal-totals{gap:6px;}
  .diet-outside-meal-totals>div{padding:8px;}
 }
+
+/* v1.33.0 — navegação diária e resumos por período, com totalizadores compactos. */
+.history-date-navigation{display:grid!important;grid-template-columns:42px minmax(0,1fr) 42px!important;align-items:center!important;gap:8px!important;margin:6px 0 14px!important;}
+.history-date-navigation>strong{min-width:0!important;text-align:center!important;font-size:calc(13px * var(--font-scale,1))!important;line-height:1.25!important;text-transform:capitalize!important;}
+.history-date-navigation>button{min-width:0!important;min-height:40px!important;padding:6px!important;}
+.history-date-navigation>[data-history-date-trigger]{grid-column:1/-1!important;width:100%!important;justify-content:center!important;}
+.history-date-navigation>button:disabled{opacity:.35!important;cursor:not-allowed!important;}
+.energy-daily-totalizers{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+.energy-daily-totalizers .energy-daily-total{grid-column:1/-1!important;border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line))!important;}
+.energy-day-baseline{color:var(--accent)!important;font-size:calc(11px * var(--font-scale,1))!important;font-weight:800!important;white-space:nowrap!important;}
+.intake-day-selector{margin:8px 0 14px!important;}
+.intake-daily-summary .diet-intake-macro-summary{margin-top:10px!important;}
+.intake-daily-meal{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding:12px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--panel2)!important;}
+.intake-daily-meal .diet-history-detail-btn{flex:0 0 auto!important;}
+.period-summary-card .period-nav{display:grid!important;grid-template-columns:42px minmax(0,1fr) 42px!important;align-items:center!important;gap:9px!important;margin:0 0 13px!important;}
+.period-summary-card .period-nav>strong{text-align:center!important;text-transform:capitalize!important;font-size:calc(14px * var(--font-scale,1))!important;}
+.period-summary-card .period-nav>button{min-width:0!important;min-height:40px!important;padding:5px!important;font-size:22px!important;}
+.period-summary-card .period-nav>button:disabled{opacity:.35!important;cursor:not-allowed!important;}
+.period-energy-totalizers{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;}
+.period-energy-totalizers>div{min-width:0!important;padding:13px!important;border-radius:13px!important;background:var(--panel2)!important;}
+.period-energy-totalizers>div>strong{display:block!important;color:var(--accent)!important;font-size:calc(clamp(17px,4vw,23px) * var(--font-scale,1))!important;line-height:1.12!important;overflow-wrap:anywhere!important;}
+.period-energy-totalizers>div>span{display:block!important;margin-top:5px!important;color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.25!important;}
+.period-activity-counts{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-top:12px!important;}
+.period-activity-counts>span{padding:6px 9px!important;border-radius:9px!important;background:var(--panel2)!important;color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;}
+.period-section-head,.progress-history-card-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:10px!important;}
+.period-section-head h3,.progress-history-card-heading h3{min-width:0!important;margin:0!important;}
+.compact-detail-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;min-width:0!important;min-height:32px!important;padding:6px 11px!important;border:1px solid var(--accent)!important;border-radius:9px!important;background:var(--accent-soft)!important;color:var(--accent)!important;font-size:calc(10px * var(--font-scale,1))!important;font-weight:850!important;line-height:1.1!important;white-space:nowrap!important;cursor:pointer!important;touch-action:manipulation!important;}
+.compact-detail-button:disabled{opacity:.4!important;cursor:not-allowed!important;}
+.period-activity-day{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;padding:12px!important;margin:8px 0!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--panel2)!important;}
+.period-activity-day>div{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;}
+.period-activity-day>div>strong{font-size:calc(12px * var(--font-scale,1))!important;}
+.period-activity-day>div>small,.period-activity-day>div>p{margin:0!important;color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.35!important;}
+.period-activity-day.history-day-empty{align-items:center!important;}
+.period-activity-list{margin-top:10px!important;}
+.period-activity-list-wrap{margin-top:10px!important;}
+.home-period-energy{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:10px 0 4px!important;}
+.home-period-energy>span{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;padding:10px!important;border-radius:11px!important;background:var(--panel2)!important;}
+.home-period-energy>span>b{color:var(--accent)!important;font-size:calc(clamp(15px,3.7vw,21px) * var(--font-scale,1))!important;line-height:1.12!important;overflow-wrap:anywhere!important;}
+.home-period-energy>span>small{color:var(--muted)!important;font-size:calc(9px * var(--font-scale,1))!important;}
+.home-week-foot{align-items:center!important;}
+.home-week-foot>.compact-detail-button,.home-card-footer>.compact-detail-button{margin-left:auto!important;}
+.finish-extra-session{display:flex!important;flex-direction:row!important;align-items:flex-start!important;gap:9px!important;margin:12px 0!important;padding:10px 12px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--panel2)!important;color:var(--muted)!important;font-size:calc(11px * var(--font-scale,1))!important;line-height:1.35!important;font-weight:650!important;}
+.finish-extra-session input{width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important;margin:0!important;accent-color:var(--accent)!important;}
+.day-detail-exercise-list{display:grid!important;gap:9px!important;margin-top:10px!important;}
+.day-detail-exercise{padding:9px 10px!important;border-radius:10px!important;background:var(--panel2)!important;}
+.day-detail-exercise>span{display:flex!important;flex-direction:column!important;gap:4px!important;}
+.day-detail-exercise strong{font-size:calc(12px * var(--font-scale,1))!important;}
+.day-detail-exercise small,.day-detail-set-list small{display:block!important;color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.35!important;}
+.day-detail-set-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px 8px!important;margin-top:3px!important;}
+/* Totalizadores têm uma hierarquia consistente em todas as telas, sem ocupar o card inteiro. */
+.stat strong,.home-stat strong,.run-stat strong,.run-home-stats strong,.energy-summary-value,.diet-meal-heading-actions>strong,.diet-intake-day-head>b,.diet-intake-history-meal-main>b,.monthly-history-stats>span>strong,.energy-history-day-values>span>b,.home-week-metric>strong,.home-month-stats strong,.home-period-energy>span>b{font-size:calc(clamp(16px,3.8vw,22px) * var(--font-scale,1))!important;line-height:1.14!important;letter-spacing:-.2px!important;}
+.home-week-metric>strong{white-space:nowrap!important;}
+.progress-period-energy>span>strong{font-size:calc(clamp(16px,3.8vw,22px) * var(--font-scale,1))!important;}
+.app-inline-more>summary{font-weight:400!important;}
+.app-inline-more-preview{font-weight:400!important;}
+.app-inline-more-label,.app-inline-more-collapse{font-weight:850!important;}
+@media(max-width:420px){.history-date-navigation{gap:6px!important;}.period-energy-totalizers{gap:7px!important;}.period-activity-day{padding:10px!important;}.compact-detail-button{min-height:30px!important;padding:5px 8px!important;}}
+
+
+/* v1.33.0 — refinamento consolidado dos totalizadores, históricos e formulários. */
+/* Os valores numéricos ficam menores e seguem o mesmo teto em todos os módulos. */
+.stat strong,
+.home-stat strong,
+.run-stat strong,
+.run-home-stats strong,
+.energy-summary-value,
+.diet-meal-heading-actions>strong,
+.diet-intake-day-head>b,
+.diet-intake-history-meal-main>b,
+.monthly-history-stats>span>strong,
+.energy-history-day-values>span>b,
+.home-week-metric>strong,
+.home-month-stats strong,
+.home-period-energy>span>b,
+.home-evolution-summary strong,
+.home-energy-total-row strong,
+.workout-history-energy>b,
+.activity-log-item>strong,
+.run-record-energy>b,
+.period-energy-totalizers>div>strong,
+.energy-daily-totalizers .stat>strong,
+.intake-daily-summary .stat>strong {
+  font-size:calc(clamp(14px,3.35vw,19px) * var(--font-scale,1))!important;
+  line-height:1.13!important;
+  letter-spacing:-.18px!important;
+}
+.home-week-metric>strong,
+.home-month-stats strong,
+.home-period-energy>span>b,
+.home-energy-total-row strong,
+.workout-history-energy>b,
+.period-energy-totalizers>div>strong {
+  white-space:nowrap!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+.stat strong small,.home-stat strong small,.run-stat strong small{font-size:.62em!important;}
+
+/* Os rótulos do formulário de medidas ficam imediatamente acima dos campos. */
+.progress-record-sheet .progress-popup-measurements label,
+.progress-combined-record-sheet .progress-popup-measurements label {
+  grid-template-rows:auto 44px!important;
+  gap:3px!important;
+}
+.progress-record-sheet .progress-popup-measurements label>span,
+.progress-combined-record-sheet .progress-popup-measurements label>span {
+  min-height:0!important;
+  line-height:1.16!important;
+  overflow-wrap:normal!important;
+}
+.progress-record-sheet .progress-popup-measurements input,
+.progress-combined-record-sheet .progress-popup-measurements input {
+  align-self:start!important;
+}
+
+/* O texto explicativo nunca herda o negrito do controle Ver mais/Ver menos. */
+.app-inline-more,
+.app-inline-more>summary,
+.app-inline-more-preview,
+.app-inline-more-expanded,
+.app-inline-more-expanded-preview,
+.app-inline-more-expanded p,
+.app-inline-more-expanded li {
+  font-weight:400!important;
+}
+.app-inline-more-label,
+.app-inline-more-collapse {
+  font-weight:850!important;
+}
+.app-inline-more>summary {display:block!important;text-align:left!important;}
+.app-inline-more-preview {display:inline!important;}
+.app-inline-more-label {display:inline!important;margin-left:5px!important;}
+.app-inline-more-expanded-preview {margin:0 0 7px!important;}
+
+/* Detalhes do dia: cardio mostra os parâmetros que foram salvos na sessão. */
+.day-detail-cardio-list {display:flex!important;flex-wrap:wrap!important;gap:4px 10px!important;margin-top:4px!important;}
+.day-detail-cardio-list small {display:inline-block!important;color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;}
+
+/* Listas resumidas: ação compacta na coluna direita, sem alongar o card. */
+.period-activity-day {align-items:center!important;}
+.period-activity-day>div {flex:1 1 auto!important;min-width:0!important;}
+.period-activity-day>.compact-detail-button {flex:0 0 auto!important;align-self:center!important;margin-left:auto!important;}
+.period-section-head>.compact-detail-button {margin-left:auto!important;}
+.history-day-detail-column {display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:5px!important;}
+
+/* Versão 1.33.0 mantém a semana começando no domingo e totais compactos. */
+.period-energy-totalizers>div {min-width:0!important;}
+.period-energy-totalizers>div>strong {overflow-wrap:normal!important;}
+.energy-daily-totalizers .stat>strong,.intake-daily-summary .stat>strong {overflow-wrap:normal!important;}
+
+@media(max-width:420px){
+  .progress-record-sheet .progress-popup-measurements,
+  .progress-combined-record-sheet .progress-popup-measurements {column-gap:8px!important;row-gap:8px!important;}
+  .period-energy-totalizers {gap:7px!important;}
+  .period-energy-totalizers>div {padding:10px!important;}
+  .period-activity-day {padding:10px!important;gap:7px!important;}
+  .period-activity-day>.compact-detail-button {min-height:30px!important;padding:5px 8px!important;font-size:calc(9px * var(--font-scale,1))!important;}
+}
+
+/* Correção de especificidade: totalizadores específicos também adotam o mesmo teto. */
+.activity-energy-card .stat>strong,
+.progress-detail-card .stat>strong,
+.home-month-stat>strong,
+.home-evolution-summary>div>strong,
+.home-week-metric>strong,
+.home-period-energy>span>b,
+.home-month-stats strong,
+.monthly-history-stats>span>strong,
+.energy-summary-value,
+.activity-running-summary .run-stat>strong,
+.energy-detail-summary .stat>strong,
+.intake-daily-summary .stat>strong {
+  font-size:calc(clamp(14px,3.35vw,19px) * var(--font-scale,1))!important;
+  line-height:1.13!important;
+  letter-spacing:-.18px!important;
+}
