@@ -6809,3 +6809,31 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .workout-source-access .diet-disclaimer-note{text-align:left!important;padding:0 2px!important;}
 .history-back-btn::before{content:'←';display:inline-block;margin-right:8px;}
 @media(max-width:380px){.energy-day-selector{gap:3px}.energy-day-select{min-height:43px;padding:4px 1px}.energy-day-select strong{font-size:calc(9px * var(--font-scale,1))}.energy-day-select small{font-size:calc(8px * var(--font-scale,1))}.energy-date-chooser{align-items:flex-start;flex-direction:column}.activity-history-week-controls{align-items:stretch;flex-direction:column}.activity-history-week-controls>.energy-date-trigger{width:100%;}.energy-history-day-head,.activity-week-history-day-head{gap:6px}.energy-history-day-head .energy-day-detail-btn{padding:5px 7px;font-size:calc(9px * var(--font-scale,1));}}
+
+
+/* v1.29.0 — semana domingo-sábado, datas compactas e ações de progresso em destaque. */
+.history-day-empty{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:44px!important;padding:9px 12px!important;}
+.history-day-empty strong{font-size:calc(11px * var(--font-scale,1))!important;color:var(--txt)!important;line-height:1.25!important;}
+.history-day-empty small{font-size:calc(10px * var(--font-scale,1))!important;color:var(--muted)!important;white-space:nowrap!important;}
+.diet-history-week-controls{margin-top:8px!important;}
+.diet-history-week-controls .activity-history-week-nav{gap:8px!important;}
+.diet-history-week-controls .activity-history-week-nav strong{flex:1 1 auto!important;}
+.diet-history-week-days{display:grid;gap:8px;}
+.diet-history-week-day{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);}
+.diet-history-week-day-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;}
+.diet-history-week-day-head>div{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.diet-history-week-day-head strong{font-size:calc(12px * var(--font-scale,1));line-height:1.3;}
+.diet-history-week-day-head small{font-size:calc(10px * var(--font-scale,1));color:var(--muted);}
+.diet-history-week-day-head>b{color:var(--accent);white-space:nowrap;font-size:calc(12px * var(--font-scale,1));}
+.diet-history-day-open{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;margin-top:9px!important;min-height:36px!important;}
+.diet-history-day-total{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.diet-history-day-total span{color:var(--muted);font-size:calc(11px * var(--font-scale,1));font-weight:750;}
+.diet-history-day-total b{color:var(--accent);font-size:calc(14px * var(--font-scale,1));}
+.diet-history-week-controls [data-diet-history-week-shift]:disabled{opacity:.35;cursor:not-allowed;}
+.heading-back-tile b{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;line-height:1.15!important;}
+.heading-back-tile .back-arrow{display:block!important;font-size:24px!important;font-weight:950!important;line-height:1!important;}
+.history-back-btn::before{content:none!important;display:none!important;}
+.history-back-btn::after{content:'←';display:block;font-size:25px;line-height:1;margin-top:4px;font-weight:950;}
+.home-card-footer-single .home-progress-register-btn{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:47px!important;margin:0!important;padding:11px 16px!important;border:1px solid var(--accent)!important;border-radius:12px!important;background:var(--accent)!important;color:var(--accent-button-text,#071421)!important;text-align:center!important;font-size:calc(14px * var(--font-scale,1))!important;font-weight:950!important;white-space:normal!important;box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 18%,transparent)!important;}
+.home-card-footer-single .home-progress-register-btn:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important;}
+@media(max-width:380px){.diet-history-week-controls{align-items:stretch!important;flex-direction:column!important;}.diet-history-week-controls>.energy-date-trigger{width:100%!important;}}

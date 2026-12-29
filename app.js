@@ -240,17 +240,24 @@ workouts.forEach(day=>{(day.items||[]).forEach(item=>{
 });});
 if(workoutImageMigration)localStorage.setItem('workoutsV4',JSON.stringify(workouts));
 workouts.forEach(w=>w.items.forEach((item,i)=>{if(!item.uid)item.uid=`d${w.id}-e${i+1}`;if(!item.kind)item.kind='strength';if(item.individual===undefined)item.individual=false;}));
-const WEEKDAY_NAMES=['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];
+const WEEKDAY_NAMES=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const WORKOUT_WEEK_ORDER_KEY='workoutWeekOrderV2';
+function rotateLegacyWeekScheduleToSunday(schedule){
+ if(!Array.isArray(schedule)||schedule.length!==7)return schedule;
+ return [schedule[6],...schedule.slice(0,6)];
+}
 function createDefaultWeekSchedule(list=workouts){
  const count=Math.min(7,list.length);
- const positionsByCount={
+ // Mantém a atribuição histórica dos treinos aos mesmos dias da semana,
+ // apenas rotacionando a apresentação de segunda–domingo para domingo–sábado.
+ const legacyPositionsByCount={
   1:[2],2:[1,5],3:[0,2,4],4:[0,2,4,6],
   5:[0,1,3,5,6],6:[0,1,2,4,5,6]
  };
- const positions=positionsByCount[count]||Array.from({length:count},(_,index)=>index);
- const result=Array(7).fill(null);
- list.slice(0,7).forEach((workout,index)=>{result[positions[index]??index]=workout.id;});
- return result;
+ const legacyPositions=legacyPositionsByCount[count]||Array.from({length:count},(_,index)=>index);
+ const legacy=Array(7).fill(null);
+ list.slice(0,7).forEach((workout,index)=>{legacy[legacyPositions[index]??index]=workout.id;});
+ return rotateLegacyWeekScheduleToSunday(legacy);
 }
 function normalizeWeekSchedule(saved,list=workouts){
  if(!Array.isArray(saved))return createDefaultWeekSchedule(list);
@@ -267,9 +274,11 @@ function normalizeWeekSchedule(saved,list=workouts){
  });
  return normalized;
 }
-const savedWeekSchedule=safeRead('weekScheduleV1',null);
+const workoutWeekOrderNeedsMigration=localStorage.getItem(WORKOUT_WEEK_ORDER_KEY)!=='sunday-first-v1';
+const savedWeekScheduleRaw=safeRead('weekScheduleV1',null);
+const savedWeekSchedule=workoutWeekOrderNeedsMigration?rotateLegacyWeekScheduleToSunday(savedWeekScheduleRaw):savedWeekScheduleRaw;
 let weekSchedule=normalizeWeekSchedule(savedWeekSchedule,workouts);
-if(JSON.stringify(savedWeekSchedule)!==JSON.stringify(weekSchedule))localStorage.setItem('weekScheduleV1',JSON.stringify(weekSchedule));
+if(JSON.stringify(savedWeekScheduleRaw)!==JSON.stringify(weekSchedule))localStorage.setItem('weekScheduleV1',JSON.stringify(weekSchedule));
 // Até quatro cópias independentes da programação semanal; gerar/editar o plano atual não as altera.
 function normalizeFavoritePlans(saved){
  const slots=Array(4).fill(null);
@@ -289,7 +298,13 @@ function normalizeFavoritePlans(saved){
  });
  return slots;
 }
-let favoritePlans=normalizeFavoritePlans(safeRead('favoriteWeeklyPlansV1',[]));
+const savedFavoritePlansRaw=safeRead('favoriteWeeklyPlansV1',[]);
+const savedFavoritePlans=workoutWeekOrderNeedsMigration&&Array.isArray(savedFavoritePlansRaw)?savedFavoritePlansRaw.map(item=>item&&Array.isArray(item.weekSchedule)?{...item,weekSchedule:rotateLegacyWeekScheduleToSunday(item.weekSchedule)}:item):savedFavoritePlansRaw;
+let favoritePlans=normalizeFavoritePlans(savedFavoritePlans);
+if(workoutWeekOrderNeedsMigration){
+ localStorage.setItem('favoriteWeeklyPlansV1',JSON.stringify(favoritePlans));
+ localStorage.setItem(WORKOUT_WEEK_ORDER_KEY,'sunday-first-v1');
+}
 let completed=safeRead('doneDays',[]);
 const oldChecks=safeRead('sets',{}); let checks={};
 workouts.forEach(w=>w.items.forEach((item,i)=>{const oldKey=`${w.id}-${i}`;checks[item.uid]=Array.isArray(oldChecks[item.uid])?oldChecks[item.uid]:(Array.isArray(oldChecks[oldKey])?oldChecks[oldKey]:[]);}));
@@ -349,6 +364,7 @@ let dietEditMode=false;
 let dietConsumptionLog=safeRead('dietConsumptionLogV1',{});
 let selectedEnergyDate=localDateValue();
 let selectedActivityHistoryDate=localDateValue();
+let selectedDietHistoryDate=localDateValue();
 const savedFontScaleRaw=localStorage.getItem('fontScale');
 const savedFontScale=savedFontScaleRaw===null?Number.NaN:Number(savedFontScaleRaw);
 // O seletor mostra 100% a 150%, mas a escala aplicada internamente vai de 100% a 175%.
@@ -892,6 +908,14 @@ function dateLabel(dateValue){
  const parsed=/^\d{4}-\d{2}-\d{2}$/.test(String(dateValue))?new Date(`${dateValue}T12:00:00`):new Date(dateValue);
  return Number.isNaN(parsed.getTime())?'Data inválida':parsed.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
 }
+function historyDateLabel(dateValue){
+ if(!dateValue)return 'Data não informada';
+ const parsed=/^\d{4}-\d{2}-\d{2}$/.test(String(dateValue))?new Date(`${dateValue}T12:00:00`):new Date(dateValue);
+ if(Number.isNaN(parsed.getTime()))return 'Data inválida';
+ const weekday=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][parsed.getDay()];
+ const date=parsed.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+ return `${weekday} - ${date}`;
+}
 
 function dateInputDisplay(isoValue){
  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoValue||''));
@@ -1106,7 +1130,7 @@ function openWorkoutGeneratorModal(){
 function renderWorkoutHistory(){
  const host=$('#workoutHistory');if(!host)return;
  const ordered=[...activityLog].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- host.innerHTML=`<div class="workout-history-heading"><div><span class="eyebrow">SESSÕES REGISTRADAS</span><h3>Histórico de treinos</h3></div><span>${ordered.length} registro(s)</span></div>${ordered.length?`<div class="workout-history-list">${ordered.map(row=>`<article class="workout-history-item"><span class="workout-history-icon">${workoutHistoryIcon()}</span><div class="workout-history-main"><strong>${escapeHtml(row.name||getWorkout(row.workoutId)?.name||'Treino concluído')}</strong><small>${dateLabel(row.date)} · ${Number(row.durationMinutes)||0} min${row.met?` · MET ${Number(row.met).toFixed(1)}`:''}</small></div><div class="workout-history-energy"><b>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</b><small>ativas est.</small></div></article>`).join('')}</div>`:'<div class="workout-history-empty"><strong>Seu histórico começará aqui</strong><p>Ao concluir um treino e salvar a sessão, ela aparecerá nesta lista com duração e gasto energético estimado.</p></div>'}<section class="diet-source-access workout-source-access"><button type="button" class="setting-btn" id="workoutOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Os treinos são orientativos e não substituem avaliação individual. Consulte um profissional de educação física para adaptar exercícios, cargas e progressão às suas necessidades; em caso de lesão, dor ou condição de saúde, procure também orientação de um profissional de saúde.</p></section>`;
+ host.innerHTML=`<div class="workout-history-heading"><div><span class="eyebrow">SESSÕES REGISTRADAS</span><h3>Histórico de treinos</h3></div><span>${ordered.length} registro(s)</span></div>${ordered.length?`<div class="workout-history-list">${ordered.map(row=>`<article class="workout-history-item"><span class="workout-history-icon">${workoutHistoryIcon()}</span><div class="workout-history-main"><strong>${escapeHtml(row.name||getWorkout(row.workoutId)?.name||'Treino concluído')}</strong><small>${historyDateLabel(row.date)} · ${Number(row.durationMinutes)||0} min${row.met?` · MET ${Number(row.met).toFixed(1)}`:''}</small></div><div class="workout-history-energy"><b>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</b><small>ativas est.</small></div></article>`).join('')}</div>`:'<div class="workout-history-empty"><strong>Seu histórico começará aqui</strong><p>Ao concluir um treino e salvar a sessão, ela aparecerá nesta lista com duração e gasto energético estimado.</p></div>'}<section class="diet-source-access workout-source-access"><button type="button" class="setting-btn" id="workoutOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Os treinos são orientativos e não substituem avaliação individual. Consulte um profissional de educação física para adaptar exercícios, cargas e progressão às suas necessidades; em caso de lesão, dor ou condição de saúde, procure também orientação de um profissional de saúde.</p></section>`;
  const sourcesButton=$('#workoutOpenSources');if(sourcesButton)sourcesButton.onclick=openWorkoutSourcesModal;
 }
 function workoutHistoryIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M9 10v4M15 10v4M18 6v12M21 9v6M6 12h12"/></svg>';}
@@ -1507,9 +1531,7 @@ function dietConsumptionByDate(){
  });
  return groups;
 }
-function dietHistoryDateLabel(date){
- return new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-}
+function dietHistoryDateLabel(date){return historyDateLabel(date);}
 function dietConsumptionMealDetailsMarkup(date,record){
  const mealLabel=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
  const foods=Array.isArray(record.items)?record.items.map(item=>`<div class="diet-intake-detail-food"><span>${escapeHtml(item.name||'Alimento')}</span><b>${dietRound(item.grams)} ${escapeHtml(item.unit||'g')}</b></div>`).join(''):'';
@@ -1568,9 +1590,39 @@ function dietIntakeBarChart(groups=dietConsumptionByDate()){
  const bars=points.map((point,index)=>{const height=Math.max(3,(Number(point.kcal)||0)/max*76),x=30+index*barWidth+gap/2;const d=new Date(`${point.date}T12:00:00`);const label=`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;return `<rect class="diet-intake-bar" x="${x.toFixed(1)}" y="${96-height}" width="${Math.max(4,usable).toFixed(1)}" height="${height.toFixed(1)}" rx="3"><title>${label}: ${Math.round(point.kcal)} kcal</title></rect><text x="${(x+usable/2).toFixed(1)}" y="113" text-anchor="middle">${label}</text>`;}).join('');
  return `<svg class="diet-intake-chart" viewBox="0 0 320 122" role="img" aria-label="Histórico diário de calorias ingeridas"><line x1="25" y1="96" x2="300" y2="96"/>${bars}</svg>`;
 }
+function openDietConsumptionDayDetailsModal(date){
+ const day=dietConsumptionByDate().get(date),meals=day?.meals||[];
+ if(!meals.length)return;
+ const mealRows=meals.map(record=>{
+  const label=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
+  return `<article class="diet-intake-history-meal"><div class="diet-intake-history-meal-main"><strong>${escapeHtml(label)}</strong><b>${formatKcal(record.kcal)}</b></div><button type="button" class="diet-history-detail-btn" data-diet-day-meal-detail="${escapeHtml(record.mealId)}">Ver detalhes</button></article>`;
+ }).join('');
+ const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-history-details-modal';
+ modal.innerHTML=`<section class="modal-sheet diet-history-details-sheet" role="dialog" aria-modal="true" aria-label="Refeições de ${escapeHtml(historyDateLabel(date))}"><div class="modal-head"><div><small>${escapeHtml(historyDateLabel(date))}</small><h2>Refeições do dia</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="diet-history-details-content"><div class="diet-intake-history-meals">${mealRows}</div><div class="diet-intake-day-head diet-history-day-total"><span>Total consumido</span><b>${formatKcal(day.kcal)}</b></div></div><div class="app-dialog-actions"><button type="button" class="primary-btn app-dialog-confirm">Fechar</button></div></section>`;
+ document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
+ const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-confirm').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ modal.querySelectorAll('[data-diet-day-meal-detail]').forEach(button=>button.onclick=()=>{const record=meals.find(item=>String(item.mealId)===String(button.dataset.dietDayMealDetail));if(record){close();openDietConsumptionMealDetailsModal(date,record);}});
+}
+function dietHistoryWeekMarkup(groups=dietConsumptionByDate(),anchorDate=selectedDietHistoryDate){
+ const sunday=weekStartSunday(anchorDate),saturday=new Date(sunday);saturday.setDate(saturday.getDate()+6);
+ const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}),range=`${fmt.format(sunday).replace('.','')} – ${fmt.format(saturday).replace('.','')}`;
+ const currentSunday=weekStartSunday(localDateValue()),nextWeek=new Date(sunday);nextWeek.setDate(nextWeek.getDate()+7);
+ const days=Array.from({length:7},(_,index)=>{
+  const date=new Date(sunday);date.setDate(date.getDate()+index);const key=localDateValue(date),day=groups.get(key),meals=day?.meals||[];
+  if(!meals.length)return `<article class="diet-history-week-day history-day-empty"><strong>${escapeHtml(historyDateLabel(key))}</strong><small>Sem registros</small></article>`;
+  const count=meals.length,label=count===1?'1 refeição registrada':`${count} refeições registradas`;
+  return `<article class="diet-history-week-day"><div class="diet-history-week-day-head"><div><strong>${escapeHtml(historyDateLabel(key))}</strong><small>${label}</small></div><b>${formatKcal(day.kcal)}</b></div><button type="button" class="diet-history-detail-btn diet-history-day-open" data-diet-history-day-details="${key}">Ver detalhes</button></article>`;
+ }).join('');
+ return `<div class="activity-history-week-controls diet-history-week-controls"><div class="activity-history-week-nav"><button type="button" class="setting-btn" data-diet-history-week-shift="-7" aria-label="Semana anterior">‹</button><strong>${range}</strong><button type="button" class="setting-btn" data-diet-history-week-shift="7" aria-label="Próxima semana" ${nextWeek>currentSunday?'disabled':''}>›</button></div><button type="button" class="setting-btn energy-date-trigger" data-diet-history-date-trigger>Consultar data · ${dateInputDisplay(anchorDate)}</button></div><div class="diet-history-week-days">${days}</div>`;
+}
+function bindDietHistoryWeekControls(container=extraView){
+ container.querySelectorAll('[data-diet-history-week-shift]').forEach(button=>button.onclick=()=>{const next=shiftLocalDate(selectedDietHistoryDate,Number(button.dataset.dietHistoryWeekShift));selectedDietHistoryDate=next>localDateValue()?localDateValue():next;renderDiet();});
+ const dateButton=container.querySelector('[data-diet-history-date-trigger]');if(dateButton)dateButton.onclick=()=>openStandardDatePicker({subtitle:'MINHA DIETA',title:'Consultar histórico',selectedDate:selectedDietHistoryDate,maxDate:localDateValue(),trigger:dateButton,onSelect:value=>{selectedDietHistoryDate=value;renderDiet();}});
+ container.querySelectorAll('[data-diet-history-day-details]').forEach(button=>button.onclick=()=>openDietConsumptionDayDetailsModal(button.dataset.dietHistoryDayDetails));
+}
 function renderDietHistorySection(){
  const groups=dietConsumptionByDate(),records=dietConsumptionRecords();
- return `<section class="view-card diet-history-card"><div class="workout-history-heading diet-history-heading"><div><span class="eyebrow">REGISTROS ALIMENTARES</span><h3>Histórico da dieta</h3></div><span>${records.length} refeição(ões)</span></div>${dietConsumptionHistoryList(groups,'Seu histórico começará aqui','Marque uma refeição como consumida para guardar a data, os alimentos, as quantidades e os nutrientes. Os registros ficam preservados mesmo quando a sugestão atual é alterada.')}</section>`;
+ return `<section class="view-card diet-history-card"><div class="workout-history-heading diet-history-heading"><div><span class="eyebrow">REGISTROS ALIMENTARES</span><h3>Histórico da dieta</h3></div><span>${records.length} refeição(ões)</span></div>${dietHistoryWeekMarkup(groups)}</section>`;
 }
 function openDietSourcesModal(){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-sources-modal';
@@ -1633,7 +1685,7 @@ function activityDayDetailsMarkup(date,rows,{includeMeals=false}={}){
 }
 function openActivityDayDetailsModal(date,{includeMeals=true,rows=activityRows()}={}){
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay activity-day-details-modal';
- modal.innerHTML=`<section class="modal-sheet app-dialog-sheet activity-day-details-sheet" role="dialog" aria-modal="true" aria-label="Detalhes de ${escapeHtml(localDateLabelLong(date))}"><div class="modal-head"><div><small>HISTÓRICO DIÁRIO</small><h2>Detalhes do dia</h2><p class="note">${escapeHtml(localDateLabelLong(date))}</p></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="activity-day-details-content">${activityDayDetailsMarkup(date,rows,{includeMeals})}</div><div class="app-dialog-actions"><button type="button" class="primary-btn app-dialog-confirm">Fechar</button></div></section>`;
+ modal.innerHTML=`<section class="modal-sheet app-dialog-sheet activity-day-details-sheet" role="dialog" aria-modal="true" aria-label="Detalhes de ${escapeHtml(historyDateLabel(date))}"><div class="modal-head"><div><small>HISTÓRICO DIÁRIO</small><h2>Detalhes do dia</h2><p class="note">${escapeHtml(historyDateLabel(date))}</p></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="activity-day-details-content">${activityDayDetailsMarkup(date,rows,{includeMeals})}</div><div class="app-dialog-actions"><button type="button" class="primary-btn app-dialog-confirm">Fechar</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-confirm').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
 }
@@ -1649,10 +1701,11 @@ function renderEnergyDetail(){
  const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}),range=`${fmt.format(sunday).replace('.','')} – ${fmt.format(saturday).replace('.','')}`;
  const selected=energyDailyValues(selectedEnergyDate);
  const dayCards=points.map(point=>{
-  const values=energyDailyValues(point.date),hasDetails=values.rows.length>0||hasDietConsumption(point.date);
-  return `<article class="energy-history-day"><div class="energy-history-day-head"><div><strong>${escapeHtml(localDateLabelLong(point.date))}</strong><small>${values.rows.length} treino(s)/atividade(s) · ${(dietConsumptionByDate().get(point.date)?.meals||[]).length} refeição(ões)</small></div><button type="button" class="energy-day-detail-btn" data-energy-day-details="${point.date}" ${hasDetails?'':'disabled'}>Ver detalhes</button></div><div class="energy-history-day-values"><span>Ingeridas <b>${values.intake===null?'—':formatKcal(values.intake)}</b></span><span>Gasto total <b>${values.total===null?'—':formatKcal(values.total)}</b></span></div></article>`;
+  const values=energyDailyValues(point.date),mealCount=(dietConsumptionByDate().get(point.date)?.meals||[]).length,hasDetails=values.rows.length>0||mealCount>0;
+  if(!hasDetails)return `<article class="energy-history-day history-day-empty"><strong>${escapeHtml(historyDateLabel(point.date))}</strong><small>Sem registros</small></article>`;
+  return `<article class="energy-history-day"><div class="energy-history-day-head"><div><strong>${escapeHtml(historyDateLabel(point.date))}</strong><small>${values.rows.length} treino(s)/atividade(s) · ${mealCount} refeição(ões)</small></div><button type="button" class="energy-day-detail-btn" data-energy-day-details="${point.date}">Ver detalhes</button></div><div class="energy-history-day-values"><span>Ingeridas <b>${values.intake===null?'—':formatKcal(values.intake)}</b></span><span>Gasto total <b>${values.total===null?'—':formatKcal(values.total)}</b></span></div></article>`;
  }).join('');
- extraView.innerHTML=`<div class="view-heading"><small>INGESTÃO E GASTO</small><h2>Comparativo Energético</h2><p>Histórico diário de calorias ingeridas e gasto energético total.</p></div><div class="view-card energy-detail-summary"><div class="energy-selected-day-heading"><strong>${escapeHtml(localDateLabelLong(selectedEnergyDate))}</strong><button type="button" class="setting-btn energy-date-trigger" data-energy-date-trigger>Consultar data</button></div><div class="stat-grid"><div class="stat"><strong>${selected.intake===null?'—':formatKcal(selected.intake)}</strong><span>Calorias ingeridas</span></div><div class="stat"><strong>${selected.basal===null?'—':formatKcal(selected.active)}</strong><span>Calorias ativas</span></div><div class="stat"><strong>${selected.basal===null?'—':formatKcal(selected.basal)}</strong><span>Basal do dia</span></div><div class="stat"><strong>${selected.total===null?'—':formatKcal(selected.total)}</strong><span>Gasto energético total</span></div></div><p class="note">O gasto total diário soma o metabolismo basal estimado com as calorias ativas de treinos e atividades registradas naquele dia. Sem treino ou atividade registrada, a parcela ativa é zero. O metabolismo basal é recalculado com os dados atuais do Perfil e não representa uma medição histórica.</p></div><div class="view-card energy-detail-list"><div class="energy-history-week-heading"><div><h3>Histórico por dia</h3><p class="note">${range} · uma semana</p></div><div class="energy-history-week-nav"><button type="button" class="setting-btn" data-energy-history-week-shift="-7" aria-label="Semana anterior">‹</button><button type="button" class="setting-btn" data-energy-history-week-shift="7" aria-label="Próxima semana">›</button></div></div><div class="energy-history-days">${dayCards}</div></div><button type="button" class="setting-btn history-back-btn" data-energy-back>Voltar ao início</button>`;
+ extraView.innerHTML=`<div class="view-heading"><small>INGESTÃO E GASTO</small><h2>Comparativo Energético</h2><p>Histórico diário de calorias ingeridas e gasto energético total.</p></div><div class="view-card energy-detail-summary"><div class="energy-selected-day-heading"><strong>${escapeHtml(historyDateLabel(selectedEnergyDate))}</strong><button type="button" class="setting-btn energy-date-trigger" data-energy-date-trigger>Consultar data</button></div><div class="stat-grid"><div class="stat"><strong>${selected.intake===null?'—':formatKcal(selected.intake)}</strong><span>Calorias ingeridas</span></div><div class="stat"><strong>${selected.basal===null?'—':formatKcal(selected.active)}</strong><span>Calorias ativas</span></div><div class="stat"><strong>${selected.basal===null?'—':formatKcal(selected.basal)}</strong><span>Basal do dia</span></div><div class="stat"><strong>${selected.total===null?'—':formatKcal(selected.total)}</strong><span>Gasto energético total</span></div></div><p class="note">O gasto total diário soma o metabolismo basal estimado com as calorias ativas de treinos e atividades registradas naquele dia. Sem treino ou atividade registrada, a parcela ativa é zero. O metabolismo basal é recalculado com os dados atuais do Perfil e não representa uma medição histórica.</p></div><div class="view-card energy-detail-list"><div class="energy-history-week-heading"><div><h3>Histórico por dia</h3><p class="note">${range} · uma semana</p></div><div class="energy-history-week-nav"><button type="button" class="setting-btn" data-energy-history-week-shift="-7" aria-label="Semana anterior">‹</button><button type="button" class="setting-btn" data-energy-history-week-shift="7" aria-label="Próxima semana">›</button></div></div><div class="energy-history-days">${dayCards}</div></div><button type="button" class="setting-btn history-back-btn" data-energy-back>Voltar ao início</button>`;
  extraView.querySelector('[data-energy-back]').onclick=()=>showMain('inicio');
  extraView.querySelectorAll('[data-energy-history-week-shift]').forEach(button=>button.onclick=()=>{const next=shiftLocalDate(selectedEnergyDate,Number(button.dataset.energyHistoryWeekShift));setSelectedEnergyDate(next>localDateValue()?localDateValue():next);});
  extraView.querySelectorAll('[data-energy-day-details]').forEach(button=>button.onclick=()=>openActivityDayDetailsModal(button.dataset.energyDayDetails,{includeMeals:true,rows:activityRows()}));
@@ -1710,14 +1763,14 @@ function renderHome(){
   else date=new Date(raw);
   return Number.isNaN(date.getTime())?null:date;
  };
- const monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
- const sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);
+ const weekSunday=new Date(now);weekSunday.setHours(0,0,0,0);weekSunday.setDate(weekSunday.getDate()-weekSunday.getDay());
+ const weekSaturday=new Date(weekSunday);weekSaturday.setDate(weekSaturday.getDate()+6);
  const monthStart=new Date(now.getFullYear(),now.getMonth(),1);
  const within=(row,start,end)=>{const d=parseActivityDate(row.date);return !!d&&d>=start&&d<end;};
- const weekEndExclusive=new Date(monday);weekEndExclusive.setDate(weekEndExclusive.getDate()+7);
+ const weekEndExclusive=new Date(weekSunday);weekEndExclusive.setDate(weekEndExclusive.getDate()+7);
  const monthEndExclusive=new Date(now.getFullYear(),now.getMonth()+1,1);
- const weekWorkouts=activityLog.filter(row=>within(row,monday,weekEndExclusive));
- const weekActivities=[...runLog,...freeActivityLog].filter(row=>within(row,monday,weekEndExclusive));
+ const weekWorkouts=activityLog.filter(row=>within(row,weekSunday,weekEndExclusive));
+ const weekActivities=[...runLog,...freeActivityLog].filter(row=>within(row,weekSunday,weekEndExclusive));
  const monthWorkouts=activityLog.filter(row=>within(row,monthStart,monthEndExclusive));
  const monthActivities=[...runLog,...freeActivityLog].filter(row=>within(row,monthStart,monthEndExclusive));
  const weekCalories=[...weekWorkouts,...weekActivities].reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0);
@@ -1728,8 +1781,7 @@ function renderHome(){
  const monthGoal=Math.max(1,(Number(prefs.days)||4)*4);
  const monthPercent=Math.min(100,Math.round(monthWorkouts.length/monthGoal*100));
  const dateShort=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'});
- const weekRange=`${dateShort.format(monday).replace('.','')} – ${dateShort.format(sunday).replace('.','')}`;
- const weekdayLabels=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+ const weekRange=`${dateShort.format(weekSunday).replace('.','')} – ${dateShort.format(weekSaturday).replace('.','')}`;
  const energyDays=energyComparisonWeek(selectedEnergyDate);
  const showHomeEnergyComparison=energyComparisonHasData(energyDays);
  const homeEnergyCard=showHomeEnergyComparison?`<section class="home-section home-energy-card"><div class="home-section-head"><div><span class="eyebrow">DOMINGO A SÁBADO</span><h2>Comparativo Energético</h2></div></div><div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(energyDays,selectedEnergyDate)}${energyComparisonControlsMarkup(energyDays,selectedEnergyDate)}<div class="energy-explanation"><p class="note">Selecione um dia abaixo do gráfico para consultar os totais diários. Valores aproximados.</p><details><summary><span class="energy-more-label">Ver mais</span><span class="energy-less-label">Ver menos</span></summary><p class="note">A ingestão considera refeições marcadas como consumidas. O gasto total de cada dia inclui o metabolismo basal estimado (calorias em repouso) e as calorias ativas registradas em treinos e atividades. A ingestão aparece somente nos dias com refeições marcadas como consumidas. Metabolismo basal estimado com os dados atuais do Perfil: ${formatKcal(basalCaloriesEstimate())} por dia.</p></details></div><button type="button" class="setting-btn progress-energy-detail-link" data-home-route="energia">Ver detalhes</button></section>`:'';
@@ -1921,8 +1973,8 @@ function renderHome(){
    <div class="home-month-layout"><div class="home-month-ring" style="--month-progress:${monthPercent}%"><strong>${monthPercent}%</strong><small>da meta</small></div><div class="home-month-stats"><div class="home-month-stat"><span class="home-month-stat-icon">${tileIcon.treino}</span><strong>${monthWorkouts.length} / ${monthGoal}</strong><span class="home-month-stat-label">Treinos realizados</span></div><div class="home-month-stat"><span class="home-month-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.2 6.9 6.9 2.3-6.9 2.2-2.2 6.9-2.3-6.9L2.8 12l6.9-2.3z"/></svg></span><strong>${monthCalories?Math.round(monthCalories).toLocaleString('pt-BR')+' kcal':'—'}</strong><span class="home-month-stat-label">Calorias ativas</span></div><div class="home-month-stat"><span class="home-month-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h5l3-6 4 12 3-6h3"/></svg></span><strong>${monthDistance.toLocaleString('pt-BR',{maximumFractionDigits:1})} km</strong><span class="home-month-stat-label">Distância registrada/estimada</span></div></div></div>
    <p class="note">Meta mensal estimada a partir dos ${prefs.days||4} dias de treino por semana configurados.</p><div class="home-card-footer home-card-footer-single"><button type="button" data-home-summary-target="monthly">Ver detalhes</button></div>
   </section>
-  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">EVOLUÇÃO CORPORAL</span><h2>Seu peso ao longo do plano</h2></div></div><div class="home-evolution-summary"><div><span>Último registro</span><strong>${lastWeight?fmtKg(lastWeight):'—'}</strong></div><div><span>Variação total</span><strong>${weightLog.length>1?(weightDelta>0?'+':'')+weightDelta.toFixed(1).replace('.',',')+' kg':'—'}</strong></div></div>${trendChart(weightPoints,'home-weight-chart','Registre seu peso semanal para visualizar o gráfico de evolução.')}<div class="home-card-footer home-card-footer-single"><button type="button" data-home-progress-target="weight">Registrar</button></div></section>
-  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">MEDIDAS CORPORAIS</span><h2>Evolução das medidas</h2></div></div><div class="home-measure-select-block">${appSelectMarkup('homeMeasureMetric','Medida exibida',selectedMeasure,measureOptions.map(([value,label])=>({value,label})))}</div><div class="home-evolution-summary" id="homeMeasureSummary"><div><span>Último registro</span><strong>${lastMeasure?lastMeasure.toLocaleString('pt-BR',{maximumFractionDigits:1})+' cm':'—'}</strong></div><div><span>Variação total</span><strong>${measurePoints.length>1?(measureDelta>0?'+':'')+measureDelta.toFixed(1).replace('.',',')+' cm':'—'}</strong></div></div><div id="homeMeasureChart">${trendChart(measurePoints,'home-measure-chart',`Registre ${measureOptions.find(([key])=>key===selectedMeasure)?.[1].toLowerCase()||'medidas'} em semanas diferentes para visualizar a evolução.`)}</div><div class="home-card-footer home-card-footer-single"><button type="button" data-home-progress-target="measures">Registrar</button></div></section>`;
+  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">EVOLUÇÃO CORPORAL</span><h2>Seu peso ao longo do plano</h2></div></div><div class="home-evolution-summary"><div><span>Último registro</span><strong>${lastWeight?fmtKg(lastWeight):'—'}</strong></div><div><span>Variação total</span><strong>${weightLog.length>1?(weightDelta>0?'+':'')+weightDelta.toFixed(1).replace('.',',')+' kg':'—'}</strong></div></div>${trendChart(weightPoints,'home-weight-chart','Registre seu peso semanal para visualizar o gráfico de evolução.')}<div class="home-card-footer home-card-footer-single"><button type="button" class="home-progress-register-btn" data-home-progress-target="weight">Registrar</button></div></section>
+  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">MEDIDAS CORPORAIS</span><h2>Evolução das medidas</h2></div></div><div class="home-measure-select-block">${appSelectMarkup('homeMeasureMetric','Medida exibida',selectedMeasure,measureOptions.map(([value,label])=>({value,label})))}</div><div class="home-evolution-summary" id="homeMeasureSummary"><div><span>Último registro</span><strong>${lastMeasure?lastMeasure.toLocaleString('pt-BR',{maximumFractionDigits:1})+' cm':'—'}</strong></div><div><span>Variação total</span><strong>${measurePoints.length>1?(measureDelta>0?'+':'')+measureDelta.toFixed(1).replace('.',',')+' cm':'—'}</strong></div></div><div id="homeMeasureChart">${trendChart(measurePoints,'home-measure-chart',`Registre ${measureOptions.find(([key])=>key===selectedMeasure)?.[1].toLowerCase()||'medidas'} em semanas diferentes para visualizar a evolução.`)}</div><div class="home-card-footer home-card-footer-single"><button type="button" class="home-progress-register-btn" data-home-progress-target="measures">Registrar</button></div></section>`;
  document.querySelectorAll('[data-home-start]').forEach(btn=>btn.onclick=()=>todayWorkout?openWorkout(todayWorkout.id):todayIsRest||planContext.finished||!planContext.started?showMain('treinos'):openGeneratorFromHome);
  document.querySelectorAll('[data-home-route]').forEach(btn=>btn.onclick=()=>showMain(btn.dataset.homeRoute));
  document.querySelectorAll('[data-home-summary-target]').forEach(btn=>btn.onclick=()=>{
@@ -2558,7 +2610,7 @@ function planDayContext(date=new Date()){
  const todayKey=localDateValue(date),startKey=planStartDate||todayKey;
  const today=new Date(`${todayKey}T12:00:00`),start=new Date(`${startKey}T12:00:00`);
  const elapsed=Math.floor((today-start)/86400000),totalDays=Math.max(1,Number(planWeeks)||1)*7;
- return {dayNumber:elapsed+1,weekdayIndex:(date.getDay()+6)%7,weekday:WEEKDAY_NAMES[(date.getDay()+6)%7],started:elapsed>=0,active:elapsed>=0&&elapsed<totalDays,finished:elapsed>=totalDays,startDate:startKey,totalDays};
+ return {dayNumber:elapsed+1,weekdayIndex:date.getDay(),weekday:WEEKDAY_NAMES[date.getDay()],started:elapsed>=0,active:elapsed>=0&&elapsed<totalDays,finished:elapsed>=totalDays,startDate:startKey,totalDays};
 }
 
 function parsePtNumber(raw){const value=String(raw??'').trim().replace(/\s/g,'').replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(value))return NaN;return Number(value);}
@@ -2948,6 +3000,7 @@ function renderDiet(){
  const assumptionNotes=estimate?`${estimate.genderAssumed?' Gênero não informado; foi usado um coeficiente intermediário para uma estimativa inicial.':''}`:'';
  const summary=estimate?`<div class="diet-target-strip"><div><small>Meta calórica estimada</small><strong>${dietRound(estimate.target)} kcal</strong></div><div><small>Plano selecionado</small><strong>${dietPlan?`${dietRound(daily.kcal)} kcal`:'Aguardando geração'}</strong></div></div><div class="diet-macro-goals"><div><span>Carboidratos</span><b>${dietRound(dietPlan?daily.c:estimate.macros.c)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Proteínas</span><b>${dietRound(dietPlan?daily.p:estimate.macros.p)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Gorduras</span><b>${dietRound(dietPlan?daily.f:estimate.macros.f)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div></div><details class="diet-summary-more"><summary><span class="app-more-label">Ver mais</span><span class="app-less-label">Ver menos</span></summary>${dietPlan?dietNutrientDetailsContentMarkup(daily):''}<p class="note">${escapeHtml(assumptionNotes)} A meta usa a equação de Mifflin–St Jeor e um fator de atividade selecionável. Os macros são parâmetros iniciais, não uma prescrição nutricional.</p></details>`:'';
  extraView.innerHTML=`<div class="view-heading diet-view-heading"><small>ALIMENTAÇÃO</small><h2>Minha Dieta</h2></div>${dietTopActions}${profileComplete?`<section class="view-card diet-generate-card"><p class="note diet-intro-preview">Gere uma sugestão com base nos seus dados.</p><details class="app-more-details"><summary><span class="app-more-label">Ver mais</span><span class="app-less-label">Ver menos</span></summary><p class="note">Registre as refeições consumidas ao longo do dia. A sugestão pode ser atualizada sem apagar o histórico de refeições que você marcou como consumidas.</p></details></section>`:``}${estimate?`<section class="view-card diet-daily-summary"><div class="diet-daily-head"><div><small>RESUMO DO DIA</small><h3>Calorias e macronutrientes</h3></div><span>Estimativa</span></div>${summary}</section>`:`<section class="view-card diet-incomplete"><strong>Complete seu Perfil para calcular a sugestão.</strong><p>Informe seu nome de preferência, gênero, peso, altura e data de nascimento no Perfil. A foto e as medidas complementares são opcionais. Para esta estimativa, é necessário ter entre 19 e 78 anos.</p><button type="button" class="primary-btn" id="dietGoProfile">Abrir Perfil</button></section>`}${profileComplete&&dietPlan?`<div class="diet-meals-heading"><div><small>SUGESTÃO DE REFEIÇÕES DIÁRIAS</small><h3>Escolha uma alternativa em cada refeição</h3></div><div class="diet-meal-header-actions"><button type="button" class="setting-btn" id="dietEditToggle">${dietEditMode?'Concluir alterações':'Alterar sugestão'}</button><button type="button" class="setting-btn" id="dietRestore">Restaurar original</button></div></div>${!dietEditMode&&!visiblePlanMeals.length?'<div class="diet-hidden-meals-empty">Todas as refeições estão ocultas. Use “Alterar sugestão” para escolher quais deseja exibir.</div>':''}${mealMarkup}`:''}${renderDietHistorySection()}<section class="diet-source-access"><button type="button" class="setting-btn" id="dietOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Sugestões informativas; não substituem avaliação médica ou nutricional.</p></section>`;
+ bindDietHistoryWeekControls(extraView);
  const openGenerator=$('#dietOpenGenerator');if(openGenerator)openGenerator.onclick=openDietGeneratorModal;
  const openFoodCatalog=$('#dietOpenFoodCatalog');if(openFoodCatalog)openFoodCatalog.onclick=()=>showMain('alimentos');
  const openDietSources=$('#dietOpenSources');if(openDietSources)openDietSources.onclick=openDietSourcesModal;
@@ -3077,7 +3130,7 @@ function renderDietFoodCatalog(){
  const emptyText=products?'Nenhum produto corresponde à busca. Pesquise por nome, marca ou código de barras.':'Nenhum alimento corresponde à busca. Tente outro nome ou cadastre um alimento manualmente.';
  const loadNote=!products&&!naturalBaseCount?'<p class="diet-catalog-loading-note" id="dietCatalogLoadingNote">Carregando a base ampliada de alimentos naturais…</p>':products&&!industrialBaseCount?'<p class="diet-catalog-loading-note" id="dietIndustrialCatalogLoadingNote" role="status">Carregando o catálogo compartilhado de produtos brasileiros…</p>':'';
  const moreButton=filtered.length>visible.length?`<button type="button" class="setting-btn diet-catalog-more" id="dietCatalogShowMore">Mostrar mais ${products?'produtos':'alimentos'} (${filtered.length-visible.length} restantes)</button>`:'';
- extraView.innerHTML=`<div class=\"diet-catalog-heading\"><div class=\"diet-catalog-heading-copy\"><small>ALIMENTAÇÃO • BIBLIOTECA</small><h2>Catálogo de alimentos</h2><p>${products?'Catálogo compartilhado de produtos brasileiros, atualizado periodicamente, mais seus registros personalizados. Confira os dados colaborativos com o rótulo da embalagem.':'Base brasileira ampliada de alimentos e preparações, além dos registros personalizados que você cadastrar.'}</p></div><button type=\"button\" class=\"setting-btn library-back-btn heading-back-tile\" id=\"dietFoodCatalogBack\" aria-label=\"Voltar à dieta\"><b>← Voltar</b></button></div>
+ extraView.innerHTML=`<div class=\"diet-catalog-heading\"><div class=\"diet-catalog-heading-copy\"><small>ALIMENTAÇÃO • BIBLIOTECA</small><h2>Catálogo de alimentos</h2><p>${products?'Catálogo compartilhado de produtos brasileiros, atualizado periodicamente, mais seus registros personalizados. Confira os dados colaborativos com o rótulo da embalagem.':'Base brasileira ampliada de alimentos e preparações, além dos registros personalizados que você cadastrar.'}</p></div><button type=\"button\" class=\"setting-btn library-back-btn heading-back-tile\" id=\"dietFoodCatalogBack\" aria-label=\"Voltar à dieta\"><b><span>Voltar</span><span class="back-arrow" aria-hidden="true">←</span></b></button></div>
  <div class=\"diet-catalog-tabs\" role=\"group\" aria-label=\"Tipo de alimento\"><button type=\"button\" class=\"diet-catalog-tab ${!products?'is-active':''}\" id=\"dietCatalogNatural\" aria-pressed=\"${!products}\">Alimentos naturais</button><button type=\"button\" class=\"diet-catalog-tab ${products?'is-active':''}\" id=\"dietCatalogIndustrial\" aria-pressed=\"${products}\">Produtos industrializados</button></div>
  <div class=\"diet-catalog-toolbar\"><label class=\"diet-catalog-search\">⌕ <input id=\"dietFoodCatalogSearch\" type=\"search\" placeholder=\"${products?'Buscar produto, marca ou código...':'Buscar no catálogo de alimentos...'}\" value=\"${escapeHtml(dietCatalogSearch)}\"></label>${products?'<div class=\"diet-catalog-product-actions\"><button type=\"button\" class=\"primary-btn\" id=\"dietAddIndustrialProduct\">Buscar produto</button><button type=\"button\" class=\"setting-btn\" id=\"dietRefreshIndustrialBase\">Recarregar base</button></div>':'<button type=\"button\" class=\"primary-btn\" id=\"dietAddFoodFromApi\">Cadastrar alimento</button>'}</div>
  <div class=\"diet-catalog-count\">${countLabel}</div>${loadNote}
@@ -3196,7 +3249,7 @@ async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=
    if(typeof onProgress==='function')onProgress({status:'download',found:0});
    // The repository workflow downloads and validates the shared catalog server-side,
    // where the Open Food Facts custom User-Agent can be sent correctly.
-   const response=await fetch('./data/industrial-products.json?v=1.28.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   const response=await fetch('./data/industrial-products.json?v=1.29.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
    if(response.ok){
     const payload=await response.json();
     const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
@@ -3701,7 +3754,7 @@ function achievementMilestones({prefix,category,title,description,icon,events,ta
 function achievementLongestWeeklyStreak(rows){
  const weeks=new Map();
  achievementSortedEvents(rows).forEach(item=>{
-  const date=new Date(`${item.date}T12:00:00`);date.setDate(date.getDate()-((date.getDay()+6)%7));
+  const date=new Date(`${item.date}T12:00:00`);date.setDate(date.getDate()-date.getDay());
   const key=localDateValue(date);if(!weeks.has(key))weeks.set(key,[]);weeks.get(key).push(item.date);
  });
  const keys=[...weeks.keys()].sort(),firstDateForLength={};let best=0,run=0,previous='';
@@ -3801,7 +3854,7 @@ function renderAchievements(activeCategory='Todas',sortMode='default'){
     ${item.unlocked?`<small class="achievement-date">Desbloqueada em ${dateLabel(item.unlockedAt)}</small>`:''}
    </div></article>`;
  }).join('');
- extraView.innerHTML=`<div class="library-heading achievement-library-heading"><div class="library-heading-copy"><span class="eyebrow">OBJETIVOS E RECOMPENSAS</span><h2>Minhas Conquistas</h2><p>Transforme seus registros em objetivos e insígnias colecionáveis.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="achievementsBack" aria-label="Voltar"><b>← Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading achievement-library-heading"><div class="library-heading-copy"><span class="eyebrow">OBJETIVOS E RECOMPENSAS</span><h2>Minhas Conquistas</h2><p>Transforme seus registros em objetivos e insígnias colecionáveis.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="achievementsBack" aria-label="Voltar"><b><span>Voltar</span><span class="back-arrow" aria-hidden="true">←</span></b></button></div>
   <section class="view-card achievement-summary-card"><div class="achievement-summary-top"><div class="achievement-trophy" aria-hidden="true">🏆</div><div><span class="eyebrow">SUA COLEÇÃO</span><h3>${unlocked.length} de ${items.length} conquistas</h3><p>${points.toLocaleString('pt-BR')} pontos acumulados</p></div></div><div class="achievement-summary-track"><i style="width:${Math.round(unlocked.length/Math.max(1,items.length)*100)}%"></i></div><div class="achievement-summary-foot"><span>${Math.round(unlocked.length/Math.max(1,items.length)*100)}% da coleção</span><span>${items.length-unlocked.length} a desbloquear</span></div></section>
   <div class="achievement-category-filters" role="group" aria-label="Filtrar conquistas por categoria">${categoryCounts.map(item=>`<button type="button" class="achievement-filter ${item.category===activeCategory?'is-active':''}" data-achievement-filter="${escapeHtml(item.category)}" aria-pressed="${item.category===activeCategory}">${escapeHtml(item.category)} <span>${item.earned}/${item.count}</span></button>`).join('')}</div>
   <label class="achievement-sort-control"><span>Ordenar por situação</span><select id="achievementSort"><option value="default" ${sortMode==='default'?'selected':''}>Ordem original</option><option value="locked" ${sortMode==='locked'?'selected':''}>Bloqueadas primeiro</option><option value="progress" ${sortMode==='progress'?'selected':''}>Em andamento primeiro</option><option value="unlocked" ${sortMode==='unlocked'?'selected':''}>Desbloqueadas primeiro</option></select></label>
@@ -4027,7 +4080,13 @@ function renderRunTracker(){renderActivities();}
 function activityHistoryWeekMarkup(rows,anchorDate=selectedActivityHistoryDate){
  const sunday=weekStartSunday(anchorDate),saturday=new Date(sunday);saturday.setDate(saturday.getDate()+6);
  const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}),range=`${fmt.format(sunday).replace('.','')} – ${fmt.format(saturday).replace('.','')}`;
- const days=Array.from({length:7},(_,index)=>{const date=new Date(sunday);date.setDate(date.getDate()+index);const key=localDateValue(date),items=rows.filter(row=>activityDateKey(row.date)===key),calories=items.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0),minutes=items.reduce((sum,row)=>sum+(Number(row.durationMinutes)||0),0);return `<article class="activity-week-history-day"><div class="activity-week-history-day-head"><div><strong>${escapeHtml(localDateLabelLong(key))}</strong><small>${items.length} atividade(s) · ${minutes?`${minutes} min`: 'sem duração registrada'}</small></div><b>${calories?formatKcal(calories):'—'}</b></div>${items.length?`<p>${items.map(row=>escapeHtml(row.name||row.sourceLabel||'Atividade')).join(' · ')}</p><button type="button" class="activity-day-detail-btn" data-activity-day-details="${key}">Ver detalhes</button>`:'<span class="note">Nenhuma atividade registrada.</span>'}</article>`;}).join('');
+ const days=Array.from({length:7},(_,index)=>{
+  const date=new Date(sunday);date.setDate(date.getDate()+index);
+  const key=localDateValue(date),items=rows.filter(row=>activityDateKey(row.date)===key);
+  const calories=items.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0),minutes=items.reduce((sum,row)=>sum+(Number(row.durationMinutes)||0),0);
+  if(!items.length)return `<article class="activity-week-history-day history-day-empty"><strong>${escapeHtml(historyDateLabel(key))}</strong><small>Sem registros</small></article>`;
+  return `<article class="activity-week-history-day"><div class="activity-week-history-day-head"><div><strong>${escapeHtml(historyDateLabel(key))}</strong><small>${items.length} atividade(s) · ${minutes?`${minutes} min`:'sem duração registrada'}</small></div><b>${calories?formatKcal(calories):'—'}</b></div><p>${items.map(row=>escapeHtml(row.name||row.sourceLabel||'Atividade')).join(' · ')}</p><button type="button" class="activity-day-detail-btn" data-activity-day-details="${key}">Ver detalhes</button></article>`;
+ }).join('');
  return `<div class="activity-history-week-controls"><div class="activity-history-week-nav"><button type="button" class="setting-btn" data-activity-week-shift="-7" aria-label="Semana anterior">‹</button><strong>${range}</strong><button type="button" class="setting-btn" data-activity-week-shift="7" aria-label="Próxima semana">›</button></div><button type="button" class="setting-btn energy-date-trigger" data-activity-date-trigger>Consultar data · ${dateInputDisplay(anchorDate)}</button></div><div class="activity-week-history-days">${days}</div>`;
 }
 function bindActivityHistoryControls(container,rows){
@@ -4776,7 +4835,7 @@ function renderLibrary(){
  const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const filtered=orderedCatalog.filter(item=>(libraryCategory==='Todos'||item.muscle===libraryCategory)&&(libraryEquipment==='Todos'||item.equipmentGroup===libraryEquipment)&&(libraryDifficulty==='Todos'||item.difficulty===libraryDifficulty)&&(!librarySearch||normalize(`${item.name} ${item.muscle} ${item.kind} ${item.equipment} ${item.secondary} ${item.difficulty}`).includes(normalize(librarySearch))));
  libraryCurrentItems=filtered;
- extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.20.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><b>← Voltar</b></button></div>
+ extraView.innerHTML=`<div class="library-heading"><div class="library-heading-copy"><span class="eyebrow">BANCO COMPLETO • V1.20.0</span><h2>Biblioteca de exercícios</h2><p>${CATALOG.length} exercícios cadastrados, com filtros por equipamento e nível. As fotos com versões específicas acompanham o gênero selecionado no Perfil.</p></div><button type="button" class="setting-btn library-back-btn heading-back-tile" id="libraryBack" aria-label="Voltar"><b><span>Voltar</span><span class="back-arrow" aria-hidden="true">←</span></b></button></div>
  <div class="library-toolbar"><div class="library-search-wrap"><label class="library-search">⌕ <input id="librarySearch" type="search" placeholder="Buscar exercício..." value="${escapeHtml(librarySearch)}"></label><small>Pesquise por nome, grupo muscular ou equipamento.</small></div><label class="library-target"><span>Adicionar em</span><select id="libraryTargetDay">${workouts.map(w=>`<option value="${w.id}" ${Number(defaultDay)===w.id?'selected':''}>${escapeHtml(`${workoutWeekday(w.id)||'Sem dia'} · ${workoutDisplayName(w)}`)}</option>`).join('')}</select></label></div>
  <div class="library-filter-block"><small>GRUPO MUSCULAR</small><div class="library-filters">${categories.map(category=>`<button class="filter-chip ${libraryCategory===category?'selected':''}" type="button" data-library-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
  <div class="library-filter-block"><small>EQUIPAMENTO</small><div class="library-filters">${equipmentOptions.map(category=>`<button class="filter-chip ${libraryEquipment===category?'selected':''}" type="button" data-library-equipment="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('')}</div></div>
@@ -4810,6 +4869,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.28.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.29.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

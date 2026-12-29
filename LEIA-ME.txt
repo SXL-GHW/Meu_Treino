@@ -1,61 +1,53 @@
 MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
 
-Versão do pacote: 1.28.0
+Versão do pacote: 1.29.0
 Data: 29/12/2026
 
 OBJETIVO
-Consolidar os ajustes de histórico energético, histórico de atividades, calendário, menu e os ajustes de interface que já estavam previstos na versão anterior, além de reforçar a atualização do cache do PWA.
+Padronizar a organização semanal dos treinos e dos históricos, reduzir o espaço ocupado pelas datas, e uniformizar a apresentação do histórico alimentar com os demais históricos do aplicativo.
 
 ALTERAÇÕES DESTA VERSÃO
 
-1. Comparativo Energético diário
-- O gráfico exibe os valores por dia, de domingo a sábado.
-- O usuário seleciona um dia nos controles abaixo do gráfico; os totais do dia selecionado são atualizados.
-- O botão para consultar outra data abre o calendário padronizado e permite selecionar datas anteriores.
-- O gasto total diário soma o metabolismo basal estimado e as calorias ativas registradas naquele dia. O basal é considerado mesmo em dias sem treino ou atividade registrados.
-- O metabolismo basal histórico é recalculado com os dados atuais do Perfil; não é uma medição retroativa do peso e das medidas que a pessoa tinha em cada data.
+1. Semana de treino começando no domingo
+- Os cards da programação semanal passam a seguir a ordem domingo, segunda, terça, quarta, quinta, sexta e sábado.
+- A migração é executada uma única vez por instalação e gira a programação semanal salva e os planos favoritos, preservando os treinos nos mesmos dias da semana que ocupavam anteriormente.
+- A distribuição padrão usada ao criar uma nova programação também preserva a atribuição dos treinos aos dias da semana que era usada no padrão anterior.
+- O agrupamento semanal das conquistas acompanha o início da semana no domingo.
 
-2. Histórico do Comparativo Energético
-- “Ver detalhes” abre o histórico organizado por dia, uma semana por vez (domingo a sábado).
-- Há navegação entre semanas e consulta direta de datas anteriores.
-- Cada dia com registros oferece “Ver detalhes”, com as refeições marcadas como consumidas e os treinos/atividades registrados naquela data.
+2. Histórico com datas compactas
+- As datas dos históricos passam a usar o formato abreviado, por exemplo: “Ter - 29/12/2026”.
+- Dias sem registros são apresentados de forma simplificada, sem linhas de totais ou informações desnecessárias.
 
-3. Histórico de atividades
-- O histórico é organizado por dia, em uma semana de domingo a sábado.
-- É possível navegar para semanas anteriores ou selecionar uma data pelo calendário.
-- “Ver detalhes” em cada dia lista os treinos e atividades registrados, incluindo os exercícios da sessão quando a cópia histórica está disponível.
-- A partir desta versão, novos treinos concluídos passam a guardar uma cópia dos exercícios, séries e repetições do momento do registro. Registros anteriores a essa mudança podem não conter essa informação; nesses casos, o aplicativo informa que a ficha histórica não foi salva, em vez de apresentar a programação atual como se fosse a antiga.
+3. Histórico da dieta
+- Organizado em uma semana por vez, de domingo a sábado, seguindo o padrão dos outros históricos.
+- Inclui navegação entre semanas e consulta de uma data específica pelo calendário.
+- Cada dia com refeições registradas oferece “Ver detalhes”; a tela lista as refeições daquele dia e permite abrir os detalhes de cada refeição.
+- Dias sem refeições mostram apenas a data e a indicação “Sem registros”.
 
-4. Menu principal
-- Restaurada a exibição dos ícones/logos ao lado dos nomes dos módulos no menu inicial.
+4. Botões de retorno e evolução corporal
+- O símbolo de retorno fica maior e abaixo do texto “Voltar”.
+- Os botões “Registrar” dos cards de peso e medidas na tela inicial ocupam a largura do card e usam a cor de destaque do tema, mantendo o padrão visual do aplicativo.
 
-5. Calendários
-- Os campos que abrem calendário usam o mesmo componente visual e funcional.
-- A semana começa no domingo, com os dias DOM, SEG, TER, QUA, QUI, SEX e SÁB.
-- O padrão é aplicado às datas de nascimento, início do plano, registro de atividades, registro de progresso e consultas de histórico.
-
-6. Ajustes consolidados da versão anterior
-- Botões “Buscar produto” e “Recarregar base” mantêm a mesma altura e alinhamento.
-- O símbolo de seta fica restrito aos botões de retorno.
-- A tela “Meus Treinos” mantém o acesso a “Fontes e créditos” e o aviso para consultar profissionais habilitados.
-
-7. Atualização do PWA
-- Atualização dos identificadores de versão dos arquivos e do cache do Service Worker para 1.28.0.
-- O ID do aplicativo instalado foi mantido inalterado para preservar a identidade do PWA e os dados locais.
+5. Preservação e atualização
+- A identidade do PWA é preservada (manifest ID ./?app-version=61).
+- A versão dos arquivos e do cache do Service Worker é atualizada para 1.29.0.
+- As chaves locais de perfil, treinos, favoritos, histórico, dieta e progresso não são apagadas.
+- O patch não contém a pasta data nem o arquivo data/industrial-products.json; assim, não substitui o catálogo compartilhado já publicado. Também não substitui scripts ou .github/workflows.
 
 INSTALAÇÃO DO PATCH
-1. Extraia o arquivo meu-treino-web-v1.28.0-patch.zip.
-2. Copie os cinco arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome: index.html, app.js, styles.css, sw.js e manifest.webmanifest.
-3. Não apague nem substitua a pasta data, o arquivo data/industrial-products.json, a pasta scripts ou a pasta .github/workflows.
-4. Faça commit das alterações na branch main.
-5. Como o GitHub Pages está configurado para GitHub Actions, abra Actions > “Atualizar catálogo industrializado” > Run workflow > main. O fluxo irá publicar o aplicativo atualizado e preservar os produtos anteriores no catálogo compartilhado.
-6. Após a execução terminar com sucesso, abra o Meu Treino com conexão à internet e feche/reabra o PWA para receber a nova versão. Não limpe os dados do site, não apague o armazenamento local e não reinstale o aplicativo.
-
-PRESERVAÇÃO DO CATÁLOGO E DOS DADOS
-Este é um patch seletivo. Ele não contém nem substitui data/industrial-products.json, scripts/update-industrial-foods.mjs ou .github/workflows/update-industrial-foods.yml. O catálogo compartilhado de 281 produtos já publicado deve permanecer no repositório. Os registros personalizados, favoritos, histórico, plano alimentar e dados do Perfil continuam nas chaves locais existentes.
+1. Extraia meu-treino-web-v1.29.0-patch.zip.
+2. Copie os cinco arquivos da raiz do ZIP para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome:
+   - index.html
+   - app.js
+   - styles.css
+   - sw.js
+   - manifest.webmanifest
+3. Não substitua nem remova as pastas data, scripts ou .github.
+4. Faça commit das alterações diretamente na branch main.
+5. Abra Actions > Atualizar catálogo industrializado e clique em Run workflow, selecionando main. Essa execução publica os arquivos mais recentes no GitHub Pages.
+6. Aguarde todas as etapas do workflow ficarem verdes.
+7. No Android, feche completamente o Meu Treino e abra novamente com conexão à internet. Não é necessário desinstalar o PWA nem limpar os dados do site.
 
 OBSERVAÇÕES
-- Dias futuros não recebem totais de gasto no gráfico.
-- A ingestão aparece somente nos dias em que refeições foram marcadas como consumidas.
-- O gasto total diário inclui o metabolismo basal estimado, mesmo quando não existe treino/atividade registrado naquele dia.
-- Registros antigos de treino sem exerciseSnapshot não permitem recuperar a lista exata de exercícios que foi executada na época.
+- A migração do calendário semanal não remove registros. Ela reordena apenas a visualização e os vetores salvos da programação e dos favoritos, mantendo a associação de cada treino ao dia correspondente.
+- Os detalhes de treinos históricos dependem da cópia histórica disponível a partir das versões que passaram a salvá-la. O aplicativo não deve apresentar a ficha atual como se fosse um registro antigo.
