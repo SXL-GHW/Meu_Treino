@@ -1,58 +1,61 @@
 MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
 
-Versão do pacote: 1.27.1
+Versão do pacote: 1.28.0
 Data: 29/12/2026
 
-OBJETIVO DESTA VERSÃO
-Refinar a interface do catálogo de alimentos e incluir transparência, referências e orientações de segurança na área de treinos.
+OBJETIVO
+Consolidar os ajustes de histórico energético, histórico de atividades, calendário, menu e os ajustes de interface que já estavam previstos na versão anterior, além de reforçar a atualização do cache do PWA.
 
-O QUE MUDOU
-1. Catálogo de produtos industrializados
-- Os botões “Buscar produto” e “Recarregar base” passam a ter a mesma altura, largura proporcional, alinhamento e centralização do texto.
-- A alteração é apenas visual; as ações de busca e recarga permanecem as mesmas.
+ALTERAÇÕES DESTA VERSÃO
 
-2. Botões de retorno
-- Foi incluída a seta para a esquerda nos botões de retorno das telas que possuem esse tipo de navegação.
-- A seta também aparece nos botões de retorno dos detalhes do treino e das telas de histórico.
-- Nenhum ícone foi adicionado aos demais botões de ação.
+1. Comparativo Energético diário
+- O gráfico exibe os valores por dia, de domingo a sábado.
+- O usuário seleciona um dia nos controles abaixo do gráfico; os totais do dia selecionado são atualizados.
+- O botão para consultar outra data abre o calendário padronizado e permite selecionar datas anteriores.
+- O gasto total diário soma o metabolismo basal estimado e as calorias ativas registradas naquele dia. O basal é considerado mesmo em dias sem treino ou atividade registrados.
+- O metabolismo basal histórico é recalculado com os dados atuais do Perfil; não é uma medição retroativa do peso e das medidas que a pessoa tinha em cada data.
 
-3. Tela “Meus Treinos”
-- Ao final do histórico de treinos foi incluído o botão “Fontes e créditos”.
-- O botão abre uma janela com a explicação das referências utilizadas para os equivalentes metabólicos (MET), a metodologia da estimativa de calorias, referências de treinamento resistido e informações sobre o caráter ilustrativo das imagens.
-- Foi incluído um aviso visível para consultar um profissional de educação física e, quando houver condições de saúde, sintomas ou restrições, buscar também orientação de um profissional de saúde.
+2. Histórico do Comparativo Energético
+- “Ver detalhes” abre o histórico organizado por dia, uma semana por vez (domingo a sábado).
+- Há navegação entre semanas e consulta direta de datas anteriores.
+- Cada dia com registros oferece “Ver detalhes”, com as refeições marcadas como consumidas e os treinos/atividades registrados naquela data.
 
-4. Preservação e atualização
-- Mantidos os nomes das chaves de armazenamento local e os fluxos atuais do aplicativo.
-- Mantidos os arquivos de automação de catálogo: scripts/update-industrial-foods.mjs e .github/workflows/update-industrial-foods.yml.
-- Service Worker, arquivos CSS/JS e referências de cache foram atualizados para 1.27.1.
+3. Histórico de atividades
+- O histórico é organizado por dia, em uma semana de domingo a sábado.
+- É possível navegar para semanas anteriores ou selecionar uma data pelo calendário.
+- “Ver detalhes” em cada dia lista os treinos e atividades registrados, incluindo os exercícios da sessão quando a cópia histórica está disponível.
+- A partir desta versão, novos treinos concluídos passam a guardar uma cópia dos exercícios, séries e repetições do momento do registro. Registros anteriores a essa mudança podem não conter essa informação; nesses casos, o aplicativo informa que a ficha histórica não foi salva, em vez de apresentar a programação atual como se fosse a antiga.
 
-INSTALAÇÃO RECOMENDADA — PATCH
-1. Extraia meu-treino-web-v1.27.1-patch.zip.
-2. Envie para a raiz do repositório, substituindo os arquivos de mesmo nome:
-   - index.html
-   - app.js
-   - styles.css
-   - sw.js
-   - manifest.webmanifest
-3. Faça o commit na branch main.
-4. Na aba Actions, execute “Atualizar catálogo industrializado” manualmente para publicar o aplicativo atualizado pelo fluxo já configurado.
-5. Após a conclusão, abra o aplicativo com conexão à internet. O identificador de cache 1.27.1 permite que o Service Worker busque os arquivos atualizados.
+4. Menu principal
+- Restaurada a exibição dos ícones/logos ao lado dos nomes dos módulos no menu inicial.
 
-PRESERVAÇÃO DO CATÁLOGO COMPARTILHADO — LEIA ANTES DE USAR O ZIP COMPLETO
-O patch não inclui nem substitui data/industrial-products.json, scripts ou .github. Assim, a base publicada com 281 produtos permanece preservada ao aplicar o patch recomendado.
+5. Calendários
+- Os campos que abrem calendário usam o mesmo componente visual e funcional.
+- A semana começa no domingo, com os dias DOM, SEG, TER, QUA, QUI, SEX e SÁB.
+- O padrão é aplicado às datas de nascimento, início do plano, registro de atividades, registro de progresso e consultas de histórico.
 
-O ZIP completo foi montado a partir do pacote-fonte 1.27.0, cujo arquivo data/industrial-products.json era o arquivo inicial vazio. O catálogo atualizado de 281 produtos foi gerado depois, diretamente no GitHub, e não estava contido no pacote-fonte disponível para esta edição. Para evitar que o catálogo vazio substitua os 281 registros publicados, o ZIP completo omite intencionalmente data/industrial-products.json. Antes de usar o ZIP completo em uma instalação nova, baixe o arquivo atual da branch main e coloque-o em data/industrial-products.json:
-https://raw.githubusercontent.com/SXL-GHW/Meu_Treino/main/data/industrial-products.json
+6. Ajustes consolidados da versão anterior
+- Botões “Buscar produto” e “Recarregar base” mantêm a mesma altura e alinhamento.
+- O símbolo de seta fica restrito aos botões de retorno.
+- A tela “Meus Treinos” mantém o acesso a “Fontes e créditos” e o aviso para consultar profissionais habilitados.
 
-Não publique o arquivo inicial vazio por cima da base atual. O patch é a opção recomendada para esta atualização.
+7. Atualização do PWA
+- Atualização dos identificadores de versão dos arquivos e do cache do Service Worker para 1.28.0.
+- O ID do aplicativo instalado foi mantido inalterado para preservar a identidade do PWA e os dados locais.
 
-FONTES E REFERÊNCIAS EXIBIDAS NA TELA DE TREINO
-- 2024 Adult Compendium of Physical Activities: referência de MET para atividades e modalidades de exercício.
-  https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/
-  https://pacompendium.com/
-- American College of Sports Medicine (ACSM), atualização de 2026 sobre treinamento resistido.
-  https://acsm.org/resistance-training-guidelines-update-2026/
-  https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/
+INSTALAÇÃO DO PATCH
+1. Extraia o arquivo meu-treino-web-v1.28.0-patch.zip.
+2. Copie os cinco arquivos para a raiz do repositório GitHub Pages, substituindo os arquivos de mesmo nome: index.html, app.js, styles.css, sw.js e manifest.webmanifest.
+3. Não apague nem substitua a pasta data, o arquivo data/industrial-products.json, a pasta scripts ou a pasta .github/workflows.
+4. Faça commit das alterações na branch main.
+5. Como o GitHub Pages está configurado para GitHub Actions, abra Actions > “Atualizar catálogo industrializado” > Run workflow > main. O fluxo irá publicar o aplicativo atualizado e preservar os produtos anteriores no catálogo compartilhado.
+6. Após a execução terminar com sucesso, abra o Meu Treino com conexão à internet e feche/reabra o PWA para receber a nova versão. Não limpe os dados do site, não apague o armazenamento local e não reinstale o aplicativo.
 
-OBSERVAÇÃO
-As estimativas de gasto energético são aproximadas, dependem do peso, duração e intensidade informados e não equivalem a uma medição direta. As referências científicas são materiais de consulta; o aplicativo não realiza avaliação física nem prescrição individual.
+PRESERVAÇÃO DO CATÁLOGO E DOS DADOS
+Este é um patch seletivo. Ele não contém nem substitui data/industrial-products.json, scripts/update-industrial-foods.mjs ou .github/workflows/update-industrial-foods.yml. O catálogo compartilhado de 281 produtos já publicado deve permanecer no repositório. Os registros personalizados, favoritos, histórico, plano alimentar e dados do Perfil continuam nas chaves locais existentes.
+
+OBSERVAÇÕES
+- Dias futuros não recebem totais de gasto no gráfico.
+- A ingestão aparece somente nos dias em que refeições foram marcadas como consumidas.
+- O gasto total diário inclui o metabolismo basal estimado, mesmo quando não existe treino/atividade registrado naquele dia.
+- Registros antigos de treino sem exerciseSnapshot não permitem recuperar a lista exata de exercícios que foi executada na época.

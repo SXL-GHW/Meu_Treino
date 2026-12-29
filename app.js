@@ -347,6 +347,8 @@ let planStartDate=localStorage.getItem('planStartDateV1')||localDateValue();
 if(!localStorage.getItem('planStartDateV1'))localStorage.setItem('planStartDateV1',planStartDate);
 let dietEditMode=false;
 let dietConsumptionLog=safeRead('dietConsumptionLogV1',{});
+let selectedEnergyDate=localDateValue();
+let selectedActivityHistoryDate=localDateValue();
 const savedFontScaleRaw=localStorage.getItem('fontScale');
 const savedFontScale=savedFontScaleRaw===null?Number.NaN:Number(savedFontScaleRaw);
 // O seletor mostra 100% a 150%, mas a escala aplicada internamente vai de 100% a 175%.
@@ -404,7 +406,7 @@ function renderGlobalMenu(){
   {view:'ajustes',label:'Perfil e ajustes',desc:'Dados pessoais e preferências',icon:icons.ajustes},
   ...orderedViews.map(view=>moduleCatalog.find(item=>item.view===view)).filter(Boolean).map(item=>({...item,icon:icons[item.view]}))
  ];
- root.innerHTML=items.map(item=>`<button type="button" class="global-menu-item" data-menu-route="${item.view}"><span><strong>${item.label}</strong><small>${item.desc}</small></span></button>`).join('');
+ root.innerHTML=items.map(item=>`<button type="button" class="global-menu-item" data-menu-route="${item.view}"><span class="global-menu-item-icon">${item.icon||''}</span><span class="global-menu-item-copy"><strong>${item.label}</strong><small>${item.desc}</small></span><span class="global-menu-chevron" aria-hidden="true">›</span></button>`).join('');
 }
 function openGlobalMenu(){
  const root=$('#globalMenu');if(!root)return;
@@ -1104,7 +1106,7 @@ function openWorkoutGeneratorModal(){
 function renderWorkoutHistory(){
  const host=$('#workoutHistory');if(!host)return;
  const ordered=[...activityLog].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- host.innerHTML=`<div class="workout-history-heading"><div><span class="eyebrow">SESSÕES REGISTRADAS</span><h3>Histórico de treinos</h3></div><span>${ordered.length} registro(s)</span></div>${ordered.length?`<div class="workout-history-list">${ordered.map(row=>`<article class="workout-history-item"><span class="workout-history-icon">${workoutHistoryIcon()}</span><div class="workout-history-main"><strong>${escapeHtml(row.name||getWorkout(row.workoutId)?.name||'Treino concluído')}</strong><small>${dateLabel(row.date)} · ${Number(row.durationMinutes)||0} min${row.met?` · MET ${Number(row.met).toFixed(1)}`:''}</small></div><div class="workout-history-energy"><b>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</b><small>ativas est.</small></div></article>`).join('')}</div>`:'<div class="workout-history-empty"><strong>Seu histórico começará aqui</strong><p>Ao concluir um treino e salvar a sessão, ela aparecerá nesta lista com duração e gasto energético estimado.</p></div>'}<section class="diet-source-access workout-source-access"><button type="button" class="setting-btn" id="workoutOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Os treinos são orientativos. Consulte um profissional de educação física para adaptar exercícios, cargas e progressão às suas necessidades.</p></section>`;
+ host.innerHTML=`<div class="workout-history-heading"><div><span class="eyebrow">SESSÕES REGISTRADAS</span><h3>Histórico de treinos</h3></div><span>${ordered.length} registro(s)</span></div>${ordered.length?`<div class="workout-history-list">${ordered.map(row=>`<article class="workout-history-item"><span class="workout-history-icon">${workoutHistoryIcon()}</span><div class="workout-history-main"><strong>${escapeHtml(row.name||getWorkout(row.workoutId)?.name||'Treino concluído')}</strong><small>${dateLabel(row.date)} · ${Number(row.durationMinutes)||0} min${row.met?` · MET ${Number(row.met).toFixed(1)}`:''}</small></div><div class="workout-history-energy"><b>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</b><small>ativas est.</small></div></article>`).join('')}</div>`:'<div class="workout-history-empty"><strong>Seu histórico começará aqui</strong><p>Ao concluir um treino e salvar a sessão, ela aparecerá nesta lista com duração e gasto energético estimado.</p></div>'}<section class="diet-source-access workout-source-access"><button type="button" class="setting-btn" id="workoutOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Os treinos são orientativos e não substituem avaliação individual. Consulte um profissional de educação física para adaptar exercícios, cargas e progressão às suas necessidades; em caso de lesão, dor ou condição de saúde, procure também orientação de um profissional de saúde.</p></section>`;
  const sourcesButton=$('#workoutOpenSources');if(sourcesButton)sourcesButton.onclick=openWorkoutSourcesModal;
 }
 function workoutHistoryIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M9 10v4M15 10v4M18 6v12M21 9v6M6 12h12"/></svg>';}
@@ -1423,28 +1425,66 @@ function hasDietConsumption(date){
  const meals=dietConsumptionLog?.[date]||{};
  return Object.values(meals).some(item=>item&&Number(item.kcal)>0);
 }
-function energyComparisonWeek(anchorDate=new Date()){
- const anchor=new Date(anchorDate.getFullYear(),anchorDate.getMonth(),anchorDate.getDate(),12,0,0);
- const monday=new Date(anchor);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
- const todayKey=localDateValue(new Date()),basal=basalCaloriesEstimate(),activeByDate=activeCaloriesByDate();
- const labels=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function dateFromLocalKey(value,fallback=new Date()){
+ const raw=String(value||'');
+ if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return new Date(`${raw}T12:00:00`);
+ const parsed=value instanceof Date?new Date(value):new Date(raw);
+ return Number.isNaN(parsed.getTime())?new Date(fallback):parsed;
+}
+function weekStartSunday(value=new Date()){
+ const date=dateFromLocalKey(value);date.setHours(12,0,0,0);date.setDate(date.getDate()-date.getDay());return date;
+}
+function shiftLocalDate(value,days){const date=dateFromLocalKey(value);date.setDate(date.getDate()+Number(days||0));return localDateValue(date);}
+function localDateLabelLong(value){return dateFromLocalKey(value).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});}
+function localDateLabelShort(value){return dateFromLocalKey(value).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}
+function energyComparisonWeek(anchorDate=selectedEnergyDate||new Date()){
+ const sunday=weekStartSunday(anchorDate),todayKey=localDateValue(new Date()),basal=basalCaloriesEstimate(),activeByDate=activeCaloriesByDate();
+ const labels=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
  return Array.from({length:7},(_,index)=>{
-  const day=new Date(monday);day.setDate(day.getDate()+index);const dateKey=localDateValue(day),isPastOrToday=dateKey<=todayKey;
-  const hasIntake=isPastOrToday&&hasDietConsumption(dateKey);
-  const active=hasIntake?(activeByDate.get(dateKey)||0):null;
-  const basalForDay=hasIntake?(basal||0):null;
-  return {x:labels[index],date:dateKey,intake:hasIntake?consumedDietCalories(dateKey):null,active,basal:basalForDay,burn:hasIntake&&basal!==null?basal+active:null};
+  const day=new Date(sunday);day.setDate(day.getDate()+index);const dateKey=localDateValue(day),isPastOrToday=dateKey<=todayKey;
+  const hasIntake=isPastOrToday&&hasDietConsumption(dateKey),hasActivity=isPastOrToday&&activeByDate.has(dateKey);
+  const active=hasActivity?(activeByDate.get(dateKey)||0):0;
+  // O metabolismo basal é diário, mesmo quando não houve refeição ou treino registrado.
+  const basalForDay=isPastOrToday?basal:null;
+  return {x:labels[index],date:dateKey,intake:hasIntake?consumedDietCalories(dateKey):null,active:hasActivity?active:null,basal:basalForDay,burn:basalForDay!==null?basalForDay+active:null};
  });
 }
 function energyComparisonHasData(points){
- return basalCaloriesEstimate()!==null&&points.some(point=>Number(point.intake)>0&&Number.isFinite(Number(point.burn)));
+ const hasAnyIntake=dietConsumptionRecords().length>0;
+ const hasAnyActivity=activityRows().length>0;
+ return basalCaloriesEstimate()!==null&&(hasAnyIntake||hasAnyActivity);
 }
-function energyComparisonChart(points){
- if(!energyComparisonHasData(points))return '';
- const chartPoints=points.filter(point=>Number(point.intake)>0&&Number.isFinite(Number(point.burn)));
- const max=Math.max(100,...chartPoints.flatMap(point=>[Number(point.intake)||0,Number(point.burn)||0]));
- const bars=points.map((point,index)=>{const baseX=12+index*43,intake=Math.max(0,Number(point.intake)||0),burn=Math.max(0,Number(point.burn)||0),intakeHeight=intake?Math.max(3,intake/max*74):0,burnHeight=burn?Math.max(3,burn/max*74):0;return `${intake?`<rect class="energy-consumed-bar" x="${baseX}" y="${92-intakeHeight}" width="12" height="${intakeHeight}" rx="3"/>`:''}${burn?`<rect class="energy-burn-bar" x="${baseX+14}" y="${92-burnHeight}" width="12" height="${burnHeight}" rx="3"/>`:''}${intake?`<text x="${baseX+13}" y="108" text-anchor="middle">${escapeHtml(point.x)}</text>`:''}`;}).join('');
- return `<svg class="home-energy-chart" viewBox="0 0 320 116" role="img" aria-label="Comparativo energético entre calorias ingeridas e gasto energético total, incluindo metabolismo basal e atividades, somente nos dias com alimentação registrada"><line x1="8" y1="94" x2="312" y2="94"/>${bars}</svg>`;
+function energyComparisonChart(points,selectedDate=selectedEnergyDate){
+ if(!points?.length)return '';
+ const valid=points.flatMap(point=>[point.intake,point.burn]).filter(value=>Number.isFinite(Number(value))&&value!==null);
+ const max=Math.max(100,...valid.map(Number));
+ const bars=points.map((point,index)=>{
+  const baseX=12+index*43,intake=point.intake===null?0:Math.max(0,Number(point.intake)||0),burn=point.burn===null?0:Math.max(0,Number(point.burn)||0);
+  const intakeHeight=intake?Math.max(3,intake/max*74):0,burnHeight=burn?Math.max(3,burn/max*74):0;
+  const selected=point.date===selectedDate?' energy-chart-day-selected':'';
+  return `${intake?`<rect class="energy-consumed-bar${selected}" x="${baseX}" y="${92-intakeHeight}" width="12" height="${intakeHeight}" rx="3"><title>${escapeHtml(point.x)} ${localDateLabelShort(point.date)} · ${Math.round(intake)} kcal ingeridas</title></rect>`:''}${burn?`<rect class="energy-burn-bar${selected}" x="${baseX+14}" y="${92-burnHeight}" width="12" height="${burnHeight}" rx="3"><title>${escapeHtml(point.x)} ${localDateLabelShort(point.date)} · ${Math.round(burn)} kcal de gasto total</title></rect>`:''}<text x="${baseX+13}" y="108" text-anchor="middle">${escapeHtml(point.x)}</text>`;
+ }).join('');
+ return `<svg class="home-energy-chart" viewBox="0 0 320 116" role="img" aria-label="Comparativo diário de calorias ingeridas e gasto energético total, de domingo a sábado"><line x1="8" y1="94" x2="312" y2="94"/>${bars}</svg>`;
+}
+function energyComparisonControlsMarkup(points,selectedDate=selectedEnergyDate){
+ const selected=points.find(point=>point.date===selectedDate)||points.find(point=>point.date===localDateValue())||points[0];
+ const intake=selected?.intake,total=selected?.burn;
+ const buttons=points.map(point=>`<button type="button" class="energy-day-select ${point.date===selectedDate?'selected':''}" data-energy-date="${point.date}" aria-pressed="${point.date===selectedDate}" aria-label="Selecionar ${localDateLabelLong(point.date)}"><strong>${point.x}</strong><small>${localDateLabelShort(point.date)}</small></button>`).join('');
+ return `<div class="energy-day-selector" role="group" aria-label="Selecionar dia do comparativo">${buttons}</div><div class="energy-date-chooser"><span>Consultar outra data</span><button type="button" class="setting-btn energy-date-trigger" data-energy-date-trigger><span>${dateInputDisplay(selectedDate)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/></svg></button></div><div class="home-energy-week-total home-energy-day-total"><div class="home-energy-day-caption">${selected?localDateLabelLong(selected.date):'Dia selecionado'}</div><div class="home-energy-total-row"><span>Calorias ingeridas</span><strong>${intake===null||intake===undefined?'—':formatKcal(intake)}</strong></div><div class="home-energy-total-row"><span>Gasto energético total</span><strong>${total===null||total===undefined?'—':formatKcal(total)}</strong></div></div>`;
+}
+function rerenderEnergyCurrentView(){
+ const view=appRoutes[appRoutes.length-1]?.view||'inicio';
+ if(view==='inicio')renderHome();else if(view==='progresso')renderProgress();else if(view==='energia')renderEnergyDetail();
+}
+function setSelectedEnergyDate(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value)))return;
+ if(value>localDateValue())return;
+ selectedEnergyDate=value;rerenderEnergyCurrentView();
+}
+function bindEnergyComparisonControls(container){
+ if(!container)return;
+ container.querySelectorAll('[data-energy-date]').forEach(button=>button.onclick=()=>setSelectedEnergyDate(button.dataset.energyDate));
+ container.querySelectorAll('[data-energy-date-trigger]').forEach(button=>button.onclick=()=>openStandardDatePicker({subtitle:'COMPARATIVO ENERGÉTICO',title:'Consultar outra data',selectedDate:selectedEnergyDate,maxDate:localDateValue(),trigger:button,onSelect:setSelectedEnergyDate}));
 }
 function consumedDietCalories(date=localDateValue()){const meals=dietConsumptionLog?.[date]||{};return Object.values(meals).reduce((sum,item)=>sum+(Number(item.kcal)||0),0);}
 function dietConsumptionRecords(){
@@ -1577,27 +1617,49 @@ function activityRows(){
  const free=freeActivityLog.map(row=>({...row,recordType:'free-activity',name:row.name||activityTypeLabel(row.activityType),sourceLabel:activityTypeLabel(row.activityType),durationMinutes:Number(row.durationMinutes)||0}));
  return [...workouts,...legacyRuns,...free].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 }
+function exerciseSnapshotForWorkout(row){
+ return Array.isArray(row?.exerciseSnapshot)?row.exerciseSnapshot:[];
+}
+function activityDayDetailsMarkup(date,rows,{includeMeals=false}={}){
+ const dayRows=(rows||activityRows()).filter(row=>activityDateKey(row.date)===date);
+ const meals=includeMeals?(dietConsumptionByDate().get(date)?.meals||[]):[];
+ const mealMarkup=meals.length?meals.map(record=>dietConsumptionMealDetailsMarkup(date,record)).join(''):'<p class="note">Nenhuma refeição consumida foi registrada nesta data.</p>';
+ const activityMarkup=dayRows.length?dayRows.map(row=>{
+  const isWorkout=row.recordType==='workout',exerciseRows=isWorkout?exerciseSnapshotForWorkout(row):[];
+  const exerciseMarkup=isWorkout?(exerciseRows.length?`<div class="day-detail-exercise-list">${exerciseRows.map(item=>`<div><span>${escapeHtml(item.name||'Exercício')}</span><b>${item.series?`${Number(item.series)} séries`:''}${item.reps?` · ${escapeHtml(String(item.reps))}`:''}</b></div>`).join('')}</div>`:(`<p class="note">Este treino foi registrado antes do histórico detalhado. A ficha daquele dia não foi salva, então não é possível recuperar com segurança os exercícios executados.</p>`)):`<div class="day-detail-activity-meta">${Number(row.durationMinutes)>0?`<span>Duração: ${Number(row.durationMinutes)} min</span>`:''}${Number(row.distanceKm)>0?`<span>Distância: ${Number(row.distanceKm).toLocaleString('pt-BR',{maximumFractionDigits:2})} km</span>`:''}${Number(row.speedKmh)>0?`<span>Velocidade: ${Number(row.speedKmh).toLocaleString('pt-BR',{maximumFractionDigits:1})} km/h</span>`:''}${row.environment?`<span>${row.environment==='equipment'?'Equipamento':'Ao ar livre'}</span>`:''}${row.equipment?`<span>${escapeHtml(row.equipment)}</span>`:''}</div>${row.notes?`<p class="note">${escapeHtml(row.notes)}</p>`:''}`;
+  return `<article class="day-detail-activity-card"><div class="day-detail-activity-head"><strong>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</strong><span>${row.sourceLabel||'Atividade'} · ${Number(row.durationMinutes)||0} min · ${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</span></div>${activityMarkup}</article>`;
+ }).join(''):'<p class="note">Nenhum treino ou atividade foi registrado nesta data.</p>';
+ return `${includeMeals?`<section class="day-detail-section"><h3>Refeições consumidas</h3>${mealMarkup}</section>`:''}<section class="day-detail-section"><h3>${includeMeals?'Treinos e atividades':'Exercícios e atividades do dia'}</h3>${activityMarkup}</section>`;
+}
+function openActivityDayDetailsModal(date,{includeMeals=true,rows=activityRows()}={}){
+ const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay activity-day-details-modal';
+ modal.innerHTML=`<section class="modal-sheet app-dialog-sheet activity-day-details-sheet" role="dialog" aria-modal="true" aria-label="Detalhes de ${escapeHtml(localDateLabelLong(date))}"><div class="modal-head"><div><small>HISTÓRICO DIÁRIO</small><h2>Detalhes do dia</h2><p class="note">${escapeHtml(localDateLabelLong(date))}</p></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="activity-day-details-content">${activityDayDetailsMarkup(date,rows,{includeMeals})}</div><div class="app-dialog-actions"><button type="button" class="primary-btn app-dialog-confirm">Fechar</button></div></section>`;
+ document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
+ const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-confirm').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
+}
+function energyDailyValues(date){
+ const intake=hasDietConsumption(date)?consumedDietCalories(date):null;
+ const rows=activityRows().filter(row=>activityDateKey(row.date)===date);
+ const active=rows.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0);
+ const isPastOrToday=date<=localDateValue(),basal=isPastOrToday?basalCaloriesEstimate():null;
+ return {intake,active,basal,total:basal!==null?basal+active:null,rows};
+}
 function renderEnergyDetail(){
- const rows=activityRows();
- const activeTotal=rows.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0);
- const grouped=new Map();
- rows.forEach(row=>{const key=activityDateKey(row.date);if(!key)return;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row);});
- const days=[...grouped.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
- const expenditureHistory=days.map(([date,items])=>{const sum=items.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0);return `<article class="energy-day-item"><div class="energy-day-head"><strong>${new Date(`${date}T12:00:00`).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</strong><b>${formatKcal(sum)}</b></div>${items.map(row=>`<div class="activity-log-item"><span><b>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</b><small>${row.sourceLabel} · ${row.durationMinutes} min</small></span><strong>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</strong></div>`).join('')}</article>`;}).join('');
- const intakeGroups=dietConsumptionByDate(),intakeRecords=dietConsumptionRecords();
- const intakeTotal=intakeRecords.reduce((sum,record)=>sum+(Number(record.kcal)||0),0);
- // O basal acumulado considera uma única estimativa para cada data com registro alimentar ou atividade.
- const trackedDates=new Set();
- intakeRecords.forEach(record=>{const key=activityDateKey(record.date);if(key)trackedDates.add(key);});
- rows.forEach(row=>{const key=activityDateKey(row.date);if(key)trackedDates.add(key);});
- const basalDaily=basalCaloriesEstimate();
- const basalTotal=basalDaily===null?null:basalDaily*trackedDates.size;
- const totalExpenditure=basalTotal===null?null:basalTotal+activeTotal;
- extraView.innerHTML=`<div class="view-heading"><small>INGESTÃO E GASTO</small><h2>Comparativo Energético</h2><p>Consulte os registros de calorias ingeridas e gastas, organizados por dia.</p></div><div class="view-card energy-detail-summary"><div class="stat-grid"><div class="stat"><strong>${formatKcal(intakeTotal)}</strong><span>Calorias ingeridas</span></div><div class="stat"><strong>${formatKcal(activeTotal)}</strong><span>Calorias ativas gastas</span></div><div class="stat"><strong>${basalTotal===null?'—':formatKcal(basalTotal)}</strong><span>Basal acumulado</span></div><div class="stat"><strong>${totalExpenditure===null?'—':formatKcal(totalExpenditure)}</strong><span>Gasto energético total</span></div></div><p class="note">O basal acumulado considera uma estimativa por dia com registro alimentar ou atividade (${trackedDates.size} dia(s)). O gasto energético total soma o basal acumulado e as calorias ativas de treinos e atividades. O cálculo basal depende dos dados corporais do Perfil.</p></div><div class="view-card energy-detail-list"><h3>Histórico de calorias ingeridas</h3>${dietConsumptionHistoryList(intakeGroups,'Nenhuma ingestão registrada','Marque refeições como consumidas na tela Minha Dieta para iniciar este histórico.')}</div><div class="view-card energy-detail-list"><h3>Histórico de calorias gastas</h3>${expenditureHistory||'<div class="workout-history-empty"><strong>Nenhum gasto registrado</strong><p>Conclua um treino ou registre uma atividade para acompanhar as calorias informadas.</p></div>'}</div><button type="button" class="setting-btn history-back-btn" data-energy-back>Voltar ao início</button>`;
+ const points=energyComparisonWeek(selectedEnergyDate),sunday=weekStartSunday(selectedEnergyDate),saturday=new Date(sunday);saturday.setDate(saturday.getDate()+6);
+ const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}),range=`${fmt.format(sunday).replace('.','')} – ${fmt.format(saturday).replace('.','')}`;
+ const selected=energyDailyValues(selectedEnergyDate);
+ const dayCards=points.map(point=>{
+  const values=energyDailyValues(point.date),hasDetails=values.rows.length>0||hasDietConsumption(point.date);
+  return `<article class="energy-history-day"><div class="energy-history-day-head"><div><strong>${escapeHtml(localDateLabelLong(point.date))}</strong><small>${values.rows.length} treino(s)/atividade(s) · ${(dietConsumptionByDate().get(point.date)?.meals||[]).length} refeição(ões)</small></div><button type="button" class="energy-day-detail-btn" data-energy-day-details="${point.date}" ${hasDetails?'':'disabled'}>Ver detalhes</button></div><div class="energy-history-day-values"><span>Ingeridas <b>${values.intake===null?'—':formatKcal(values.intake)}</b></span><span>Gasto total <b>${values.total===null?'—':formatKcal(values.total)}</b></span></div></article>`;
+ }).join('');
+ extraView.innerHTML=`<div class="view-heading"><small>INGESTÃO E GASTO</small><h2>Comparativo Energético</h2><p>Histórico diário de calorias ingeridas e gasto energético total.</p></div><div class="view-card energy-detail-summary"><div class="energy-selected-day-heading"><strong>${escapeHtml(localDateLabelLong(selectedEnergyDate))}</strong><button type="button" class="setting-btn energy-date-trigger" data-energy-date-trigger>Consultar data</button></div><div class="stat-grid"><div class="stat"><strong>${selected.intake===null?'—':formatKcal(selected.intake)}</strong><span>Calorias ingeridas</span></div><div class="stat"><strong>${selected.basal===null?'—':formatKcal(selected.active)}</strong><span>Calorias ativas</span></div><div class="stat"><strong>${selected.basal===null?'—':formatKcal(selected.basal)}</strong><span>Basal do dia</span></div><div class="stat"><strong>${selected.total===null?'—':formatKcal(selected.total)}</strong><span>Gasto energético total</span></div></div><p class="note">O gasto total diário soma o metabolismo basal estimado com as calorias ativas de treinos e atividades registradas naquele dia. Sem treino ou atividade registrada, a parcela ativa é zero. O metabolismo basal é recalculado com os dados atuais do Perfil e não representa uma medição histórica.</p></div><div class="view-card energy-detail-list"><div class="energy-history-week-heading"><div><h3>Histórico por dia</h3><p class="note">${range} · uma semana</p></div><div class="energy-history-week-nav"><button type="button" class="setting-btn" data-energy-history-week-shift="-7" aria-label="Semana anterior">‹</button><button type="button" class="setting-btn" data-energy-history-week-shift="7" aria-label="Próxima semana">›</button></div></div><div class="energy-history-days">${dayCards}</div></div><button type="button" class="setting-btn history-back-btn" data-energy-back>Voltar ao início</button>`;
  extraView.querySelector('[data-energy-back]').onclick=()=>showMain('inicio');
+ extraView.querySelectorAll('[data-energy-history-week-shift]').forEach(button=>button.onclick=()=>{const next=shiftLocalDate(selectedEnergyDate,Number(button.dataset.energyHistoryWeekShift));setSelectedEnergyDate(next>localDateValue()?localDateValue():next);});
+ extraView.querySelectorAll('[data-energy-day-details]').forEach(button=>button.onclick=()=>openActivityDayDetailsModal(button.dataset.energyDayDetails,{includeMeals:true,rows:activityRows()}));
+ bindEnergyComparisonControls(extraView);
 }
 function renderWeeklyDetail(){
- const now=new Date(),monday=new Date(now);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+ const now=new Date(),monday=weekStartSunday(now);
  const sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);const end=new Date(monday);end.setDate(end.getDate()+7);
  const parseDate=value=>{if(!value)return null;const raw=String(value);const d=/^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(`${raw}T12:00:00`):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
  const inWeek=row=>{const d=parseDate(row.date);return !!d&&d>=monday&&d<end;};
@@ -1605,7 +1667,7 @@ function renderWeeklyDetail(){
  const minutes=rows.reduce((n,r)=>n+(Number(r.durationMinutes)||0),0);
  const calories=rows.reduce((n,r)=>n+(Number(r.caloriesActive)||0),0),distance=runs.reduce((n,r)=>n+(Number(r.distanceKm)||0),0);
  const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'});const range=`${fmt.format(monday).replace('.','')} – ${fmt.format(sunday).replace('.','')}`;
- const days=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+ const days=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
  const daily=days.map((label,i)=>{const start=new Date(monday);start.setDate(start.getDate()+i);const stop=new Date(start);stop.setDate(stop.getDate()+1);const items=rows.filter(row=>{const d=parseDate(row.date);return d&&d>=start&&d<stop;});return `<div class="weekly-detail-day"><strong>${label}</strong><span>${items.length} atividade(s)${items.length?`<small>${items.map(row=>escapeHtml(row.name||row.sourceLabel||'Atividade')).join(' · ')}</small>`:''}</span><b>${items.reduce((n,r)=>n+(Number(r.caloriesActive)||0),0)?formatKcal(items.reduce((n,r)=>n+(Number(r.caloriesActive)||0),0)):'—'}</b></div>`;}).join('');
  const list=rows.map(row=>`<div class="activity-log-item"><span><b>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</b><small>${dateLabel(row.date)} · ${row.durationMinutes} min · ${row.sourceLabel}</small></span><strong>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</strong></div>`).join('');
  extraView.innerHTML=`<div class="view-heading"><small>SEU RITMO, SUA EVOLUÇÃO</small><h2>Resumo semanal</h2><p>${range}</p></div><div class="view-card"><div class="stat-grid"><div class="stat"><strong>${workouts.length}</strong><span>Treinos</span></div><div class="stat"><strong>${runs.length}</strong><span>Atividades livres</span></div><div class="stat"><strong>${Math.floor(minutes/60)}h ${Math.round(minutes%60)}min</strong><span>Tempo ativo</span></div><div class="stat"><strong>${distance.toLocaleString('pt-BR',{maximumFractionDigits:1})} km</strong><span>Distância</span></div><div class="stat"><strong>${calories?formatKcal(calories):'—'}</strong><span>Calorias registradas</span></div></div></div><div class="view-card weekly-detail-days"><h3>Atividades por dia</h3>${daily}</div><div class="view-card activity-history-card"><h3>Atividades da semana</h3>${list||'<div class="workout-history-empty"><strong>Nenhuma atividade nesta semana</strong><p>Seus treinos e atividades registrados aparecerão aqui.</p></div>'}</div><button type="button" class="setting-btn history-back-btn" data-week-back>Voltar ao início</button>`;
@@ -1668,11 +1730,9 @@ function renderHome(){
  const dateShort=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'});
  const weekRange=`${dateShort.format(monday).replace('.','')} – ${dateShort.format(sunday).replace('.','')}`;
  const weekdayLabels=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
- const energyDays=energyComparisonWeek(now);
- const weekIntake=energyDays.reduce((sum,row)=>sum+(Number(row.intake)||0),0);
- const weekExpenditure=energyDays.reduce((sum,row)=>sum+(Number(row.burn)||0),0);
+ const energyDays=energyComparisonWeek(selectedEnergyDate);
  const showHomeEnergyComparison=energyComparisonHasData(energyDays);
- const homeEnergyCard=showHomeEnergyComparison?`<section class="home-section home-energy-card"><div class="home-section-head"><div><span class="eyebrow">SEGUNDA A DOMINGO</span><h2>Comparativo Energético</h2></div></div><div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(energyDays)}<div class="home-energy-week-total"><div class="home-energy-total-row"><span>Calorias ingeridas</span><strong>${formatKcal(weekIntake)}</strong></div><div class="home-energy-total-row"><span>Gasto energético total</span><strong>${formatKcal(weekExpenditure)}</strong></div></div><div class="energy-explanation"><p class="note">O gasto total considera o metabolismo basal estimado e as calorias ativas registradas. Valores aproximados.</p><details><summary><span class="energy-more-label">Ver mais</span><span class="energy-less-label">Ver menos</span></summary><p class="note">A ingestão considera refeições marcadas como consumidas. O gasto total soma o metabolismo basal estimado (calorias em repouso) e as calorias ativas registradas em treinos e atividades. Metabolismo basal estimado: ${formatKcal(basalCaloriesEstimate())} por dia. Dias sem alimentação registrada são omitidos do comparativo; os valores são aproximados.</p></details></div><button type="button" class="setting-btn progress-energy-detail-link" data-home-route="energia">Ver detalhes</button></section>`:'';
+ const homeEnergyCard=showHomeEnergyComparison?`<section class="home-section home-energy-card"><div class="home-section-head"><div><span class="eyebrow">DOMINGO A SÁBADO</span><h2>Comparativo Energético</h2></div></div><div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(energyDays,selectedEnergyDate)}${energyComparisonControlsMarkup(energyDays,selectedEnergyDate)}<div class="energy-explanation"><p class="note">Selecione um dia abaixo do gráfico para consultar os totais diários. Valores aproximados.</p><details><summary><span class="energy-more-label">Ver mais</span><span class="energy-less-label">Ver menos</span></summary><p class="note">A ingestão considera refeições marcadas como consumidas. O gasto total de cada dia inclui o metabolismo basal estimado (calorias em repouso) e as calorias ativas registradas em treinos e atividades. A ingestão aparece somente nos dias com refeições marcadas como consumidas. Metabolismo basal estimado com os dados atuais do Perfil: ${formatKcal(basalCaloriesEstimate())} por dia.</p></details></div><button type="button" class="setting-btn progress-energy-detail-link" data-home-route="energia">Ver detalhes</button></section>`:'';
  const greeting=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
  const preferredName=String(prefs.displayName||'').trim();
  // Usa apenas registros datados de ontem para personalizar a mensagem motivacional.
@@ -1879,6 +1939,7 @@ function renderHome(){
   const summary=$('#homeMeasureSummary');if(summary)summary.innerHTML=`<div><span>Último registro</span><strong>${last?last.toLocaleString('pt-BR',{maximumFractionDigits:1})+' cm':'—'}</strong></div><div><span>Variação total</span><strong>${points.length>1?(delta>0?'+':'')+delta.toFixed(1).replace('.',',')+' cm':'—'}</strong></div>`;
   const chart=$('#homeMeasureChart');if(chart)chart.innerHTML=trendChart(points,'home-measure-chart',`Registre ${measureOptions.find(([key])=>key===selectedMeasure)?.[1].toLowerCase()||'medidas'} em semanas diferentes no menu Progresso para visualizar a evolução.`);
  });
+ bindEnergyComparisonControls(homeView);
 }
 function openGeneratorFromHome(){
  showMain('treinos');
@@ -2365,7 +2426,7 @@ function openWorkoutFinishDialog(){
   const duration=Number(modal.querySelector('#finishDuration').value),met=Number(modal.querySelector('#finishMet').value);
   if(!Number.isFinite(duration)||duration<1||duration>600){showAppToast('Informe uma duração entre 1 e 600 minutos.','error');return;}
   const estimate=bodyProfile.weight>0?calculateMETCalories(met,bodyProfile.weight,duration):null;
-  activityLog.push({id:uid('activity'),kind:'workout',workoutId:current.id,name:current.name,date:new Date().toISOString(),durationMinutes:duration,met,weightKg:bodyProfile.weight||null,caloriesGross:estimate?.gross??null,caloriesActive:estimate?.active??null});
+  activityLog.push({id:uid('activity'),kind:'workout',workoutId:current.id,name:current.name,date:new Date().toISOString(),durationMinutes:duration,met,weightKg:bodyProfile.weight||null,caloriesGross:estimate?.gross??null,caloriesActive:estimate?.active??null,exerciseSnapshot:current.items.map(item=>({name:String(item.name||'Exercício'),series:Number(item.series)||0,reps:String(item.reps||''),kind:String(item.kind||'')}))});
   localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
   if(!completed.includes(current.id))completed.push(current.id);
   localStorage.setItem('doneDays',JSON.stringify(completed));workoutStartedAt=null;close();
@@ -3135,7 +3196,7 @@ async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=
    if(typeof onProgress==='function')onProgress({status:'download',found:0});
    // The repository workflow downloads and validates the shared catalog server-side,
    // where the Open Food Facts custom User-Agent can be sent correctly.
-   const response=await fetch('./data/industrial-products.json?v=1.27.1',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   const response=await fetch('./data/industrial-products.json?v=1.28.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
    if(response.ok){
     const payload=await response.json();
     const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
@@ -3774,13 +3835,13 @@ function renderProgress(){
  const intakeMealsCount=intakeRecords.length;
  const intakeChart=dietIntakeBarChart(intakeGroups);
  const intakeHistory=dietConsumptionHistoryList(intakeGroups,'Nenhuma ingestão registrada','Marque refeições como consumidas na tela Minha Dieta para alimentar este histórico.');
- const progressEnergyDays=energyComparisonWeek(new Date());
+ const progressEnergyDays=energyComparisonWeek(selectedEnergyDate);
  const progressEnergyIntake=progressEnergyDays.reduce((sum,row)=>sum+(Number(row.intake)||0),0);
  const progressEnergyExpenditure=progressEnergyDays.reduce((sum,row)=>sum+(Number(row.burn)||0),0);
  const progressEnergyBasal=basalCaloriesEstimate();
  const showProgressEnergyComparison=energyComparisonHasData(progressEnergyDays);
- const progressEnergyChart=showProgressEnergyComparison?`<div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(progressEnergyDays)}<div class="home-energy-week-total"><div class="home-energy-total-row"><span>Calorias ingeridas</span><strong>${Math.round(progressEnergyIntake).toLocaleString('pt-BR')} kcal</strong></div><div class="home-energy-total-row"><span>Gasto energético total</span><strong>${Math.round(progressEnergyExpenditure).toLocaleString('pt-BR')} kcal</strong></div></div><div class="energy-explanation"><p class="note">O gasto total considera o metabolismo basal e as calorias ativas registradas. Valores aproximados.</p><details><summary><span class="energy-more-label">Ver mais</span><span class="energy-less-label">Ver menos</span></summary><p class="note">O gasto total é calculado pela soma do metabolismo basal estimado e das calorias ativas registradas em treinos e atividades. Metabolismo basal estimado: ${formatKcal(progressEnergyBasal)} por dia. Dias sem alimentação registrada são omitidos do comparativo; os valores são aproximados.</p></details></div>`:'';
- const weekNow=new Date(),weekStart=new Date(weekNow);weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+7);
+ const progressEnergyChart=showProgressEnergyComparison?`<div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(progressEnergyDays,selectedEnergyDate)}${energyComparisonControlsMarkup(progressEnergyDays,selectedEnergyDate)}<div class="energy-explanation"><p class="note">Selecione um dia abaixo do gráfico para consultar os totais diários. Valores aproximados.</p><details><summary><span class="energy-more-label">Ver mais</span><span class="energy-less-label">Ver menos</span></summary><p class="note">O gasto total de cada dia inclui o metabolismo basal estimado e as calorias ativas registradas em treinos e atividades. A ingestão aparece somente nos dias com refeições marcadas como consumidas. Metabolismo basal estimado com os dados atuais do Perfil: ${formatKcal(progressEnergyBasal)} por dia.</p></details></div>`:'';
+ const weekNow=new Date(),weekStart=weekStartSunday(weekNow);const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+7);
  const parseProgressDate=value=>{if(!value)return null;const raw=String(value);const d=/^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(`${raw}T12:00:00`):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
  const thisWeek=allRows.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=weekStart&&d<weekEnd;});
  const weekWorkouts=activityLog.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=weekStart&&d<weekEnd;});
@@ -3788,7 +3849,7 @@ function renderProgress(){
  const weekMinutes=thisWeek.reduce((n,row)=>n+(Number(row.durationMinutes)||0),0);
  const weekDistance=weekRuns.reduce((n,row)=>n+(Number(row.distanceKm)||0),0);
  const weekCalories=thisWeek.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0);
- const weekDays=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((label,i)=>{const day=new Date(weekStart);day.setDate(day.getDate()+i);const stop=new Date(day);stop.setDate(stop.getDate()+1);const rows=thisWeek.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=day&&d<stop;});return `<div class="weekly-detail-day"><strong>${label}</strong><span>${rows.length} atividade(s)${rows.length?`<small>${rows.map(row=>escapeHtml(row.name||row.sourceLabel||'Atividade')).join(' · ')}</small>`:''}</span><b>${rows.length?formatKcal(rows.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0)):'—'}</b></div>`;}).join('');
+ const weekDays=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((label,i)=>{const day=new Date(weekStart);day.setDate(day.getDate()+i);const stop=new Date(day);stop.setDate(stop.getDate()+1);const rows=thisWeek.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=day&&d<stop;});return `<div class="weekly-detail-day"><strong>${label}</strong><span>${rows.length} atividade(s)${rows.length?`<small>${rows.map(row=>escapeHtml(row.name||row.sourceLabel||'Atividade')).join(' · ')}</small>`:''}</span><b>${rows.length?formatKcal(rows.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0)):'—'}</b></div>`;}).join('');
  const weekRangeLabel=`${new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(weekStart).replace('.','')} – ${new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(weekEnd.getTime()-86400000)).replace('.','')}`;
  const monthlyGroups=new Map();
  allRows.forEach(row=>{const raw=String(row.date||'');const key=/^\d{4}-\d{2}/.test(raw)?raw.slice(0,7):(()=>{const d=parseProgressDate(row.date);return d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`:'';})();if(key){if(!monthlyGroups.has(key))monthlyGroups.set(key,[]);monthlyGroups.get(key).push(row);}});
@@ -3809,6 +3870,7 @@ function renderProgress(){
  const progressEnergyDetails=$('#progressEnergyDetails');if(progressEnergyDetails)progressEnergyDetails.onclick=()=>showMain('energia');
  const progressMeasureSelect=$('#progressMeasureMetric');
  if(progressMeasureSelect)progressMeasureSelect.onchange=()=>{selectedMeasure=progressMeasureSelect.value;localStorage.setItem('measureMetricSelectedV1',JSON.stringify(selectedMeasure));renderProgress();};
+ bindEnergyComparisonControls(extraView);
 }
 function openProgressRecordModal(kind){
  const isWeight=kind==='weight',week=nextProgressWeekFor(kind),date=localDateValue();
@@ -3837,40 +3899,42 @@ function openProgressRecordModal(kind){
  };
 }
 
-function showProgressRecordDatePicker(ownerModal){
- const input=ownerModal?.querySelector('#progressCombinedDate');
- const trigger=ownerModal?.querySelector('#progressCombinedDateTrigger');
- if(!input||!trigger)return;
- const selected=input.value?new Date(`${input.value}T12:00:00`):new Date();
- let shownMonth=new Date(selected.getFullYear(),selected.getMonth(),1);
- const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay progress-date-picker-modal';
- modal.innerHTML=`<section class="modal-sheet app-dialog-sheet calendar-sheet" role="dialog" aria-modal="true" aria-label="Selecionar data do registro"><div class="modal-head"><div><small>MEU PROGRESSO</small><h2>Data do registro</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="calendar-month-head plan-calendar-month-head"><button type="button" data-progress-date-shift="-12" aria-label="Ano anterior">«</button><button type="button" data-progress-date-shift="-1" aria-label="Mês anterior">‹</button><strong id="progressCalendarMonthLabel"></strong><button type="button" data-progress-date-shift="1" aria-label="Próximo mês">›</button><button type="button" data-progress-date-shift="12" aria-label="Ano seguinte">»</button></div><div class="calendar-weekdays"><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span><span>DOM</span></div><div class="calendar-days" id="progressCalendarDays"></div><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="setting-btn" id="progressCalendarToday">Hoje</button></div></section>`;
+function openStandardDatePicker({subtitle='DATA',title='Selecionar data',selectedDate=localDateValue(),minDate=null,maxDate=null,allowClear=false,trigger=null,onSelect=()=>{},onToday=null,onClear=null}={}){
+ const selectedKey=/^\d{4}-\d{2}-\d{2}$/.test(String(selectedDate||''))?String(selectedDate):localDateValue();
+ let shownMonth=dateFromLocalKey(selectedKey);shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth(),1);
+ const minKey=minDate?String(minDate):null,maxKey=maxDate?String(maxDate):null;
+ const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay standard-date-picker-modal';
+ modal.innerHTML=`<section class="modal-sheet app-dialog-sheet calendar-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><div class="modal-head"><div><small>${escapeHtml(subtitle)}</small><h2>${escapeHtml(title)}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="calendar-month-head plan-calendar-month-head"><button type="button" data-standard-month-shift="-12" aria-label="Ano anterior">«</button><button type="button" data-standard-month-shift="-1" aria-label="Mês anterior">‹</button><strong data-standard-month-label></strong><button type="button" data-standard-month-shift="1" aria-label="Próximo mês">›</button><button type="button" data-standard-month-shift="12" aria-label="Ano seguinte">»</button></div><div class="calendar-weekdays"><span>DOM</span><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span></div><div class="calendar-days" data-standard-calendar-days></div><div class="app-dialog-actions calendar-standard-actions"><button type="button" class="app-dialog-cancel">Cancelar</button>${allowClear?'<button type="button" class="setting-btn" data-standard-clear>Limpar data</button>':''}<button type="button" class="setting-btn" data-standard-today>Hoje</button></div></section>`;
  document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
- const close=()=>closeAppDialog(modal);
- modal.querySelector('.modal-close').onclick=close;
- modal.querySelector('.app-dialog-cancel').onclick=close;
- modal.addEventListener('click',event=>{if(event.target===modal)close();});
- const shiftMonth=delta=>{shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()+delta,1);render();};
+ let closed=false;
+ const close=()=>{if(closed)return;closed=true;document.removeEventListener('keydown',onKey);closeAppDialog(modal);};
+ const onKey=event=>{if(event.key==='Escape'&&document.body.contains(modal))close();};
+ document.addEventListener('keydown',onKey);
+ modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ const withinLimits=value=>(!minKey||value>=minKey)&&(!maxKey||value<=maxKey);
  const render=()=>{
-  const year=shownMonth.getFullYear(),month=shownMonth.getMonth();
-  modal.querySelector('#progressCalendarMonthLabel').textContent=monthYearLabel(shownMonth);
-  const first=new Date(year,month,1),offset=(first.getDay()+6)%7,daysInMonth=new Date(year,month+1,0).getDate(),prevDays=new Date(year,month,0).getDate(),cells=[];
+  const year=shownMonth.getFullYear(),month=shownMonth.getMonth();modal.querySelector('[data-standard-month-label]').textContent=monthYearLabel(shownMonth);
+  const first=new Date(year,month,1),offset=first.getDay(),daysInMonth=new Date(year,month+1,0).getDate(),prevDays=new Date(year,month,0).getDate(),cells=[];
   for(let i=0;i<42;i++){
-   let dayDate,other=false;
-   if(i<offset){dayDate=new Date(year,month-1,prevDays-offset+i+1);other=true;}
-   else if(i>=offset+daysInMonth){dayDate=new Date(year,month+1,i-offset-daysInMonth+1);other=true;}
-   else dayDate=new Date(year,month,i-offset+1);
-   const value=localDateValue(dayDate),isSelected=value===input.value,isToday=value===localDateValue();
-   cells.push(`<button type="button" class="calendar-day ${other?'outside-month':''} ${isSelected?'selected':''} ${isToday?'today':''}" data-progress-date="${value}" aria-pressed="${isSelected}">${dayDate.getDate()}</button>`);
+   let date,outside=false;
+   if(i<offset){date=new Date(year,month-1,prevDays-offset+i+1);outside=true;}
+   else if(i>=offset+daysInMonth){date=new Date(year,month+1,i-offset-daysInMonth+1);outside=true;}
+   else date=new Date(year,month,i-offset+1);
+   const value=localDateValue(date),disabled=!withinLimits(value),selected=value===selectedKey,today=value===localDateValue();
+   cells.push(`<button type="button" class="calendar-day ${outside?'outside-month':''} ${selected?'selected':''} ${today?'today':''}" data-standard-calendar-date="${value}" aria-pressed="${selected}" ${disabled?'disabled':''}>${date.getDate()}</button>`);
   }
-  modal.querySelector('#progressCalendarDays').innerHTML=cells.join('');
-  modal.querySelectorAll('[data-progress-date]').forEach(button=>button.onclick=()=>{setDateInputPair(ownerModal,'progressCombinedDateText','progressCombinedDate',button.dataset.progressDate);close();trigger.focus();});
+  modal.querySelector('[data-standard-calendar-days]').innerHTML=cells.join('');
+  modal.querySelectorAll('[data-standard-calendar-date]:not(:disabled)').forEach(button=>button.onclick=()=>{const value=button.dataset.standardCalendarDate;close();onSelect(value);if(trigger?.isConnected)trigger.focus();});
+  const todayButton=modal.querySelector('[data-standard-today]');if(todayButton){todayButton.disabled=!withinLimits(localDateValue());todayButton.onclick=()=>{const value=localDateValue();close();(onToday||onSelect)(value);if(trigger?.isConnected)trigger.focus();};}
  };
- modal.querySelectorAll('[data-progress-date-shift]').forEach(button=>button.onclick=()=>shiftMonth(Number(button.dataset.progressDateShift)));
- modal.querySelector('#progressCalendarToday').onclick=()=>{setDateInputPair(ownerModal,'progressCombinedDateText','progressCombinedDate',localDateValue());close();trigger.focus();};
+ modal.querySelectorAll('[data-standard-month-shift]').forEach(button=>button.onclick=()=>{shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()+Number(button.dataset.standardMonthShift),1);render();});
+ const clear=modal.querySelector('[data-standard-clear]');if(clear)clear.onclick=()=>{close();onClear?.();if(trigger?.isConnected)trigger.focus();};
  render();
 }
-
+function showProgressRecordDatePicker(ownerModal){
+ const input=ownerModal?.querySelector('#progressCombinedDate'),trigger=ownerModal?.querySelector('#progressCombinedDateTrigger');if(!input||!trigger)return;
+ openStandardDatePicker({subtitle:'MEU PROGRESSO',title:'Data do registro',selectedDate:input.value||localDateValue(),trigger,onSelect:value=>setDateInputPair(ownerModal,'progressCombinedDateText','progressCombinedDate',value)});
+}
 
 function openProgressRegistrationModal(){
  const existingWeeks=[...weightLog,...measureLog].map(row=>Number(row.week)||0).filter(Boolean);
@@ -3937,71 +4001,12 @@ function openProgressRegistrationModal(){
 }
 function showBirthDatePicker(){
  const input=$('#birthDateInput'),trigger=$('#birthDateTrigger');if(!input||!trigger)return;
- const todayValue=localDateValue();
- const today=new Date(`${todayValue}T12:00:00`);
- const minDate=new Date(today.getFullYear()-120,today.getMonth(),today.getDate(),12,0,0);
- const selected=input.value?new Date(`${input.value}T12:00:00`):today;
- let shownMonth=new Date(selected.getFullYear(),selected.getMonth(),1);
- const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
- modal.innerHTML=`<section class="modal-sheet app-dialog-sheet calendar-sheet" role="dialog" aria-modal="true" aria-label="Selecionar data de nascimento"><div class="modal-head"><div><small>PERFIL</small><h2>Data de nascimento</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="calendar-month-head birth-calendar-month-head"><button type="button" data-calendar-shift="-12" aria-label="Ano anterior">«</button><button type="button" data-calendar-shift="-1" aria-label="Mês anterior">‹</button><strong id="birthCalendarMonthLabel"></strong><button type="button" data-calendar-shift="1" aria-label="Próximo mês">›</button><button type="button" data-calendar-shift="12" aria-label="Ano seguinte">»</button></div><div class="calendar-weekdays"><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span><span>DOM</span></div><div class="calendar-days" id="birthCalendarDays"></div><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="setting-btn" id="birthCalendarClear">Limpar data</button></div></section>`;
- document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
- const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
- const monthStart=date=>new Date(date.getFullYear(),date.getMonth(),1);
- const monthShift=(date,delta)=>new Date(date.getFullYear(),date.getMonth()+delta,1);
- const render=()=>{
-  const year=shownMonth.getFullYear(),month=shownMonth.getMonth(),currentMonth=monthStart(today),visibleMonth=monthStart(shownMonth);
-  modal.querySelector('#birthCalendarMonthLabel').textContent=monthYearLabel(shownMonth);
-  modal.querySelectorAll('[data-calendar-shift]').forEach(button=>{
-   const delta=Number(button.dataset.calendarShift),target=monthShift(shownMonth,delta);
-   button.disabled=monthStart(target)>currentMonth||target.getFullYear()<minDate.getFullYear()||(target.getFullYear()===minDate.getFullYear()&&target.getMonth()<minDate.getMonth());
-  });
-  const first=new Date(year,month,1),offset=(first.getDay()+6)%7,daysInMonth=new Date(year,month+1,0).getDate(),prevDays=new Date(year,month,0).getDate();
-  const cells=[];
-  for(let i=0;i<42;i++){
-   let date,other=false;
-   if(i<offset){date=new Date(year,month-1,prevDays-offset+i+1);other=true;}
-   else if(i>=offset+daysInMonth){date=new Date(year,month+1,i-offset-daysInMonth+1);other=true;}
-   else date=new Date(year,month,i-offset+1);
-   const value=localDateValue(date),isSelected=value===input.value,isToday=value===todayValue,isDisabled=date>today||date<minDate;
-   cells.push(`<button type="button" class="calendar-day ${other?'outside-month':''} ${isSelected?'selected':''} ${isToday?'today':''}" data-birth-calendar-date="${value}" aria-pressed="${isSelected}" ${isDisabled?'disabled':''}>${date.getDate()}</button>`);
-  }
-  modal.querySelector('#birthCalendarDays').innerHTML=cells.join('');
-  modal.querySelectorAll('[data-birth-calendar-date]:not(:disabled)').forEach(button=>button.onclick=()=>{
-   setDateInputPair(document,'birthDateInputText','birthDateInput',button.dataset.birthCalendarDate);
-   close();
-  });
- };
- modal.querySelectorAll('[data-calendar-shift]').forEach(button=>button.onclick=()=>{shownMonth=monthShift(shownMonth,Number(button.dataset.calendarShift));render();});
- modal.querySelector('#birthCalendarClear').onclick=()=>{setDateInputPair(document,'birthDateInputText','birthDateInput','');close();};
- render();
+ const today=localDateValue(),todayDate=dateFromLocalKey(today),min=new Date(todayDate.getFullYear()-120,todayDate.getMonth(),todayDate.getDate());
+ openStandardDatePicker({subtitle:'PERFIL',title:'Data de nascimento',selectedDate:input.value||today,minDate:localDateValue(min),maxDate:today,allowClear:true,trigger,onSelect:value=>setDateInputPair(document,'birthDateInputText','birthDateInput',value),onClear:()=>setDateInputPair(document,'birthDateInputText','birthDateInput','')});
 }
-
 function showActivityDatePicker(){
- const input=$('#activityDate');if(!input)return;
- const selected=input.value?new Date(`${input.value}T12:00:00`):new Date();
- let shownMonth=new Date(selected.getFullYear(),selected.getMonth(),1);
- const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay activity-date-modal';
- modal.innerHTML=`<section class="modal-sheet app-dialog-sheet calendar-sheet" role="dialog" aria-modal="true" aria-label="Selecionar data da atividade"><div class="modal-head"><div><small>REGISTRO DE ATIVIDADE</small><h2>Escolher data</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="calendar-month-head"><button type="button" data-calendar-shift="-1" aria-label="Mês anterior">‹</button><strong id="calendarMonthLabel"></strong><button type="button" data-calendar-shift="1" aria-label="Próximo mês">›</button></div><div class="calendar-weekdays"><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span><span>DOM</span></div><div class="calendar-days" id="calendarDays"></div><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="setting-btn" id="calendarToday">Hoje</button></div></section>`;
- document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
- const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
- const render=()=>{
-  const year=shownMonth.getFullYear(),month=shownMonth.getMonth();
-  modal.querySelector('#calendarMonthLabel').textContent=monthYearLabel(shownMonth);
-  const first=new Date(year,month,1),offset=(first.getDay()+6)%7,daysInMonth=new Date(year,month+1,0).getDate(),prevDays=new Date(year,month,0).getDate();
-  const cells=[];for(let i=0;i<42;i++){
-   let date,other=false;
-   if(i<offset){date=new Date(year,month-1,prevDays-offset+i+1);other=true;}
-   else if(i>=offset+daysInMonth){date=new Date(year,month+1,i-offset-daysInMonth+1);other=true;}
-   else date=new Date(year,month,i-offset+1);
-   const value=localDateValue(date),isSelected=value===input.value,isToday=value===localDateValue();
-   cells.push(`<button type="button" class="calendar-day ${other?'outside-month':''} ${isSelected?'selected':''} ${isToday?'today':''}" data-calendar-date="${value}" aria-pressed="${isSelected}">${date.getDate()}</button>`);
-  }
-  modal.querySelector('#calendarDays').innerHTML=cells.join('');
-  modal.querySelectorAll('[data-calendar-date]').forEach(button=>button.onclick=()=>{const trigger=$('#activityDateTrigger');setDateInputPair(document,'activityDateText','activityDate',button.dataset.calendarDate);close();trigger?.focus();});
- };
- modal.querySelectorAll('[data-calendar-shift]').forEach(button=>button.onclick=()=>{shownMonth.setMonth(shownMonth.getMonth()+Number(button.dataset.calendarShift));render();});
- modal.querySelector('#calendarToday').onclick=()=>{const today=new Date(),trigger=$('#activityDateTrigger');setDateInputPair(document,'activityDateText','activityDate',localDateValue(today));close();trigger?.focus();};
- render();
+ const input=$('#activityDate'),trigger=$('#activityDateTrigger');if(!input||!trigger)return;
+ openStandardDatePicker({subtitle:'REGISTRO DE ATIVIDADE',title:'Escolher data',selectedDate:input.value||localDateValue(),trigger,onSelect:value=>setDateInputPair(document,'activityDateText','activityDate',value)});
 }
 
 function activityRecordIcon(row){
@@ -4019,7 +4024,21 @@ function activityRecordIcon(row){
 }
 
 function renderRunTracker(){renderActivities();}
+function activityHistoryWeekMarkup(rows,anchorDate=selectedActivityHistoryDate){
+ const sunday=weekStartSunday(anchorDate),saturday=new Date(sunday);saturday.setDate(saturday.getDate()+6);
+ const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}),range=`${fmt.format(sunday).replace('.','')} – ${fmt.format(saturday).replace('.','')}`;
+ const days=Array.from({length:7},(_,index)=>{const date=new Date(sunday);date.setDate(date.getDate()+index);const key=localDateValue(date),items=rows.filter(row=>activityDateKey(row.date)===key),calories=items.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0),minutes=items.reduce((sum,row)=>sum+(Number(row.durationMinutes)||0),0);return `<article class="activity-week-history-day"><div class="activity-week-history-day-head"><div><strong>${escapeHtml(localDateLabelLong(key))}</strong><small>${items.length} atividade(s) · ${minutes?`${minutes} min`: 'sem duração registrada'}</small></div><b>${calories?formatKcal(calories):'—'}</b></div>${items.length?`<p>${items.map(row=>escapeHtml(row.name||row.sourceLabel||'Atividade')).join(' · ')}</p><button type="button" class="activity-day-detail-btn" data-activity-day-details="${key}">Ver detalhes</button>`:'<span class="note">Nenhuma atividade registrada.</span>'}</article>`;}).join('');
+ return `<div class="activity-history-week-controls"><div class="activity-history-week-nav"><button type="button" class="setting-btn" data-activity-week-shift="-7" aria-label="Semana anterior">‹</button><strong>${range}</strong><button type="button" class="setting-btn" data-activity-week-shift="7" aria-label="Próxima semana">›</button></div><button type="button" class="setting-btn energy-date-trigger" data-activity-date-trigger>Consultar data · ${dateInputDisplay(anchorDate)}</button></div><div class="activity-week-history-days">${days}</div>`;
+}
+function bindActivityHistoryControls(container,rows){
+ container.querySelectorAll('[data-activity-week-shift]').forEach(button=>button.onclick=()=>{const next=shiftLocalDate(selectedActivityHistoryDate,Number(button.dataset.activityWeekShift));selectedActivityHistoryDate=next>localDateValue()?localDateValue():next;renderActivities();});
+ const dateButton=container.querySelector('[data-activity-date-trigger]');if(dateButton)dateButton.onclick=()=>openStandardDatePicker({subtitle:'ATIVIDADES LIVRES',title:'Consultar histórico',selectedDate:selectedActivityHistoryDate,maxDate:localDateValue(),trigger:dateButton,onSelect:value=>{selectedActivityHistoryDate=value;renderActivities();}});
+ container.querySelectorAll('[data-activity-day-details]').forEach(button=>button.onclick=()=>openActivityDayDetailsModal(button.dataset.activityDayDetails,{includeMeals:false,rows}));
+}
+
 function renderActivities(){
+ // A troca de semana/data re-renderiza a tela; remova o modal antigo para evitar IDs duplicados.
+ document.querySelectorAll('.activity-entry-modal').forEach(modal=>modal.remove());
  const rows=activityRows();
  const freeRows=rows.filter(row=>row.recordType!=='workout');
  const totalMinutes=freeRows.reduce((sum,row)=>sum+(Number(row.durationMinutes)||0),0);
@@ -4072,7 +4091,7 @@ function renderActivities(){
   </form>
  </div>
  <div class="view-card run-history-card activity-history-card"><div class="home-section-head"><div><span class="eyebrow">HISTÓRICO COMPLETO</span><h3>Suas atividades livres</h3></div><span class="run-history-count">${rows.length} registro(s)</span></div>
-  ${history?`<div class="run-record-list">${history}</div>`:'<div class="run-empty-state"><span>✦</span><strong>Nenhuma atividade registrada</strong><p>Comece registrando uma caminhada, corrida ou outro exercício para acompanhar sua rotina.</p></div>'}
+  ${activityHistoryWeekMarkup(rows,selectedActivityHistoryDate)}
  </div>`;
  const activityFormCard=extraView.querySelector('.activity-form-card');
  const activityModal=document.createElement('div');activityModal.className='app-modal app-dialog-overlay activity-entry-modal';
@@ -4083,6 +4102,7 @@ function renderActivities(){
  extraView.querySelector('#activityOpenEntry').onclick=()=>{activityModal.classList.add('is-visible');activityModal.querySelector('#activityType')?.focus();};
  activityModal.querySelector('.modal-close').onclick=closeActivityModal;activityModal.querySelector('.activity-cancel-btn').onclick=closeActivityModal;activityModal.addEventListener('click',event=>{if(event.target===activityModal)closeActivityModal();});bindDateTextInput(activityModal,'activityDateText','activityDate');
  activityModal.querySelector('#activityDateTrigger').onclick=showActivityDatePicker;
+ bindActivityHistoryControls(extraView,rows);
  const type=$('#activityType'),environment=$('#activityEnvironment'),other=$('#activityOther'),otherWrap=$('#activityOtherWrap'),equipmentWrap=$('#activityEquipmentWrap'),equipment=$('#activityEquipment');
  let activityCalcMode='';
  const duration=()=>((Number($('#activityHours').value)||0)*60)+(Number($('#activityMinutes').value)||0);
@@ -4450,19 +4470,7 @@ function showTextInputDialog({title,message,value='',placeholder='Digite aqui',c
 }
 function showPlanStartDatePicker(generatorModal){
  const input=generatorModal.querySelector('#planStartDateInput'),trigger=generatorModal.querySelector('#planStartDateTrigger');if(!input||!trigger)return;
- const selected=input.value?new Date(`${input.value}T12:00:00`):new Date();let shownMonth=new Date(selected.getFullYear(),selected.getMonth(),1);
- const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
- modal.innerHTML=`<section class="modal-sheet app-dialog-sheet calendar-sheet" role="dialog" aria-modal="true" aria-label="Selecionar início do plano"><div class="modal-head"><div><small>PLANEJAMENTO</small><h2>Início do plano</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="calendar-month-head plan-calendar-month-head"><button type="button" data-plan-calendar-shift="-12" aria-label="Ano anterior">«</button><button type="button" data-plan-calendar-shift="-1" aria-label="Mês anterior">‹</button><strong id="planCalendarMonthLabel"></strong><button type="button" data-plan-calendar-shift="1" aria-label="Próximo mês">›</button><button type="button" data-plan-calendar-shift="12" aria-label="Ano seguinte">»</button></div><div class="calendar-weekdays"><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span><span>DOM</span></div><div class="calendar-days" id="planCalendarDays"></div><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="setting-btn" id="planCalendarToday">Hoje</button></div></section>`;
- document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
- const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',event=>{if(event.target===modal)close();});
- const render=()=>{
-  const year=shownMonth.getFullYear(),month=shownMonth.getMonth();modal.querySelector('#planCalendarMonthLabel').textContent=monthYearLabel(shownMonth);
-  const offset=(new Date(year,month,1).getDay()+6)%7,daysInMonth=new Date(year,month+1,0).getDate(),prevDays=new Date(year,month,0).getDate(),cells=[];
-  for(let i=0;i<42;i++){const day=i-offset+1,cellDate=day<1?new Date(year,month-1,prevDays+day):day>daysInMonth?new Date(year,month+1,day-daysInMonth):new Date(year,month,day);const value=localDateValue(new Date(cellDate.getFullYear(),cellDate.getMonth(),cellDate.getDate(),12));const outside=cellDate.getMonth()!==month;cells.push(`<button type="button" class="calendar-day ${outside?'outside':''} ${value===input.value?'selected':''}" data-plan-date="${value}">${cellDate.getDate()}</button>`);}
-  modal.querySelector('#planCalendarDays').innerHTML=cells.join('');modal.querySelectorAll('[data-plan-date]').forEach(button=>button.onclick=()=>{setDateInputPair(generatorModal,'planStartDateText','planStartDateInput',button.dataset.planDate);close();});
- };
- modal.querySelectorAll('[data-plan-calendar-shift]').forEach(button=>button.onclick=()=>{shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()+Number(button.dataset.planCalendarShift),1);render();});
- modal.querySelector('#planCalendarToday').onclick=()=>{const today=localDateValue();setDateInputPair(generatorModal,'planStartDateText','planStartDateInput',today);close();};render();
+ openStandardDatePicker({subtitle:'PLANEJAMENTO',title:'Início do plano',selectedDate:input.value||localDateValue(),trigger,onSelect:value=>setDateInputPair(generatorModal,'planStartDateText','planStartDateInput',value)});
 }
 function equipmentAllowedForPlan(item,access){
  const group=item.equipmentGroup||'Outros';
@@ -4802,6 +4810,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.27.1',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.28.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
