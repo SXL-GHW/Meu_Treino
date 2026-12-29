@@ -1449,7 +1449,7 @@ function activeCaloriesByDate(){
 }
 function hasDietConsumption(date){
  const meals=dietConsumptionLog?.[date]||{};
- return Object.values(meals).some(item=>item&&Number(item.kcal)>0);
+ return Object.values(meals).some(item=>item&&(Number(item.kcal)>0||(item.outOfDiet===true&&Array.isArray(item.items)&&item.items.length>0)));
 }
 function dateFromLocalKey(value,fallback=new Date()){
  const raw=String(value||'');
@@ -1533,7 +1533,7 @@ function dietConsumptionRecords(){
  Object.entries(dietConsumptionLog||{}).forEach(([date,meals])=>{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!meals||typeof meals!=='object')return;
   Object.entries(meals).forEach(([mealId,record])=>{
-   if(!record||!(Number(record.kcal)>0))return;
+   if(!record||(!(Number(record.kcal)>0)&&!(record.outOfDiet===true&&Array.isArray(record.items)&&record.items.length>0)))return;
    records.push({...record,date,mealId});
   });
  });
@@ -1549,21 +1549,30 @@ function dietConsumptionByDate(){
  return groups;
 }
 function dietHistoryDateLabel(date){return historyDateLabel(date);}
+function dietConsumptionMealLabel(record){
+ const slotId=record?.mealSlotId||record?.mealId;
+ return record?.mealLabel||DIET_MEALS?.find(item=>item.id===slotId)?.label||'Refeição';
+}
 function dietConsumptionMealDetailsMarkup(date,record){
- const mealLabel=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
- const foods=Array.isArray(record.items)?record.items.map(item=>`<div class="diet-intake-detail-food"><span>${escapeHtml(item.name||'Alimento')}</span><b>${dietRound(item.grams)} ${escapeHtml(item.unit||'g')}</b></div>`).join(''):'';
+ const mealLabel=dietConsumptionMealLabel(record);
+ const outsideBadge=record?.outOfDiet===true?'<span class="diet-outside-meal-badge">Fora da dieta</span>':'';
+ const foods=Array.isArray(record.items)?record.items.map(item=>{
+  const nutrition=[['P',item.p],['C',item.c],['G',item.f]].filter(([,value])=>Number(value)>0).map(([label,value])=>`${label} ${dietRound(value,1)} g`).join(' · ');
+  const foodMeta=[Number(item.kcal)>0?`${dietRound(item.kcal)} kcal`:'',nutrition].filter(Boolean).join(' · ');
+  return `<div class="diet-intake-detail-food"><span><strong>${escapeHtml(item.name||'Alimento')}</strong>${foodMeta?`<small>${escapeHtml(foodMeta)}</small>`:''}</span><b>${dietRound(item.grams)} ${escapeHtml(item.unit||'g')}</b></div>`;
+ }).join(''):'';
  const macros=[['Proteínas',record.p],['Carboidratos',record.c],['Gorduras',record.f]].filter(([,value])=>Number(value)>0).map(([label,value])=>`<span>${label}<b>${dietRound(value,1)} g</b></span>`).join('');
  const optionName=record.optionName?`<p class="diet-intake-detail-option">${escapeHtml(record.optionName)}</p>`:'';
  const nutrientDetails=dietNutrientDetailsMarkup(record,'diet-history-nutrients');
  return `<article class="diet-intake-day diet-intake-day-expanded diet-intake-meal-detail-card">
-  <div class="diet-intake-day-head"><div class="diet-intake-detail-heading"><strong>${escapeHtml(mealLabel)}</strong><small>${escapeHtml(dietHistoryDateLabel(date))}</small></div><b>${formatKcal(record.kcal)}</b></div>
+  <div class="diet-intake-day-head"><div class="diet-intake-detail-heading"><strong>${escapeHtml(mealLabel)}</strong>${outsideBadge}<small>${escapeHtml(dietHistoryDateLabel(date))}</small></div><b>${formatKcal(record.kcal)}</b></div>
   ${optionName}<section class="diet-intake-detail-section"><h3>Alimentos da refeição</h3>${foods?`<div class="diet-intake-detail-food-list">${foods}</div>`:'<p class="note">Este registro não possui a lista de alimentos detalhada.</p>'}</section>
   ${macros?`<div class="diet-intake-macro-summary">${macros}</div>`:''}${nutrientDetails}
  </article>`;
 }
 function openDietConsumptionMealDetailsModal(date,record){
  if(!record)return;
- const mealLabel=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
+ const mealLabel=dietConsumptionMealLabel(record);
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-history-details-modal';
  modal.innerHTML=`<section class="modal-sheet diet-history-details-sheet" role="dialog" aria-modal="true" aria-label="Detalhes de ${escapeHtml(mealLabel)}">
   <div class="modal-head"><div><small>${escapeHtml(dietHistoryDateLabel(date))}</small><h2>Detalhes da refeição</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
@@ -1609,8 +1618,8 @@ function openDietConsumptionDayDetailsModal(date){
  const day=dietConsumptionByDate().get(date),meals=day?.meals||[];
  if(!meals.length)return;
  const mealRows=meals.map(record=>{
-  const label=DIET_MEALS?.find(item=>item.id===record.mealId)?.label||record.mealLabel||'Refeição';
-  return `<article class="diet-intake-history-meal"><div class="diet-intake-history-meal-main"><strong>${escapeHtml(label)}</strong><b>${formatKcal(record.kcal)}</b></div><button type="button" class="diet-history-detail-btn" data-diet-day-meal-detail="${escapeHtml(record.mealId)}">Ver detalhes</button></article>`;
+  const label=dietConsumptionMealLabel(record),outsideBadge=record?.outOfDiet===true?'<small class="diet-outside-meal-badge">Fora da dieta</small>':'';
+  return `<article class="diet-intake-history-meal"><div class="diet-intake-history-meal-main"><strong>${escapeHtml(label)}</strong>${outsideBadge}<b>${formatKcal(record.kcal)}</b></div><button type="button" class="diet-history-detail-btn" data-diet-day-meal-detail="${escapeHtml(record.mealId)}">Ver detalhes</button></article>`;
  }).join('');
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-history-details-modal';
  modal.innerHTML=`<section class="modal-sheet diet-history-details-sheet" role="dialog" aria-modal="true" aria-label="Refeições de ${escapeHtml(historyDateLabel(date))}"><div class="modal-head"><div><small>${escapeHtml(historyDateLabel(date))}</small><h2>Refeições do dia</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><div class="diet-history-details-content"><div class="diet-intake-history-meals">${mealRows}</div><div class="diet-intake-day-head diet-history-day-total"><span>Total consumido</span><b>${formatKcal(day.kcal)}</b></div></div><div class="app-dialog-actions"><button type="button" class="primary-btn app-dialog-confirm">Fechar</button></div></section>`;
@@ -2991,6 +3000,91 @@ function openDietGeneratorModal(){
   if(dietPlan){close();showAppDialog({title:'Atualizar sugestão de dieta?',message:'A nova sugestão substituirá as quantidades e edições manuais do plano atual. A ingestão já registrada continuará no histórico.',confirmLabel:'Atualizar sugestão',cancelLabel:'Manter plano atual',onConfirm:build});}else build();
  };
 }
+function outsideDietFoodSnapshot(item){
+ const food=dietFoodForCalculation(item.foodId);if(!food)return null;
+ const amount=Math.max(0,Number(item.grams)||0),factor=dietFoodAmountFactor(food,amount);
+ return {
+  name:String(food.name||'Alimento'),grams:amount,unit:food.measureUnit==='ml'?'ml':'g',
+  kcal:Math.max(0,Number(food.kcal)||0)*factor,p:Math.max(0,Number(food.p)||0)*factor,
+  c:Math.max(0,Number(food.c)||0)*factor,f:Math.max(0,Number(food.f)||0)*factor,
+  sourceName:String(food.sourceName||food.source||''),sourceUrl:String(food.sourceUrl||''),
+  barcode:String(food.barcode||''),brand:String(food.brand||'')
+ };
+}
+function openDietOutsideMealModal(){
+ const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay diet-outside-meal-modal';
+ modal.innerHTML=`<section class=\"modal-sheet diet-outside-meal-sheet\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Registrar refeição fora da dieta\">
+  <div class=\"modal-head\"><div><small>REGISTRO ALIMENTAR · ${escapeHtml(historyDateLabel(localDateValue()))}</small><h2>Refeição fora da dieta</h2></div><button type=\"button\" class=\"modal-close\" aria-label=\"Fechar\">×</button></div>
+  <p class=\"app-dialog-message\">Registre o que você consumiu. Este lançamento será somado ao histórico e ao comparativo energético, sem alterar sua sugestão de dieta.</p>
+  <label class=\"diet-outside-meal-slot\">Qual refeição foi realizada?<select id=\"dietOutsideMealSlot\"><option value=\"\" selected disabled>Selecione uma refeição</option>${DIET_MEALS.map(meal=>`<option value=\"${escapeHtml(meal.id)}\">${escapeHtml(meal.label)}</option>`).join('')}</select></label>
+  <div class=\"diet-outside-meal-foods-head\"><strong>Alimentos consumidos</strong><span id=\"dietOutsideFoodCount\">Nenhum alimento adicionado</span></div>
+  <div class=\"diet-outside-meal-food-list\" id=\"dietOutsideMealFoodList\"><p class=\"note\">Adicione os alimentos e informe a quantidade consumida.</p></div>
+  <button type=\"button\" class=\"setting-btn diet-outside-add-food\" id=\"dietOutsideAddFood\">Adicionar alimento</button>
+  <div class=\"diet-outside-meal-totals\" id=\"dietOutsideMealTotals\"><div><span>Calorias</span><strong>0 kcal</strong></div><div><span>Proteínas</span><strong>0 g</strong></div><div><span>Carboidratos</span><strong>0 g</strong></div><div><span>Gorduras</span><strong>0 g</strong></div></div>
+  <p class=\"note diet-outside-meal-note\">Os valores são estimativas com base nos alimentos selecionados e nas quantidades informadas. Confira rótulos de produtos industrializados.</p>
+  <div class=\"app-dialog-actions\"><button type=\"button\" class=\"app-dialog-cancel\">Cancelar</button><button type=\"button\" class=\"primary-btn app-dialog-confirm\" id=\"dietOutsideSave\" disabled>Salvar refeição</button></div>
+ </section>`;
+ document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
+ const close=()=>closeAppDialog(modal);
+ modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;
+ modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ const foodList=modal.querySelector('#dietOutsideMealFoodList'),totalsBox=modal.querySelector('#dietOutsideMealTotals'),saveButton=modal.querySelector('#dietOutsideSave'),countLabel=modal.querySelector('#dietOutsideFoodCount');
+ const draft=[];
+ const calculate=()=>dietFoodTotals(draft);
+ const updateTotals=()=>{
+  const totals=calculate();
+  totalsBox.innerHTML=`<div><span>Calorias</span><strong>${formatKcal(totals.kcal)}</strong></div><div><span>Proteínas</span><strong>${dietRound(totals.p,1)} g</strong></div><div><span>Carboidratos</span><strong>${dietRound(totals.c,1)} g</strong></div><div><span>Gorduras</span><strong>${dietRound(totals.f,1)} g</strong></div>`;
+  countLabel.textContent=draft.length?`${draft.length} ${draft.length===1?'alimento':'alimentos'}`:'Nenhum alimento adicionado';
+  saveButton.disabled=!modal.querySelector('#dietOutsideMealSlot').value||!draft.some(item=>Number(item.grams)>0&&dietFoodForCalculation(item.foodId));
+ };
+ const renderFoods=()=>{
+  if(!draft.length){foodList.innerHTML='<p class=\"note\">Adicione os alimentos e informe a quantidade consumida.</p>';updateTotals();return;}
+  foodList.innerHTML=draft.map((item,index)=>{
+   const food=dietFoodForCalculation(item.foodId);if(!food)return '';
+   const unit=food.measureUnit==='ml'?'ml':'g',factor=dietFoodAmountFactor(food,item.grams),kcal=(Number(food.kcal)||0)*factor;
+   return `<article class=\"diet-outside-food-row\" data-outside-food-row=\"${index}\"><div class=\"diet-outside-food-info\"><strong>${escapeHtml(food.name)}</strong><small>${dietRound(kcal)} kcal · P ${dietRound((Number(food.p)||0)*factor,1)} g · C ${dietRound((Number(food.c)||0)*factor,1)} g · G ${dietRound((Number(food.f)||0)*factor,1)} g</small></div><div class=\"diet-outside-food-controls\"><label>Quantidade (${unit})<input type=\"number\" min=\"0.1\" max=\"10000\" step=\"1\" inputmode=\"decimal\" value=\"${escapeHtml(String(item.grams))}\" data-outside-food-quantity=\"${index}\"></label><button type=\"button\" class=\"diet-outside-food-remove\" data-outside-food-remove=\"${index}\" aria-label=\"Remover ${escapeHtml(food.name)}\">Remover</button></div></article>`;
+  }).join('');
+  foodList.querySelectorAll('[data-outside-food-quantity]').forEach(input=>{
+   input.addEventListener('input',()=>{
+    const index=Number(input.dataset.outsideFoodQuantity),amount=Number(input.value);
+    if(!draft[index])return;
+    draft[index].grams=Number.isFinite(amount)&&amount>=0?Math.min(10000,amount):0;
+    const row=input.closest('[data-outside-food-row]'),food=dietFoodForCalculation(draft[index].foodId),factor=food?dietFoodAmountFactor(food,draft[index].grams):0;
+    const label=row?.querySelector('.diet-outside-food-info small');
+    if(label&&food)label.textContent=`${dietRound((Number(food.kcal)||0)*factor)} kcal · P ${dietRound((Number(food.p)||0)*factor,1)} g · C ${dietRound((Number(food.c)||0)*factor,1)} g · G ${dietRound((Number(food.f)||0)*factor,1)} g`;
+    updateTotals();
+   });
+  });
+  foodList.querySelectorAll('[data-outside-food-remove]').forEach(button=>button.onclick=()=>{draft.splice(Number(button.dataset.outsideFoodRemove),1);renderFoods();});
+  updateTotals();
+ };
+ modal.querySelector('#dietOutsideMealSlot').onchange=updateTotals;
+ modal.querySelector('#dietOutsideAddFood').onclick=()=>openDietFoodPickerModal(food=>{
+  if(!food?.id)return;
+  const defaultAmount=Math.max(1,Number(food.servingAmount)||Number(food.unitGrams)||100);
+  draft.push({foodId:food.id,grams:defaultAmount});renderFoods();
+ });
+ saveButton.onclick=()=>{
+  const selected=DIET_MEALS.find(meal=>meal.id===modal.querySelector('#dietOutsideMealSlot').value);
+  const items=draft.filter(item=>Number(item.grams)>0).map(outsideDietFoodSnapshot).filter(Boolean);
+  if(!selected||!items.length){showAppToast('Adicione ao menos um alimento antes de salvar.');return;}
+  const totals=calculate(),date=localDateValue();
+  if(!dietConsumptionLog||typeof dietConsumptionLog!=='object'||Array.isArray(dietConsumptionLog))dietConsumptionLog={};
+  if(!dietConsumptionLog[date]||typeof dietConsumptionLog[date]!=='object'||Array.isArray(dietConsumptionLog[date]))dietConsumptionLog[date]={};
+  const recordId=`outside-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+  dietConsumptionLog[date][recordId]={
+   outOfDiet:true,mealSlotId:selected.id,mealLabel:selected.label,recordType:'outside_diet',
+   kcal:Math.max(0,Number(totals.kcal)||0),p:Math.max(0,Number(totals.p)||0),c:Math.max(0,Number(totals.c)||0),f:Math.max(0,Number(totals.f)||0),
+   nutrients:JSON.parse(JSON.stringify(totals.nutrients||{})),items,recordedAt:new Date().toISOString()
+  };
+  try{localStorage.setItem('dietConsumptionLogV1',JSON.stringify(dietConsumptionLog));}
+  catch(error){delete dietConsumptionLog[date][recordId];if(!Object.keys(dietConsumptionLog[date]||{}).length)delete dietConsumptionLog[date];showAppToast('Não foi possível salvar. O armazenamento do aparelho pode estar cheio.');return;}
+  selectedDietHistoryDate=date;close();renderDiet();renderHome();
+  showAppToast('Refeição fora da dieta registrada no histórico.','success');
+ };
+ updateTotals();
+}
+
 function renderDiet(){
  const profileComplete=isDietProfileComplete();
  const estimate=profileComplete?dietEstimate():null;
@@ -3015,11 +3109,12 @@ function renderDiet(){
  const dietTopActions=profileComplete&&(estimate||dietPlan)?`<div class="diet-top-actions ${estimate&&dietPlan?'':'diet-top-actions-single'}">${estimate?`<button type="button" class="workout-generator-shortcut diet-open-generator" id="dietOpenGenerator" aria-label="${dietPlan?'Atualizar sugestão de dieta':'Gerar sugestão de dieta'}"><span class="diet-action-content"><span class="diet-action-icon" aria-hidden="true">✦</span><span class="diet-action-label">${dietPlan?'Atualizar sugestão de dieta':'Gerar sugestão de dieta'}</span></span></button>`:''}${dietPlan?'<button type="button" class="library-list-shortcut diet-open-catalog" id="dietOpenFoodCatalog" aria-label="Catálogo de alimentos">▦ Catálogo de alimentos</button>':''}</div>`:'';
  const assumptionNotes=estimate?`${estimate.genderAssumed?' Gênero não informado; foi usado um coeficiente intermediário para uma estimativa inicial.':''}`:'';
  const summary=estimate?`<div class="diet-target-strip"><div><small>Meta calórica estimada</small><strong>${dietRound(estimate.target)} kcal</strong></div><div><small>Plano selecionado</small><strong>${dietPlan?`${dietRound(daily.kcal)} kcal`:'Aguardando geração'}</strong></div></div><div class="diet-macro-goals"><div><span>Carboidratos</span><b>${dietRound(dietPlan?daily.c:estimate.macros.c)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Proteínas</span><b>${dietRound(dietPlan?daily.p:estimate.macros.p)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div><div><span>Gorduras</span><b>${dietRound(dietPlan?daily.f:estimate.macros.f)} g</b><small>${dietPlan?'no plano':'meta aproximada'}</small></div></div>${inlineMoreDetailsMarkup('diet-summary-more','Detalhes nutricionais da estimativa.',`${dietPlan?dietNutrientDetailsContentMarkup(daily):''}<p class="note">${escapeHtml(assumptionNotes)} A meta usa a equação de Mifflin–St Jeor e um fator de atividade selecionável. Os macros são parâmetros iniciais, não uma prescrição nutricional.</p>`)}`:'';
- extraView.innerHTML=`<div class="view-heading diet-view-heading"><small>ALIMENTAÇÃO</small><h2>Minha Dieta</h2></div>${dietTopActions}${profileComplete?`<section class="view-card diet-generate-card">${inlineMoreDetailsMarkup('app-more-details','Gere uma sugestão com base nos seus dados.',`<p class="note">Registre as refeições consumidas ao longo do dia. A sugestão pode ser atualizada sem apagar o histórico de refeições que você marcou como consumidas.</p>`)}</section>`:``}${estimate?`<section class="view-card diet-daily-summary"><div class="diet-daily-head"><div><small>RESUMO DO DIA</small><h3>Calorias e macronutrientes</h3></div><span>Estimativa</span></div>${summary}</section>`:`<section class="view-card diet-incomplete"><strong>Complete seu Perfil para calcular a sugestão.</strong><p>Informe seu nome de preferência, gênero, peso, altura e data de nascimento no Perfil. A foto e as medidas complementares são opcionais. Para esta estimativa, é necessário ter entre 19 e 78 anos.</p><button type="button" class="primary-btn" id="dietGoProfile">Abrir Perfil</button></section>`}${profileComplete&&dietPlan?`<div class="diet-meals-heading"><div><small>SUGESTÃO DE REFEIÇÕES DIÁRIAS</small><h3>Escolha uma alternativa em cada refeição</h3></div><div class="diet-meal-header-actions"><button type="button" class="setting-btn" id="dietEditToggle">${dietEditMode?'Concluir alterações':'Alterar sugestão'}</button><button type="button" class="setting-btn" id="dietRestore">Restaurar original</button></div></div>${!dietEditMode&&!visiblePlanMeals.length?'<div class="diet-hidden-meals-empty">Todas as refeições estão ocultas. Use “Alterar sugestão” para escolher quais deseja exibir.</div>':''}${mealMarkup}`:''}${renderDietHistorySection()}<section class="diet-source-access"><button type="button" class="setting-btn" id="dietOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Sugestões informativas; não substituem avaliação médica ou nutricional.</p></section>`;
+ extraView.innerHTML=`<div class="view-heading diet-view-heading"><small>ALIMENTAÇÃO</small><h2>Minha Dieta</h2></div>${dietTopActions}${profileComplete?`<section class="view-card diet-generate-card">${inlineMoreDetailsMarkup('app-more-details','Gere uma sugestão com base nos seus dados.',`<p class="note">Registre as refeições consumidas ao longo do dia. A sugestão pode ser atualizada sem apagar o histórico de refeições que você marcou como consumidas.</p>`)}</section>`:``}${estimate?`<section class="view-card diet-daily-summary"><div class="diet-daily-head"><div><small>RESUMO DO DIA</small><h3>Calorias e macronutrientes</h3></div><span>Estimativa</span></div>${summary}</section>`:`<section class="view-card diet-incomplete"><strong>Complete seu Perfil para calcular a sugestão.</strong><p>Informe seu nome de preferência, gênero, peso, altura e data de nascimento no Perfil. A foto e as medidas complementares são opcionais. Para esta estimativa, é necessário ter entre 19 e 78 anos.</p><button type="button" class="primary-btn" id="dietGoProfile">Abrir Perfil</button></section>`}<section class="diet-outside-meal-entry"><button type="button" class="setting-btn" id="dietOutsideMealOpen">Registrar refeição fora da dieta</button><p>Registre alimentos consumidos sem alterar sua sugestão alimentar.</p></section>${profileComplete&&dietPlan?`<div class="diet-meals-heading"><div><small>SUGESTÃO DE REFEIÇÕES DIÁRIAS</small><h3>Escolha uma alternativa em cada refeição</h3></div><div class="diet-meal-header-actions"><button type="button" class="setting-btn" id="dietEditToggle">${dietEditMode?'Concluir alterações':'Alterar sugestão'}</button><button type="button" class="setting-btn" id="dietRestore">Restaurar original</button></div></div>${!dietEditMode&&!visiblePlanMeals.length?'<div class="diet-hidden-meals-empty">Todas as refeições estão ocultas. Use “Alterar sugestão” para escolher quais deseja exibir.</div>':''}${mealMarkup}`:''}${renderDietHistorySection()}<section class="diet-source-access"><button type="button" class="setting-btn" id="dietOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Sugestões informativas; não substituem avaliação médica ou nutricional.</p></section>`;
  bindDietHistoryWeekControls(extraView);
  const openGenerator=$('#dietOpenGenerator');if(openGenerator)openGenerator.onclick=openDietGeneratorModal;
  const openFoodCatalog=$('#dietOpenFoodCatalog');if(openFoodCatalog)openFoodCatalog.onclick=()=>showMain('alimentos');
  const openDietSources=$('#dietOpenSources');if(openDietSources)openDietSources.onclick=openDietSourcesModal;
+ const outsideMealOpen=$('#dietOutsideMealOpen');if(outsideMealOpen)outsideMealOpen.onclick=openDietOutsideMealModal;
  const profileBtn=$('#dietGoProfile');if(profileBtn)profileBtn.onclick=()=>showMain('ajustes');
  const editToggle=$('#dietEditToggle');if(editToggle)editToggle.onclick=()=>{dietEditMode=!dietEditMode;renderDiet();};
  extraView.querySelectorAll('[data-diet-select]').forEach(button=>button.onclick=()=>{const meal=dietPlan.meals.find(item=>item.id===button.dataset.dietSelect);if(!meal)return;meal.selected=Number(button.dataset.option);saveDietPlan();renderDiet();});

@@ -1,40 +1,53 @@
-MEU TREINO — PATCH 1.31.0
+MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
 
-ESCOPO DESTA ATUALIZAÇÃO
+Versão do pacote: 1.32.0
+Data: 29/12/2026
 
-1. Meu Progresso — resumo semanal
-- Totalizadores consolidados de calorias ingeridas e gasto energético total estimado.
-- Navegação entre semanas anteriores e semana atual.
-- Semana organizada de domingo a sábado.
-- Lista compacta de treinos e atividades livres do período.
+OBJETIVO
+Adicionar o registro de refeições fora da dieta ao módulo Minha Dieta, preservando o plano alimentar sugerido, os favoritos e o histórico já existente.
 
-2. Meu Progresso — progresso mensal
-- Totalizadores de calorias ingeridas e gasto energético total estimado.
-- Navegação entre meses com dados históricos e mês atual.
-- Lista compacta de treinos e atividades livres.
+NOVA FUNCIONALIDADE — REFEIÇÃO FORA DA DIETA
+- A tela Minha Dieta passa a exibir o botão “Registrar refeição fora da dieta”.
+- O usuário seleciona obrigatoriamente uma das seis refeições: Café da manhã, Lanche da manhã, Almoço, Lanche da tarde, Jantar ou Ceia.
+- A busca de alimentos reutiliza o seletor e as fontes já existentes no Meu Treino, incluindo o catálogo local, a base nutricional natural e os produtos industrializados.
+- É possível adicionar vários alimentos, ajustar a quantidade consumida em g ou ml e remover itens antes de salvar.
+- O formulário calcula calorias, proteínas, carboidratos e gorduras da refeição e apresenta os totais antes da gravação.
+- O registro é salvo na data atual e recebe identificação própria, com a marcação “Fora da dieta”. Mais de um registro pode ser feito no mesmo dia e até na mesma categoria de refeição.
+- Os alimentos são gravados como cópias dos dados nutricionais usados no cálculo, incluindo quantidade, unidade, calorias, macronutrientes e informações de origem disponíveis. Assim, alterações futuras no catálogo não reescrevem o registro histórico.
+- A refeição passa a aparecer no histórico diário, no detalhamento da refeição e nos totais de ingestão do comparativo energético.
+- O registro não substitui, altera ou exclui refeições da sugestão alimentar. Também não altera favoritos, plano original ou alternativas selecionadas.
 
-3. Histórico de ingestão
-- Cards diários compactos com data, calorias, quantidade de refeições e botão Ver detalhes.
-- Abertura do dia lista as refeições; cada refeição permite abrir os alimentos e os nutrientes disponíveis.
+ARQUIVOS DO PATCH
+O patch contém somente os cinco arquivos principais da aplicação:
+- index.html
+- app.js
+- styles.css
+- sw.js
+- manifest.webmanifest
 
-4. Acabamento visual
-- Redução padronizada dos totalizadores numéricos em diferentes módulos.
-- Texto explicativo de Ver mais/Ver menos com peso normal; somente os controles ficam em negrito.
-- Menor espaço entre rótulos e campos de medidas.
+INSTALAÇÃO NO GITHUB
+1. Baixe e extraia meu-treino-web-v1.32.0-patch.zip.
+2. Abra o repositório Meu_Treino na branch main.
+3. Copie os cinco arquivos acima para a raiz do repositório, substituindo os arquivos de mesmo nome.
+4. Não substitua nem apague as pastas data, assets, scripts ou .github. Em especial, preserve data/industrial-products.json, que contém o catálogo compartilhado já publicado.
+5. Faça o commit diretamente na branch main.
+6. Abra Actions > Atualizar catálogo industrializado e selecione Run workflow na branch main. Essa execução publica novamente o GitHub Pages usando o código atualizado.
+7. Aguarde as etapas de publicação terminarem com sucesso.
+8. Abra o aplicativo com internet e confirme que o menu exibe v1.32.0.
 
-INSTALAÇÃO
-1. Extraia este ZIP.
-2. Na raiz do repositório GitHub, substitua os cinco arquivos incluídos: index.html, app.js, styles.css, sw.js e manifest.webmanifest.
-3. Não apague nem substitua as pastas data, assets, scripts ou .github.
-4. Faça commit e push na branch main.
-5. Aguarde o workflow pages build and deployment concluir com sucesso.
-6. No Android, feche o app/PWA e abra novamente. Se necessário, faça uma atualização forçada no navegador para carregar o novo Service Worker.
+COMO TESTAR NO APLICATIVO
+1. Abra Minha Dieta e toque em “Registrar refeição fora da dieta”.
+2. Selecione uma das seis refeições. A seleção é obrigatória.
+3. Toque em “Adicionar alimento”, pesquise no catálogo e escolha um resultado.
+4. Ajuste a quantidade consumida; repita para todos os alimentos da refeição.
+5. Confira os totais de calorias, proteínas, carboidratos e gorduras e toque em “Salvar refeição”.
+6. Abra o histórico diário. A nova refeição deve aparecer identificada como “Fora da dieta”.
+7. Abra os detalhes do dia e depois os detalhes da refeição para conferir os alimentos, quantidades e nutrientes gravados.
+8. Confira o Comparativo energético: as calorias registradas devem ser somadas ao total ingerido do dia.
+9. Confirme que a sugestão alimentar, suas alternativas e favoritos continuam iguais.
 
-PRESERVAÇÃO
-- O patch não contém catálogo de alimentos, imagens, scripts de importação ou workflows.
-- As chaves de armazenamento local e o identificador do PWA são mantidos.
-- Nenhum registro pessoal é apagado ou migrado neste patch.
-
-LIMITES / ITENS QUE CONTINUAM NO ESCOPO FUTURO
-- O fluxo completo “Refeição fora da dieta” ainda não foi incluído. Ele exige uma extensão própria do modelo de registros para aceitar múltiplos lançamentos por refeição/data sem sobrescrever refeições já consumidas; será implementado e validado separadamente.
-- A consulta visual e de toque final deve ser conferida no Chrome Android após a publicação.
+OBSERVAÇÕES
+- A data do registro é preenchida automaticamente com a data atual do aparelho; este fluxo não oferece lançamento retroativo.
+- Os valores dependem da qualidade e disponibilidade dos dados nutricionais da fonte selecionada. Confira o rótulo dos produtos industrializados.
+- A funcionalidade é informativa e não substitui avaliação ou orientação individual de nutricionista ou profissional de saúde.
+- O patch não contém uma cópia do catálogo industrializado, não contém os dados locais do usuário e não altera o identificador do PWA. Não limpe os dados do navegador nem desinstale o aplicativo para aplicar esta atualização.

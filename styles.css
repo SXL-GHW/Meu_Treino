@@ -6958,3 +6958,42 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .progress-period-nav button:disabled{opacity:.4!important;}
 .measurement-form label{row-gap:4px!important;}
 @media(max-width:420px){.progress-period-nav button{font-size:calc(10px * var(--font-scale,1))!important;}}
+
+/* v1.32.0 — registro adicional de refeições fora do plano, sem alterar a dieta sugerida. */
+.diet-outside-meal-entry{display:grid;gap:5px;margin:0 0 14px;}
+.diet-outside-meal-entry>.setting-btn{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:850;}
+.diet-outside-meal-entry>p{margin:0 2px;color:var(--muted);font-size:calc(10px * var(--font-scale,1));line-height:1.4;}
+.diet-outside-meal-modal{z-index:1185!important;}
+.diet-outside-meal-sheet{width:min(100%,620px)!important;max-height:min(88dvh,820px)!important;display:flex;flex-direction:column;gap:10px;}
+.diet-outside-meal-sheet>.app-dialog-message{margin:0 0 2px!important;}
+.diet-outside-meal-slot{margin:0 0 2px!important;}
+.diet-outside-meal-foods-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;padding-top:9px;border-top:1px solid var(--line);}
+.diet-outside-meal-foods-head>strong{color:var(--txt);font-size:calc(13px * var(--font-scale,1));font-weight:850;}
+.diet-outside-meal-foods-head>span{color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:700;text-align:right;}
+.diet-outside-meal-food-list{display:grid;gap:8px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;padding:1px 2px 4px;}
+.diet-outside-meal-food-list>.note{margin:5px 0;}
+.diet-outside-food-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);}
+.diet-outside-food-info{display:grid;gap:3px;min-width:0;}
+.diet-outside-food-info>strong{color:var(--txt);font-size:calc(12px * var(--font-scale,1));font-weight:800;overflow-wrap:anywhere;}
+.diet-outside-food-info>small{color:var(--muted);font-size:calc(10px * var(--font-scale,1));line-height:1.35;}
+.diet-outside-food-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px;}
+.diet-outside-food-controls>label{gap:4px!important;font-size:calc(10px * var(--font-scale,1))!important;}
+.diet-outside-food-controls input{min-height:38px!important;font-size:calc(14px * var(--font-scale,1))!important;}
+.diet-outside-food-remove{min-height:38px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:800;}
+.diet-outside-add-food{width:100%;min-height:44px;}
+.diet-outside-meal-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px;}
+.diet-outside-meal-totals>div{display:grid;gap:3px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0;}
+.diet-outside-meal-totals span{color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:700;}
+.diet-outside-meal-totals strong{color:var(--accent);font-size:calc(15px * var(--font-scale,1));font-weight:900;overflow-wrap:anywhere;}
+.diet-outside-meal-note{margin:0!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.4!important;}
+.diet-outside-meal-badge{display:inline-flex;align-items:center;align-self:flex-start;width:max-content;padding:2px 7px;border:1px solid color-mix(in srgb,var(--accent) 48%,var(--line));border-radius:99px;color:var(--accent);background:var(--accent-soft);font-size:calc(9px * var(--font-scale,1));font-weight:850;line-height:1.25;}
+.diet-intake-detail-food>span{display:flex;flex-direction:column;gap:3px;}
+.diet-intake-detail-food>span>strong{color:var(--txt);font-weight:750;}
+.diet-intake-detail-food>span>small{color:var(--muted);font-size:calc(9px * var(--font-scale,1));line-height:1.35;}
+.diet-intake-history-meal-main .diet-outside-meal-badge{font-size:calc(8px * var(--font-scale,1));}
+@media(max-width:390px){
+ .diet-outside-meal-sheet{gap:8px!important;}
+ .diet-outside-meal-food-list{max-height:30dvh;}
+ .diet-outside-meal-totals{gap:6px;}
+ .diet-outside-meal-totals>div{padding:8px;}
+}
