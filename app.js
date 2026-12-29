@@ -1536,7 +1536,7 @@ function openDietSourcesModal(){
  modal.innerHTML=`<section class="modal-sheet diet-sources-sheet" role="dialog" aria-modal="true" aria-label="Fontes e créditos da dieta">
   <div class="modal-head"><div><small>MEU TREINO · MINHA DIETA</small><h2>Fontes e créditos</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <article class="diet-source-credit-item"><h3>Alimentos naturais e preparações</h3><p>O catálogo consulta a base ampliada do MapaNutri, com 597 registros de composição nutricional por 100 g de parte comestível, provenientes da Tabela Brasileira de Composição de Alimentos (TACO), 4ª edição, NEPA/UNICAMP, 2011. A compilação inclui nutrientes analisados, medidas caseiras e a referência individual de cada alimento. Os dados são carregados sob demanda e armazenados em cache local para uso posterior.</p><p class="diet-source-license">A compilação do MapaNutri é distribuída sob Creative Commons Atribuição 4.0 Internacional (CC BY 4.0). Atribuição: “MapaNutri (dados TACO/NEPA-UNICAMP)”. Valores ausentes ou não analisados não são tratados como zero quando exibidos nos detalhes nutricionais.</p><div class="diet-source-links"><a href="https://mapanutri.com.br/dados/" target="_blank" rel="noopener noreferrer">MapaNutri · dados e licença</a><a href="https://mapanutri.com.br/dados/alimentos.json" target="_blank" rel="noopener noreferrer">Base JSON · 597 alimentos</a><a href="https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf" target="_blank" rel="noopener noreferrer">TACO · publicação original</a><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Licença CC BY 4.0</a></div></article>
-  <article class="diet-source-credit-item"><h3>Produtos industrializados</h3><p>O catálogo permite consultar produtos colaborativos da Open Food Facts e incluir cada produto individualmente após a conferência dos dados. O registro salvo mantém a fonte, o link de origem e a data da consulta. Como os dados são colaborativos, compare os valores com o rótulo físico da versão comercializada no Brasil. Também é possível cadastrar manualmente dados de rótulos e páginas oficiais dos fabricantes.</p><p class="diet-source-license">Open Food Facts: base de dados sob Open Database License (ODbL 1.0) e conteúdos individuais sob Database Contents License (DbCL 1.0). As imagens de produtos podem ter licença própria; a aplicação não as incorpora ao banco nutricional.</p><div class="diet-source-links"><a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a><a href="https://openfoodfacts.github.io/documentation/" target="_blank" rel="noopener noreferrer">Documentação da API</a><a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a><a href="https://opendatacommons.org/licenses/dbcl/1-0/" target="_blank" rel="noopener noreferrer">DbCL 1.0</a></div></article>
+  <article class="diet-source-credit-item"><h3>Produtos industrializados</h3><p>O catálogo utiliza um arquivo compartilhado do próprio projeto, atualizado pelo fluxo de importação do repositório. A coleta consulta até 500 registros por ciclo na Open Food Facts, em páginas e com intervalo entre as requisições. Somente itens associados ao Brasil, com código de barras, identificação de produto e calorias, proteínas, carboidratos e gorduras completos são incluídos. A quantidade final depende da qualidade dos dados encontrados; o aplicativo não inventa valores faltantes. O usuário também pode consultar novos produtos e cadastrar dados de rótulos e páginas oficiais dos fabricantes. Cada registro mantém o link do produto, a data da consulta e, quando disponível, a data de atualização na fonte. Como os dados são colaborativos e podem não refletir a formulação brasileira atual, compare os valores com o rótulo físico.</p><p class="diet-source-license">Open Food Facts: base de dados sob Open Database License (ODbL 1.0) e conteúdos individuais sob Database Contents License (DbCL 1.0). As imagens de produtos podem ter licença própria; a aplicação não as incorpora ao banco nutricional.</p><div class="diet-source-links"><a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a><a href="https://openfoodfacts.github.io/documentation/" target="_blank" rel="noopener noreferrer">Documentação da API</a><a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a><a href="https://opendatacommons.org/licenses/dbcl/1-0/" target="_blank" rel="noopener noreferrer">DbCL 1.0</a></div></article>
   <article class="diet-source-credit-item"><h3>Referências complementares</h3><p>O MapaNutri identifica o USDA FoodData Central como referência de medidas caseiras em sua compilação. O USDA disponibiliza seus dados sob CC0 1.0. A TBCA/USP é uma referência científica adicional para consulta e conferência; a reprodução de seus dados possui restrições próprias, por isso não é copiada integralmente para o catálogo local.</p><div class="diet-source-links"><a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA FoodData Central · CC0</a><a href="https://fcf.usp.br/tbca/" target="_blank" rel="noopener noreferrer">TBCA · USP</a><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a></div></article>
   <article class="diet-source-credit-item diet-disclaimer-item"><h3>Aviso importante sobre saúde e alimentação</h3><p>Os valores nutricionais e as sugestões de alimentação geradas pelo Meu Treino têm finalidade exclusivamente informativa e educativa. São estimativas calculadas a partir das informações disponíveis nas fontes consultadas e não constituem avaliação médica, diagnóstico, prescrição ou tratamento nutricional.</p><p>As sugestões não substituem a avaliação individual de um médico ou nutricionista. Para uma dieta adequada às suas necessidades, objetivos, histórico e condições de saúde, consulte um médico e um nutricionista, especialmente em caso de doenças, uso de medicamentos, gestação, alergias ou restrições alimentares.</p><p>O Google e outros mecanismos de busca servem apenas para localizar páginas. O resultado da busca, isoladamente, não é uma fonte nutricional: ao cadastrar manualmente um alimento ou produto, informe o fabricante, o rótulo ou a publicação original consultada. Cada registro exibe sua origem e, quando informado, o link e a data de consulta. Registros colaborativos devem ser tratados como referência até a conferência da embalagem.</p><div class="diet-source-links"><a href="https://www.gov.br/anvisa/pt-br/assuntos/alimentos/rotulagem" target="_blank" rel="noopener noreferrer">ANVISA · rotulagem nutricional</a></div></article>
   <div class="app-dialog-actions"><button type="button" class="primary-btn app-dialog-confirm">Fechar</button></div>
@@ -2529,10 +2529,11 @@ function dietBaseFoodCategory(id){
  return map[id]||'Alimentos diversos';
 }
 let DIET_EXTERNAL_FOODS=[];
+let DIET_EXTERNAL_INDUSTRIAL_FOODS=[];
 let DIET_STATIC_SOURCE_MAP={};
 let DIET_FOODS=[...DIET_BASE_FOODS.map(food=>({...food,category:food.category||dietBaseFoodCategory(food.id)})),...DIET_CUSTOM_FOODS];
 let DIET_FOOD_BY_ID=Object.fromEntries(DIET_FOODS.map(food=>[food.id,food]));
-function refreshDietFoodCatalog(){DIET_FOODS=[...DIET_BASE_FOODS.map(food=>({...food,category:food.category||dietBaseFoodCategory(food.id)})),...DIET_CUSTOM_FOODS];DIET_FOOD_BY_ID=Object.fromEntries([...DIET_EXTERNAL_FOODS,...DIET_FOODS].map(food=>[food.id,food]));}
+function refreshDietFoodCatalog(){DIET_FOODS=[...DIET_BASE_FOODS.map(food=>({...food,category:food.category||dietBaseFoodCategory(food.id)})),...DIET_EXTERNAL_FOODS,...DIET_EXTERNAL_INDUSTRIAL_FOODS,...DIET_CUSTOM_FOODS];DIET_FOOD_BY_ID=Object.fromEntries(DIET_FOODS.map(food=>[food.id,food]));}
 function dietResolveStaticFoodSources(foods){
  const ignored=new Set(['com','para','por','sem','tipo','de','da','do','em','e','cru','crua','cozido','cozida']);
  const next={};
@@ -2924,7 +2925,21 @@ async function loadDietFoodDatabase(){
  return dietFoodDatabasePromise;
 }
 function dietCatalogDisplayFoods(type='natural'){
- if(type==='industrialized')return DIET_CUSTOM_FOODS.filter(food=>food.productType==='industrialized').map(food=>{if(food.sourceVerification)return food;if(String(food.source||'').includes('Open Food Facts'))return {...food,sourceName:food.sourceName||'Open Food Facts',sourceType:food.sourceType||'open_food_facts',sourceUrl:food.sourceUrl||(food.barcode?`https://world.openfoodfacts.org/product/${encodeURIComponent(food.barcode)}`:''),sourceLicense:food.sourceLicense||'ODbL 1.0 / DbCL 1.0',sourceVerification:'community_database'};return {...food,sourceName:food.sourceName||food.source||'Origem não registrada (cadastro anterior)',sourceVerification:'legacy_unverified'};});
+ if(type==='industrialized'){
+  const unique=new Map();
+  [...DIET_EXTERNAL_INDUSTRIAL_FOODS,...DIET_CUSTOM_FOODS.filter(food=>food.productType==='industrialized')].forEach(food=>{
+   if(!food)return;
+   const barcode=String(food.barcode||'').replace(/\D/g,'');
+   const key=barcode?`ean:${barcode}`:`name:${dietNormalizeText(food.name)}|${dietNormalizeText(food.brand)}`;
+   let item={...food};
+   if(!item.sourceVerification){
+    if(String(item.source||'').includes('Open Food Facts'))item={...item,sourceName:item.sourceName||'Open Food Facts',sourceType:item.sourceType||'open_food_facts',sourceUrl:item.sourceUrl||(barcode?`https://world.openfoodfacts.org/product/${encodeURIComponent(barcode)}`:''),sourceLicense:item.sourceLicense||'ODbL 1.0 / DbCL 1.0',sourceVerification:'community_database'};
+    else item={...item,sourceName:item.sourceName||item.source||'Origem não registrada (cadastro anterior)',sourceVerification:'legacy_unverified'};
+   }
+   unique.set(key,item);
+  });
+  return [...unique.values()];
+ }
  const custom=DIET_CUSTOM_FOODS.filter(food=>food.productType!=='industrialized').map(food=>{if(food.sourceVerification)return food;if(food.sourceName||food.source)return {...food,sourceVerification:'legacy_unverified'};return {...food,sourceName:'Origem não registrada (cadastro anterior)',sourceVerification:'legacy_unverified'};});
  const unmappedBase=DIET_BASE_FOODS.filter(food=>!DIET_STATIC_SOURCE_MAP[food.id]).map(food=>({...food,category:food.category||dietBaseFoodCategory(food.id),source:'TACO',sourceName:'TACO · NEPA/UNICAMP (4ª edição, 2011)',sourceType:'nutrition_database',sourceUrl:'https://nepa.unicamp.br/wp-content/uploads/sites/27/2023/10/taco_4_edicao_ampliada_e_revisada.pdf',sourceLicense:'Referência bibliográfica TACO; ver condições de reutilização',sourceVerification:'published_database'}));
  const candidates=[...custom,...DIET_EXTERNAL_FOODS,...unmappedBase];
@@ -2943,23 +2958,29 @@ function dietSourceMetaMarkup(food){
  const safeUrl=/^https?:\/\//i.test(rawUrl)?rawUrl:'';
  const accessed=String(food?.sourceAccessedAt||'').slice(0,10);
  const formattedDate=/^\d{4}-\d{2}-\d{2}$/.test(accessed)?new Date(`${accessed}T12:00:00`).toLocaleDateString('pt-BR'):'';
+ const updated=String(food?.sourceRecordUpdatedAt||'').slice(0,10);
+ const formattedUpdated=/^\d{4}-\d{2}-\d{2}$/.test(updated)?new Date(`${updated}T12:00:00`).toLocaleDateString('pt-BR'):'';
  const sourceTypes={product_label:'Rótulo físico',manufacturer:'Fabricante',nutrition_database:'Base nutricional',scientific_publication:'Publicação científica',open_food_facts:'Base colaborativa',other:'Outra fonte'};
  const sourceType=sourceTypes[String(food?.sourceType||'')]||'';
  const license=String(food?.sourceLicense||'').trim();
  const verification=food?.sourceVerification==='community_database'?'Base colaborativa; confira com o rótulo':food?.sourceVerification==='label_checked'?'Dados conferidos com o rótulo':food?.sourceVerification==='official_source'?'Fonte oficial do fabricante':food?.sourceVerification==='scientific_source'?'Publicação científica indicada':food?.sourceVerification==='user_entered'?'Fonte informada no cadastro':food?.sourceVerification==='published_database'?'Base nutricional publicada':food?.sourceVerification==='legacy_unverified'?'Origem não registrada no cadastro anterior; confira os valores':'';
- return `<div class=\"diet-catalog-provenance\"><span>Fonte: ${escapeHtml(source)}</span>${sourceType?`<small>Tipo: ${escapeHtml(sourceType)}</small>`:''}${safeUrl?`<a href=\"${escapeHtml(safeUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">Ver origem</a>`:''}${formattedDate?`<small>Consulta: ${formattedDate}</small>`:''}${license?`<small>Licença: ${escapeHtml(license)}</small>`:''}${verification?`<small>${escapeHtml(verification)}</small>`:''}</div>`;
+ return `<div class=\"diet-catalog-provenance\"><span>Fonte: ${escapeHtml(source)}</span>${sourceType?`<small>Tipo: ${escapeHtml(sourceType)}</small>`:''}${safeUrl?`<a href=\"${escapeHtml(safeUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">Ver origem</a>`:''}${formattedDate?`<small>Consulta: ${formattedDate}</small>`:''}${formattedUpdated?`<small>Última atualização na fonte: ${formattedUpdated}</small>`:''}${license?`<small>Licença: ${escapeHtml(license)}</small>`:''}${verification?`<small>${escapeHtml(verification)}</small>`:''}</div>`;
 }
 function renderDietFoodCatalog(){
  if(!isDietProfileComplete()){renderDiet();return;}
- if(dietCatalogType==='natural'&&!DIET_EXTERNAL_FOODS.length){
+ const products=dietCatalogType==='industrialized';
+ if(!products&&!DIET_EXTERNAL_FOODS.length){
   const cached=safeRead(DIET_FOOD_DB_CACHE_KEY,null);
   if(Array.isArray(cached?.foods)&&cached.foods.length)dietInstallExternalFoods(cached.foods.map(food=>dietApplyFoodMeasureMetadata({...food})));
+ }
+ if(products&&!DIET_EXTERNAL_INDUSTRIAL_FOODS.length){
+  const cached=safeRead(DIET_INDUSTRIAL_DB_CACHE_KEY,null);
+  if(Array.isArray(cached?.foods)&&cached.foods.length)dietInstallExternalIndustrialFoods(cached.foods);
  }
  const query=dietNormalizeText(dietCatalogSearch);
  const all=dietCatalogDisplayFoods(dietCatalogType);
  const filtered=all.filter(food=>!query||dietNormalizeText(`${food.name} ${food.brand||''} ${food.barcode||''} ${food.category||''} ${food.originalName||''}`).includes(query)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  const visible=filtered.slice(0,dietCatalogVisibleLimit);
- const products=dietCatalogType==='industrialized';
  const foodRows=visible.map(food=>{
   const image=food.imageUrl?`<img class=\"diet-catalog-product-image\" src=\"${escapeHtml(food.imageUrl)}\" alt=\"Embalagem de ${escapeHtml(food.name)}\" loading=\"lazy\" referrerpolicy=\"no-referrer\" onerror=\"const card=this.closest('.diet-catalog-food');if(card){card.classList.remove('has-product-image');card.classList.add('no-product-image')}this.remove()\">`:'';
   const basis=food.nutritionBasis==='100ml'?'100 ml':'100 g';
@@ -2973,13 +2994,15 @@ function renderDietFoodCatalog(){
   return `<article class=\"diet-catalog-food ${products?'is-industrial-product':''} ${image?'has-product-image':''}\">${image}<div class=\"diet-catalog-food-main\"><div class=\"diet-catalog-food-head\"><div><strong>${escapeHtml(food.name)}</strong><small>${escapeHtml(food.categoryDetails||food.category||'Alimento')}${brand}${packageText}</small><small>${food.barcode?`EAN ${escapeHtml(food.barcode)}`:''}</small></div><b>${dietRound(food.kcal,1)} <small>kcal</small></b></div><div class=\"diet-catalog-macros\"><span><b>${dietRound(food.p,1)} g</b> proteínas</span><span><b>${dietRound(food.c,1)} g</b> carboidratos</span><span><b>${dietRound(food.f,1)} g</b> gorduras</span>${fiber}${sodium}</div><small class=\"diet-catalog-per-100\">Valores por ${basis}${densityNote}${food.servingSize?` · Porção informada: ${escapeHtml(food.servingSize)}`:''}</small>${dietSourceMetaMarkup(food)}${warning}${productVerification}${products?`<button type=\"button\" class=\"setting-btn diet-product-edit\" data-diet-product-edit=\"${escapeHtml(food.id)}\">Conferir / editar rótulo</button>`:''}</div></article>`;
  }).join('');
  const naturalBaseCount=DIET_EXTERNAL_FOODS.length;
- const countLabel=products?`${filtered.length} produto(s) industrializado(s) salvos no catálogo · pesquise e confira novos itens antes de adicionar`:`${filtered.length} alimento(s) natural(is) disponíveis${naturalBaseCount?` · ${naturalBaseCount} registros da base MapaNutri/TACO`:''}`;
+ const industrialBaseCount=DIET_EXTERNAL_INDUSTRIAL_FOODS.length;
+ const customIndustrialCount=DIET_CUSTOM_FOODS.filter(food=>food.productType==='industrialized').length;
+ const countLabel=products?`${filtered.length} produto(s) disponível(is) · ${industrialBaseCount} da base Open Food Facts · ${customIndustrialCount} personalizado(s)`:`${filtered.length} alimento(s) natural(is) disponíveis${naturalBaseCount?` · ${naturalBaseCount} registros da base MapaNutri/TACO`:''}`;
  const emptyText=products?'Nenhum produto corresponde à busca. Pesquise por nome, marca ou código de barras.':'Nenhum alimento corresponde à busca. Tente outro nome ou cadastre um alimento manualmente.';
- const loadNote=!products&&!naturalBaseCount?'<p class=\"diet-catalog-loading-note\" id=\"dietCatalogLoadingNote\">Carregando a base ampliada de alimentos naturais…</p>':'';
- const moreButton=!products&&filtered.length>visible.length?`<button type=\"button\" class=\"setting-btn diet-catalog-more\" id=\"dietCatalogShowMore\">Mostrar mais alimentos (${filtered.length-visible.length} restantes)</button>`:'';
- extraView.innerHTML=`<div class=\"diet-catalog-heading\"><div class=\"diet-catalog-heading-copy\"><small>ALIMENTAÇÃO • BIBLIOTECA</small><h2>Catálogo de alimentos</h2><p>${products?'Produtos salvos no seu catálogo. Pesquise por nome, marca ou código de barras e confira o rótulo antes de incluir cada novo item.':'Base brasileira ampliada de alimentos e preparações, além dos registros personalizados que você cadastrar.'}</p></div><button type=\"button\" class=\"setting-btn library-back-btn heading-back-tile\" id=\"dietFoodCatalogBack\" aria-label=\"Voltar à dieta\"><b>Voltar</b></button></div>
+ const loadNote=!products&&!naturalBaseCount?'<p class="diet-catalog-loading-note" id="dietCatalogLoadingNote">Carregando a base ampliada de alimentos naturais…</p>':products&&!industrialBaseCount?'<p class="diet-catalog-loading-note" id="dietIndustrialCatalogLoadingNote" role="status">Carregando o catálogo compartilhado de produtos brasileiros…</p>':'';
+ const moreButton=filtered.length>visible.length?`<button type="button" class="setting-btn diet-catalog-more" id="dietCatalogShowMore">Mostrar mais ${products?'produtos':'alimentos'} (${filtered.length-visible.length} restantes)</button>`:'';
+ extraView.innerHTML=`<div class=\"diet-catalog-heading\"><div class=\"diet-catalog-heading-copy\"><small>ALIMENTAÇÃO • BIBLIOTECA</small><h2>Catálogo de alimentos</h2><p>${products?'Catálogo compartilhado de produtos brasileiros, atualizado periodicamente, mais seus registros personalizados. Confira os dados colaborativos com o rótulo da embalagem.':'Base brasileira ampliada de alimentos e preparações, além dos registros personalizados que você cadastrar.'}</p></div><button type=\"button\" class=\"setting-btn library-back-btn heading-back-tile\" id=\"dietFoodCatalogBack\" aria-label=\"Voltar à dieta\"><b>Voltar</b></button></div>
  <div class=\"diet-catalog-tabs\" role=\"group\" aria-label=\"Tipo de alimento\"><button type=\"button\" class=\"diet-catalog-tab ${!products?'is-active':''}\" id=\"dietCatalogNatural\" aria-pressed=\"${!products}\">Alimentos naturais</button><button type=\"button\" class=\"diet-catalog-tab ${products?'is-active':''}\" id=\"dietCatalogIndustrial\" aria-pressed=\"${products}\">Produtos industrializados</button></div>
- <div class=\"diet-catalog-toolbar\"><label class=\"diet-catalog-search\">⌕ <input id=\"dietFoodCatalogSearch\" type=\"search\" placeholder=\"${products?'Buscar produto, marca ou código...':'Buscar no catálogo de alimentos...'}\" value=\"${escapeHtml(dietCatalogSearch)}\"></label>${products?'<button type=\"button\" class=\"primary-btn\" id=\"dietAddIndustrialProduct\">Buscar produto</button>':'<button type=\"button\" class=\"primary-btn\" id=\"dietAddFoodFromApi\">Cadastrar alimento</button>'}</div>
+ <div class=\"diet-catalog-toolbar\"><label class=\"diet-catalog-search\">⌕ <input id=\"dietFoodCatalogSearch\" type=\"search\" placeholder=\"${products?'Buscar produto, marca ou código...':'Buscar no catálogo de alimentos...'}\" value=\"${escapeHtml(dietCatalogSearch)}\"></label>${products?'<div class=\"diet-catalog-product-actions\"><button type=\"button\" class=\"primary-btn\" id=\"dietAddIndustrialProduct\">Buscar produto</button><button type=\"button\" class=\"setting-btn\" id=\"dietRefreshIndustrialBase\">Recarregar base</button></div>':'<button type=\"button\" class=\"primary-btn\" id=\"dietAddFoodFromApi\">Cadastrar alimento</button>'}</div>
  <div class=\"diet-catalog-count\">${countLabel}</div>${loadNote}
  <div class=\"diet-catalog-list\">${foodRows||`<div class=\"view-card\"><p class=\"note\">${emptyText}</p></div>`}</div>${moreButton}`;
  $('#dietFoodCatalogBack').onclick=goBackInApp;
@@ -2987,12 +3010,17 @@ function renderDietFoodCatalog(){
  $('#dietCatalogIndustrial').onclick=()=>{dietCatalogType='industrialized';dietCatalogSearch='';dietCatalogVisibleLimit=60;renderDietFoodCatalog();};
  const addNatural=$('#dietAddFoodFromApi');if(addNatural)addNatural.onclick=openDietFoodSearchModal;
  const addIndustrial=$('#dietAddIndustrialProduct');if(addIndustrial)addIndustrial.onclick=()=>openIndustrialFoodSearchModal();
+ const refreshIndustrial=$('#dietRefreshIndustrialBase');if(refreshIndustrial)refreshIndustrial.onclick=()=>{if(dietIndustrialDatabaseLoadInProgress)return;dietIndustrialDatabaseLoadInProgress=true;refreshIndustrial.disabled=true;let note=extraView.querySelector('#dietIndustrialCatalogLoadingNote');if(!note){note=document.createElement('p');note.id='dietIndustrialCatalogLoadingNote';note.className='diet-catalog-loading-note';note.setAttribute('role','status');extraView.querySelector('.diet-catalog-count')?.after(note);}note.textContent='Atualizando a base de produtos…';loadDietIndustrialProductDatabase({forceRefresh:true,onProgress:progress=>{const target=extraView.querySelector('#dietIndustrialCatalogLoadingNote');if(target)target.textContent=progress.status==='ready'?`${progress.found} produtos carregados da base publicada.`:'Buscando a versão mais recente do catálogo publicado…';}}).then(()=>{dietCatalogVisibleLimit=60;renderDietFoodCatalog();showAppToast(`${DIET_EXTERNAL_INDUSTRIAL_FOODS.length} produtos disponíveis na base ampliada.`,'success');}).catch(error=>{showAppToast(error.message||'Não foi possível atualizar a base de produtos.','error');const target=extraView.querySelector('#dietIndustrialCatalogLoadingNote');if(target)target.textContent='Não foi possível atualizar a base agora. Os produtos já cadastrados foram preservados.';}).finally(()=>{dietIndustrialDatabaseLoadInProgress=false;if(refreshIndustrial)refreshIndustrial.disabled=false;});};
  $('#dietFoodCatalogSearch').oninput=event=>{dietCatalogSearch=event.target.value;dietCatalogVisibleLimit=60;const cursor=event.target.selectionStart;renderDietFoodCatalog();const input=$('#dietFoodCatalogSearch');input.focus();input.setSelectionRange(cursor,cursor);};
  const more=$('#dietCatalogShowMore');if(more)more.onclick=()=>{dietCatalogVisibleLimit+=60;renderDietFoodCatalog();};
  extraView.querySelectorAll('[data-diet-product-edit]').forEach(button=>button.onclick=()=>{const food=DIET_FOOD_BY_ID[button.dataset.dietProductEdit];if(food)openIndustrialProductEditor(food,()=>renderDietFoodCatalog());});
  if(dietCatalogType==='natural'&&!DIET_EXTERNAL_FOODS.length&&!dietCatalogDatabaseLoadInProgress){
   dietCatalogDatabaseLoadInProgress=true;
   loadDietFoodDatabase().then(()=>{dietCatalogDatabaseLoadInProgress=false;if(dietCatalogType==='natural'&&extraView.querySelector('#dietFoodCatalogSearch'))renderDietFoodCatalog();}).catch(error=>{dietCatalogDatabaseLoadInProgress=false;console.warn('Não foi possível atualizar a base natural agora.',error);const note=extraView.querySelector('#dietCatalogLoadingNote');if(note)note.textContent='Não foi possível atualizar a base agora. Os alimentos já armazenados e cadastrados continuam disponíveis.';});
+ }
+ if(products&&!DIET_EXTERNAL_INDUSTRIAL_FOODS.length&&!dietIndustrialDatabaseLoadInProgress){
+  dietIndustrialDatabaseLoadInProgress=true;
+  loadDietIndustrialProductDatabase({onProgress:progress=>{const note=extraView.querySelector('#dietIndustrialCatalogLoadingNote');if(note)note.textContent='Carregando a base compartilhada de produtos industrializados…';}}).then(()=>{if(dietCatalogType==='industrialized'&&extraView.querySelector('#dietFoodCatalogSearch'))renderDietFoodCatalog();}).catch(error=>{console.warn('Não foi possível carregar a base inicial de produtos.',error);const note=extraView.querySelector('#dietIndustrialCatalogLoadingNote');if(note)note.textContent='A base compartilhada ainda não foi carregada. No GitHub, abra Actions > Atualizar catálogo industrializado > Run workflow. Seus produtos cadastrados permanecem disponíveis.';});
  }
 }
 
@@ -3017,13 +3045,17 @@ function addDietCatalogFood(food,quiet=false){
 function upsertIndustrialDietFood(food){
  if(!food)return null;
  const existing=dietFoodAlreadyInCatalog(food);
- if(existing){const index=DIET_CUSTOM_FOODS.findIndex(item=>item.id===existing.id);if(index>=0){DIET_CUSTOM_FOODS[index]={...DIET_CUSTOM_FOODS[index],...food,id:existing.id};saveDietFoodCatalog();refreshDietFoodCatalog();return DIET_FOOD_BY_ID[existing.id];}return existing;}
+ if(existing){const index=DIET_CUSTOM_FOODS.findIndex(item=>item.id===existing.id);if(index>=0){DIET_CUSTOM_FOODS[index]={...DIET_CUSTOM_FOODS[index],...food,id:existing.id};}else{DIET_CUSTOM_FOODS.push({...existing,...food,id:existing.id});}saveDietFoodCatalog();refreshDietFoodCatalog();return DIET_FOOD_BY_ID[existing.id];}
  DIET_CUSTOM_FOODS.push({...food});saveDietFoodCatalog();refreshDietFoodCatalog();return DIET_FOOD_BY_ID[food.id];
 }
-const OFF_PRODUCT_FIELDS='code,product_name,product_name_pt,generic_name,generic_name_pt,brands,quantity,serving_size,nutriments,image_front_small_url,image_front_url,nutrition_data_per,categories,countries,countries_tags';
+const OFF_PRODUCT_FIELDS='code,product_name,product_name_pt,generic_name,generic_name_pt,brands,quantity,serving_size,nutriments,image_front_small_url,image_front_url,nutrition_data_per,categories,categories_tags,countries,countries_tags,last_modified_t';
 const OFF_PRODUCT_CACHE_KEY='openFoodFactsProductCacheV3';
 const OFF_SEARCH_MIN_INTERVAL_MS=6500;
+const DIET_INDUSTRIAL_DB_CACHE_KEY='openFoodFactsIndustrialDatabaseV1';
+const DIET_INDUSTRIAL_DB_CACHE_TTL=30*86400000;
 let offProductSearchLastAt=0;
+let dietIndustrialDatabasePromise=null;
+let dietIndustrialDatabaseLoadInProgress=false;
 function offFieldNumber(nutriments,keys){
  for(const key of keys){const value=nutriments?.[key];if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))return Number(value);}
  return null;
@@ -3056,6 +3088,63 @@ async function offFetchJson(url){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),16000);
  try{const response=await fetch(url,{method:'GET',headers:{Accept:'application/json'},cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error(`Consulta de produtos indisponível (${response.status}).`);return await response.json();}
  finally{clearTimeout(timeout);}
+}
+function dietIndustrialProductHasBrazilSource(product){
+ const countries=`${product?.countries||''} ${(Array.isArray(product?.countries_tags)?product.countries_tags:[]).join(' ')}`;
+ return /(?:^|[\s,;])(?:brazil|brasil|en:brazil|pt:brasil)(?:$|[\s,;])/i.test(countries);
+}
+function dietIndustrialProductPassesQuality(food){
+ if(!food||!food.barcode||!food.name||food.productType!=='industrialized'||food.nutritionComplete!==true)return false;
+ const values=[food.kcal,food.p,food.c,food.f].map(Number);
+ if(values.some(value=>!Number.isFinite(value)||value<0))return false;
+ if(values[0]>900||values.slice(1).some(value=>value>100)||values[1]+values[2]+values[3]>110)return false;
+ return true;
+}
+function dietInstallExternalIndustrialFoods(foods){
+ const prepared=(Array.isArray(foods)?foods:[]).map(food=>({
+  ...dietApplyFoodMeasureMetadata({...food}),productType:'industrialized',category:'Produto industrializado',
+  source:'Open Food Facts',sourceName:'Open Food Facts',sourceType:'open_food_facts',
+  sourceUrl:food.sourceUrl||(food.barcode?`https://world.openfoodfacts.org/product/${encodeURIComponent(food.barcode)}`:''),
+  sourceLicense:'ODbL 1.0 / DbCL 1.0',sourceVerification:'community_database',sourceRegion:'Brasil'
+ })).filter(dietIndustrialProductPassesQuality);
+ const unique=new Map();prepared.forEach(food=>unique.set(String(food.barcode||food.id),food));
+ DIET_EXTERNAL_INDUSTRIAL_FOODS=[...unique.values()];refreshDietFoodCatalog();
+ return DIET_EXTERNAL_INDUSTRIAL_FOODS;
+}
+async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=null}={}){
+ const cached=safeRead(DIET_INDUSTRIAL_DB_CACHE_KEY,null);
+ if(dietIndustrialDatabasePromise)return dietIndustrialDatabasePromise;
+ dietIndustrialDatabasePromise=(async()=>{
+  try{
+   if(typeof onProgress==='function')onProgress({status:'download',found:0});
+   // The repository workflow downloads and validates the shared catalog server-side,
+   // where the Open Food Facts custom User-Agent can be sent correctly.
+   const response=await fetch('./data/industrial-products.json?v=1.27.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   if(response.ok){
+    const payload=await response.json();
+    const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
+    const foods=sourceFoods.filter(food=>food&&food.productType==='industrialized'&&dietIndustrialProductPassesQuality(food));
+    if(foods.length){
+     const cacheRecord={schemaVersion:2,savedAt:Date.now(),generatedAt:String(payload.generatedAt||''),foods,source:'Open Food Facts',license:'ODbL 1.0 / DbCL 1.0',recordsScanned:Number(payload.recordsScanned)||0,totalAvailable:Number(payload.totalAvailable)||0};
+     try{localStorage.setItem(DIET_INDUSTRIAL_DB_CACHE_KEY,JSON.stringify(cacheRecord));}catch(error){console.warn('Não foi possível guardar toda a base industrializada no cache local.',error);}
+     if(typeof onProgress==='function')onProgress({status:'ready',found:foods.length});
+     return dietInstallExternalIndustrialFoods(foods);
+    }
+   }
+   if(Array.isArray(cached?.foods)&&cached.foods.length){
+    console.warn('O catálogo publicado não respondeu ou ainda não foi preenchido; usando a última cópia local.',response?.status);
+    return dietInstallExternalIndustrialFoods(cached.foods);
+   }
+   throw new Error('A base compartilhada de produtos ainda não foi publicada. Execute “Atualizar catálogo industrializado” na aba Actions do repositório GitHub e tente novamente.');
+  }catch(error){
+   if(Array.isArray(cached?.foods)&&cached.foods.length){
+    console.warn('O catálogo compartilhado não respondeu; será usada a última cópia armazenada.',error);
+    return dietInstallExternalIndustrialFoods(cached.foods);
+   }
+   throw error;
+  }
+ })().finally(()=>{dietIndustrialDatabasePromise=null;dietIndustrialDatabaseLoadInProgress=false;});
+ return dietIndustrialDatabasePromise;
 }
 async function searchOpenFoodFactsProducts(term){
  const query=String(term||'').trim();if(query.length<2) return [];
@@ -3420,6 +3509,8 @@ function openDietFoodPickerModal(onSelect){
   status.textContent='Pesquisando nas bases do Meu Treino…';results.innerHTML='<div class="diet-picker-loading">Consultando catálogo e base nutricional…</div>';
   try{
    if(!database)database=await loadDietFoodDatabase();
+   if(token!==requestToken)return;
+   if(!DIET_EXTERNAL_INDUSTRIAL_FOODS.length){try{await loadDietIndustrialProductDatabase();}catch(error){console.warn('A base industrializada não está disponível nesta pesquisa.',error);}}
    if(token!==requestToken)return;
    const matches=allKnownFoods().filter(food=>dietFoodSearchTokensMatch(food,term)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).slice(0,30);
    if(matches.length){status.textContent=`${matches.length} alimento(s) encontrado(s).`;renderFoodResults(matches);}
@@ -4695,6 +4786,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.26.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.27.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

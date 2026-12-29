@@ -1,38 +1,57 @@
 MEU TREINO
 
-Versão: 1.25.3
-Data: 28/12/2026
+Versão: 1.27.0
+Data: 29/12/2026
 
-ALTERAÇÕES DESTA VERSÃO
+OBJETIVO DESTA VERSÃO
+Ampliar a biblioteca de produtos industrializados com uma base compartilhada, verificável e atualizável, preservando o catálogo individual de cada usuário.
 
-1. Comparativo Energético
-- Totalizadores da tela de detalhamento ficaram mais compactos, com valores e rótulos mais proporcionais aos cards.
-- O ajuste é localizado no Comparativo Energético e não altera os totalizadores de outras áreas, como Perfil e Resumo semanal.
+O QUE MUDOU
+1. Catálogo industrializado compartilhado
+- O aplicativo passa a ler o arquivo data/industrial-products.json, publicado junto com o projeto.
+- O arquivo é gerado pelo script scripts/update-industrial-foods.mjs a partir da busca estruturada da Open Food Facts.
+- O processo avalia até 500 registros por ciclo (5 páginas de até 100), priorizados pela popularidade e filtrados para produtos associados ao Brasil.
+- O total final pode ser menor. Só entram produtos com código de barras, nome e calorias, proteínas, carboidratos e gorduras completos por 100 g ou 100 ml. Dados faltantes não são estimados.
+- Os registros são deduplicados pelo código de barras. A atualização preserva produtos anteriores que deixarem de aparecer no lote mais recente.
+- O processo guarda fonte, página de origem, licença, data de consulta e, quando disponível, data da última atualização na Open Food Facts.
 
-2. Catálogo de alimentos
-- Os botões “Alimentos naturais” e “Produtos industrializados” tiveram a tipografia ampliada.
-- Os rótulos podem ocupar duas linhas, com alinhamento central e altura adequada também em telas estreitas.
+2. Atualização automática e publicação
+- Foi incluído o fluxo GitHub Actions “Atualizar catálogo industrializado”.
+- O fluxo pode ser executado manualmente e também está programado para atualizar a base semanalmente.
+- O fluxo utiliza um User-Agent próprio com a URL real do repositório e controla o intervalo entre consultas da Open Food Facts.
+- Após atualizar o JSON, o fluxo publica novamente o site no GitHub Pages.
+- O botão “Recarregar base” no catálogo lê a versão publicada mais recente, sem depender de uma versão antiga do cache do Service Worker.
 
-3. Botões e símbolos
-- Foram retirados símbolos decorativos que acompanhavam textos de ações comuns, como adicionar, salvar, voltar, registrar e ver detalhes.
-- Foram retirados os pictogramas decorativos dos itens do Menu Principal, mantendo a navegação textual mais uniforme.
-- Permanecem os ícones dos atalhos posicionados logo abaixo dos títulos das telas principais, conforme solicitado.
-- Permanecem também os símbolos funcionais de controles como favoritos, calendário, ajuste de quantidade, tamanho do texto, cronômetro e troca de posição dos dias/séries.
+3. Qualidade, procedência e transparência
+- Produtos colaborativos continuam identificados como base comunitária e exibem aviso para conferir os valores com o rótulo brasileiro.
+- O catálogo exige os quatro valores principais e rejeita valores negativos, incompletos ou fora de faixas plausíveis.
+- Produtos encontrados pela busca individual continuam podendo ser conferidos e adicionados ao catálogo.
 
-INSTALAÇÃO PELO PATCH
+4. Preservação
+- Os registros personalizados, favoritos, histórico, plano alimentar e dados de perfil existentes permanecem nas chaves locais atuais.
+- A base compartilhada é mesclada com os produtos personalizados; registros pessoais com o mesmo código de barras têm prioridade na exibição.
+- O arquivo de dados da base compartilhada é consultado pela rede e não fica preso ao cache antigo do Service Worker. A última cópia local é mantida para uso offline.
+
+INSTALAÇÃO DO PATCH
 1. Faça uma cópia de segurança do repositório atual, se desejar.
-2. Extraia o arquivo meu-treino-web-v1.25.3-patch.zip.
-3. Copie os arquivos index.html, app.js, styles.css, manifest.webmanifest e sw.js para a raiz do repositório GitHub Pages, substituindo os arquivos existentes.
-4. Publique as alterações normalmente pelo GitHub Pages.
-5. Abra o aplicativo com conexão à internet para receber os arquivos atualizados e o novo cache.
+2. Extraia meu-treino-web-v1.27.0-patch.zip preservando a estrutura de pastas.
+3. Copie e substitua os cinco arquivos principais na raiz: index.html, app.js, styles.css, manifest.webmanifest e sw.js.
+4. Copie também as pastas data, scripts e .github que vêm no patch. A pasta .github é oculta em alguns gerenciadores de arquivos; confirme que .github/workflows/update-industrial-foods.yml foi incluído no repositório.
+5. No GitHub, abra Settings > Pages e altere “Build and deployment / Source” para “GitHub Actions”. Essa etapa é necessária para que as atualizações automáticas do catálogo também publiquem o arquivo de dados no site.
+6. Em Settings > Actions > General, confirme que as permissões de workflow permitem gravar conteúdo no repositório, caso o GitHub solicite.
+7. Abra a aba Actions, escolha “Atualizar catálogo industrializado” e clique em “Run workflow”, selecionando a branch publicada pelo GitHub Pages (normalmente main).
+8. Quando o fluxo terminar com sucesso, o arquivo do catálogo estará publicado junto com o aplicativo. Abra o Meu Treino com conexão à internet e entre em Produtos industrializados.
 
-INSTALAÇÃO COMPLETA
-O ZIP completo contém o projeto inteiro. Publique os arquivos mantendo a estrutura de pastas utilizada atualmente no GitHub Pages.
+ATUALIZAÇÕES FUTURAS
+- A rotina agendada executa semanalmente. Também é possível rodá-la manualmente na aba Actions.
+- A base é construída por acréscimo: novos produtos válidos são adicionados, produtos existentes são atualizados e registros anteriores não são removidos apenas por não aparecerem no lote da semana.
+- A atualização depende da disponibilidade da Open Food Facts. Se a fonte estiver indisponível, a última base publicada e o cache local continuam sendo usados.
 
-PRESERVAÇÃO DOS DADOS
-- A identidade do PWA e as chaves de armazenamento local foram preservadas.
-- Nenhum dado de perfil, treino, favorito, atividade, dieta, catálogo ou histórico foi migrado ou apagado por esta atualização.
-- Não limpe os dados do navegador nem desinstale o PWA para atualizar.
+OBSERVAÇÃO SOBRE A PRIMEIRA CARGA
+O ZIP inclui a estrutura e o arquivo inicial vazio data/industrial-products.json. A quantidade real só será conhecida após a primeira execução do fluxo no GitHub, pois os produtos precisam ser consultados e validados na fonte online. O script foi testado com uma resposta simulada; a importação real e a publicação dependem da execução no repositório do usuário.
 
-VALIDAÇÃO
-As verificações estáticas de JavaScript, manifesto, CSS, lista de arquivos do Service Worker e integridade dos ZIPs foram executadas. A conferência visual final deve ser feita no Android após a publicação.
+FONTES E LICENÇAS
+Open Food Facts: https://world.openfoodfacts.org/
+Documentação de busca: https://openfoodfacts.github.io/documentation/docs/Product-Opener/v2/search/get-search/
+Condições de reutilização: https://support.openfoodfacts.org/help/en-gb/12-api-data-reuse/94-are-there-conditions-to-use-the-api
+A base é licenciada sob ODbL 1.0 e os conteúdos individuais sob DbCL 1.0. As imagens podem ter direitos/licenças próprios e não são incorporadas como dados nutricionais.

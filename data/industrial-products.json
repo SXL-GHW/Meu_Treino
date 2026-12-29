@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "source": "Open Food Facts",
+  "license": "ODbL 1.0 / DbCL 1.0",
+  "countryFilter": "Brazil",
+  "generatedAt": null,
+  "pagesLoaded": 0,
+  "recordsScanned": 0,
+  "totalAvailable": 0,
+  "importedProductCount": 0,
+  "latestRunPartial": false,
+  "products": []
+}
