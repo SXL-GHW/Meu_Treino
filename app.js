@@ -369,7 +369,10 @@ let selectedIntakeDate=localDateValue();
 let selectedProgressWeekDate=localDateValue();
 let selectedProgressMonthKey=localDateValue().slice(0,7);
 let selectedActivityHistoryDate=localDateValue();
+let selectedWorkoutHistoryDate=localDateValue();
 let selectedDietHistoryDate=localDateValue();
+let selectedProgressDomain='Geral';
+let selectedProgressPeriod='Semanal';
 const savedFontScaleRaw=localStorage.getItem('fontScale');
 const savedFontScale=savedFontScaleRaw===null?Number.NaN:Number(savedFontScaleRaw);
 // O seletor mostra 100% a 150%, mas a escala aplicada internamente vai de 100% a 175%.
@@ -767,6 +770,55 @@ function saveInitialProgressBaseline(){
   localStorage.setItem('measureLogV1',JSON.stringify(measureLog));
  }
 }
+function processWeeklyBodyProgressSnapshots(){
+ try{
+  const currentSunday=weekStartSunday(localDateValue());
+  const lastCompleted=new Date(currentSunday);lastCompleted.setDate(lastCompleted.getDate()-7);
+  const lastCompletedKey=localDateValue(lastCompleted);
+  const ledgerRaw=safeRead('bodyProgressCloseLedgerV1',[]);
+  const ledger=Array.isArray(ledgerRaw)?ledgerRaw.filter(value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value))):[];
+  const dated=[...weightLog,...measureLog].map(row=>activityDateKey(row.date)).filter(Boolean).sort();
+  if(!ledger.length){
+   const baselineDates=[...weightLog,...measureLog].filter(row=>row.isBaseline).map(row=>activityDateKey(row.date)).filter(Boolean);
+   const anchor=baselineDates.sort()[0]||dated[0];
+   if(!anchor)return;
+   const baselineSunday=localDateValue(weekStartSunday(anchor));
+   ledger.push(baselineSunday);
+  }
+  let latestHandled=ledger.sort().slice(-1)[0];
+  let cursor=new Date(`${latestHandled}T12:00:00`);cursor.setDate(cursor.getDate()+7);
+  let changedWeight=false,changedMeasures=false,guard=0;
+  while(localDateValue(cursor)<=lastCompletedKey&&guard++<520){
+   const weekStart=localDateValue(cursor),weekEnd=new Date(cursor);weekEnd.setDate(weekEnd.getDate()+7);const weekEndKey=localDateValue(weekEnd);
+   const inWeek=row=>{const key=activityDateKey(row.date);return key>=weekStart&&key<weekEndKey;};
+   let weekNumber=Math.max(0,...weightLog.map(row=>Number(row.week)||0),...measureLog.map(row=>Number(row.week)||0))+1;
+   const weightThisWeek=weightLog.find(inWeek);
+   if(!weightThisWeek){
+    const previous=[...weightLog].filter(row=>activityDateKey(row.date)&&activityDateKey(row.date)<weekStart&&Number(row.weight)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.week)-Number(b.week)).slice(-1)[0];
+    if(previous){weightLog.push({...previous,week:weekNumber,date:weekStart,isBaseline:false,isCarryForward:true,closedWeekStart:weekStart,sourceWeek:Number(previous.week)||null});changedWeight=true;}
+   }
+   const measureThisWeek=measureLog.find(row=>inWeek(row)&&!row.isBaseline)||measureLog.find(inWeek);
+   const previousMeasureByKey={};
+   for(const [key] of PROGRESS_MEASURE_KEYS){
+    if(measureThisWeek&&Number(measureThisWeek[key])>0)continue;
+    const previous=[...measureLog].filter(row=>activityDateKey(row.date)&&activityDateKey(row.date)<weekStart&&Number(row[key])>0).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.week)-Number(b.week)).slice(-1)[0];
+    if(previous)previousMeasureByKey[key]=Number(previous[key]);
+   }
+   if(measureThisWeek){
+    const carried=Object.keys(previousMeasureByKey).filter(key=>!(Number(measureThisWeek[key])>0));
+    if(carried.length){Object.assign(measureThisWeek,previousMeasureByKey);measureThisWeek.carryForwardFields=[...new Set([...(measureThisWeek.carryForwardFields||[]),...carried])];if(!PROGRESS_MEASURE_KEYS.some(([key])=>Number(measureThisWeek[key])>0&&!carried.includes(key)))measureThisWeek.isCarryForward=true;measureThisWeek.closedWeekStart=weekStart;changedMeasures=true;}
+   }else if(Object.keys(previousMeasureByKey).length){
+    measureLog.push({week:weekNumber,...previousMeasureByKey,date:weekStart,isBaseline:false,isCarryForward:true,carryForwardFields:Object.keys(previousMeasureByKey),closedWeekStart:weekStart,sourceWeek:Math.max(0,...measureLog.map(row=>Number(row.week)||0))||null});changedMeasures=true;
+   }
+   ledger.push(weekStart);cursor.setDate(cursor.getDate()+7);
+  }
+  weightLog.sort((a,b)=>(Number(a.week)||0)-(Number(b.week)||0));measureLog.sort((a,b)=>(Number(a.week)||0)-(Number(b.week)||0));
+  if(changedWeight)localStorage.setItem('weightLogV3',JSON.stringify(weightLog));
+  if(changedMeasures)localStorage.setItem('measureLogV1',JSON.stringify(measureLog));
+  localStorage.setItem('bodyProgressCloseLedgerV1',JSON.stringify([...new Set(ledger)].sort().slice(-520)));
+ }catch(error){console.warn('Não foi possível fechar automaticamente a semana corporal:',error);}
+}
+
 function applyAppearance(){
  const p=palettes[prefs.accent]||palettes.blue;
  const light=prefs.theme==='light';
@@ -1134,8 +1186,23 @@ function openWorkoutGeneratorModal(){
 }
 function renderWorkoutHistory(){
  const host=$('#workoutHistory');if(!host)return;
- const ordered=[...activityLog].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- host.innerHTML=`<div class="view-card workout-history-card"><div class="workout-history-heading"><div><span class="eyebrow">SESSÕES REGISTRADAS</span><h3>Histórico de treinos</h3></div><span>${ordered.length} registro(s)</span></div>${ordered.length?`<div class="workout-history-list">${ordered.map(row=>`<article class="workout-history-item"><span class="workout-history-icon">${workoutHistoryIcon()}</span><div class="workout-history-main"><strong>${escapeHtml(row.name||getWorkout(row.workoutId)?.name||'Treino concluído')}</strong><small>${historyDateLabel(row.date)} · ${Number(row.durationMinutes)||0} min${row.met?` · MET ${Number(row.met).toFixed(1)}`:''}</small></div><div class="workout-history-energy"><b>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</b><small>ativas est.</small></div></article>`).join('')}</div>`:'<div class="workout-history-empty"><strong>Seu histórico começará aqui</strong><p>Ao concluir um treino e salvar a sessão, ela aparecerá nesta lista com duração e gasto energético estimado.</p></div>'}</div><section class="diet-source-access workout-source-access"><button type="button" class="setting-btn" id="workoutOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Os treinos são orientativos e não substituem avaliação individual. Consulte um profissional de educação física para adaptar exercícios, cargas e progressão às suas necessidades; em caso de lesão, dor ou condição de saúde, procure também orientação de um profissional de saúde.</p></section>`;
+ const all=[...activityLog].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const sunday=weekStartSunday(selectedWorkoutHistoryDate||localDateValue()),saturday=new Date(sunday);saturday.setDate(saturday.getDate()+6);
+ const nextWeek=new Date(sunday);nextWeek.setDate(nextWeek.getDate()+7);
+ const currentSunday=weekStartSunday(localDateValue());
+ const startKey=localDateValue(sunday),endDate=new Date(sunday);endDate.setDate(endDate.getDate()+7);const endKey=localDateValue(endDate);
+ const rows=all.filter(row=>{const key=activityDateKey(row.date);return key>=startKey&&key<endKey;});
+ const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}),range=`${fmt.format(sunday).replace('.','')} – ${fmt.format(saturday).replace('.','')}`;
+ const days=Array.from({length:7},(_,index)=>{
+  const day=new Date(sunday);day.setDate(day.getDate()+index);const key=localDateValue(day),items=rows.filter(row=>activityDateKey(row.date)===key);
+  if(!items.length)return `<article class="workout-history-day history-day-empty"><strong>${escapeHtml(historyDateLabel(key))}</strong><small>Sem treino registrado</small></article>`;
+  const minutes=items.reduce((sum,row)=>sum+(Number(row.durationMinutes)||0),0),calories=items.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0);
+  return `<article class="workout-history-day"><div class="workout-history-day-head"><div><strong>${escapeHtml(historyDateLabel(key))}</strong><small>${items.length} ${items.length===1?'sessão':'sessões'} · ${minutes?`${minutes} min`:'duração não informada'}</small></div><b>${calories?formatKcal(calories):'—'}</b></div><div class="workout-history-list">${items.map(row=>`<article class="workout-history-item"><span class="workout-history-icon">${workoutHistoryIcon()}</span><div class="workout-history-main"><strong>${escapeHtml(row.name||getWorkout(row.workoutId)?.name||'Treino concluído')}</strong><small>${Number(row.durationMinutes)||0} min${row.met?` · MET ${Number(row.met).toFixed(1)}`:''}</small></div><div class="workout-history-energy"><b>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</b><small>ativas est.</small></div></article>`).join('')}</div><button type="button" class="activity-day-detail-btn workout-history-detail-btn" data-workout-day-details="${key}">Ver detalhes do dia</button></article>`;
+ }).join('');
+ host.innerHTML=`<div class="view-card workout-history-card"><div class="workout-history-heading"><div><span class="eyebrow">SESSÕES REGISTRADAS</span><h3>Histórico semanal</h3></div><span>${all.length} registro(s)</span></div><div class="activity-history-week-controls"><div class="activity-history-week-nav"><button type="button" class="setting-btn" data-workout-week-shift="-7" aria-label="Semana anterior">‹</button><strong>${range}</strong><button type="button" class="setting-btn" data-workout-week-shift="7" aria-label="Próxima semana" ${nextWeek>currentSunday?'disabled':''}>›</button></div><button type="button" class="setting-btn energy-date-trigger" data-workout-date-trigger>Consultar data · ${dateInputDisplay(selectedWorkoutHistoryDate)}</button></div><div class="workout-history-week-days">${days}</div></div><section class="diet-source-access workout-source-access"><button type="button" class="setting-btn" id="workoutOpenSources">Fontes e créditos</button><p class="diet-disclaimer-note">Os treinos são orientativos e não substituem avaliação individual. Consulte um profissional de educação física para adaptar exercícios, cargas e progressão às suas necessidades; em caso de lesão, dor ou condição de saúde, procure também orientação de um profissional de saúde.</p></section>`;
+ host.querySelectorAll('[data-workout-week-shift]').forEach(button=>button.onclick=()=>{const next=shiftLocalDate(selectedWorkoutHistoryDate,Number(button.dataset.workoutWeekShift));selectedWorkoutHistoryDate=next>localDateValue()?localDateValue():next;renderWorkoutHistory();});
+ const dateButton=host.querySelector('[data-workout-date-trigger]');if(dateButton)dateButton.onclick=()=>openStandardDatePicker({subtitle:'MEUS TREINOS',title:'Consultar histórico semanal',selectedDate:selectedWorkoutHistoryDate,maxDate:localDateValue(),trigger:dateButton,onSelect:value=>{selectedWorkoutHistoryDate=value;renderWorkoutHistory();}});
+ host.querySelectorAll('[data-workout-day-details]').forEach(button=>button.onclick=()=>openActivityDayDetailsModal(button.dataset.workoutDayDetails,{includeMeals:false,rows:activityRows().filter(row=>row.recordType==='workout')}));
  const sourcesButton=$('#workoutOpenSources');if(sourcesButton)sourcesButton.onclick=openWorkoutSourcesModal;
 }
 function workoutHistoryIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M9 10v4M15 10v4M18 6v12M21 9v6M6 12h12"/></svg>';}
@@ -1493,7 +1560,7 @@ function energyComparisonChart(points,selectedDate=selectedEnergyDate){
   const selected=point.date===selectedDate?' energy-chart-day-selected':'';
   return `${intake?`<rect class="energy-consumed-bar${selected}" x="${baseX}" y="${92-intakeHeight}" width="12" height="${intakeHeight}" rx="3"><title>${escapeHtml(point.x)} ${localDateLabelShort(point.date)} · ${Math.round(intake)} kcal ingeridas</title></rect>`:''}${burn?`<rect class="energy-burn-bar${selected}" x="${baseX+14}" y="${92-burnHeight}" width="12" height="${burnHeight}" rx="3"><title>${escapeHtml(point.x)} ${localDateLabelShort(point.date)} · ${Math.round(burn)} kcal de gasto total</title></rect>`:''}<text x="${baseX+13}" y="108" text-anchor="middle">${escapeHtml(point.x)}</text>`;
  }).join('');
- return `<svg class="home-energy-chart" viewBox="0 0 320 116" role="img" aria-label="Comparativo diário de calorias ingeridas e gasto energético total, de domingo a sábado"><line x1="8" y1="94" x2="312" y2="94"/>${bars}</svg>`;
+ return `<svg class="home-energy-chart" viewBox="0 0 320 116" role="img" aria-label="Comparativo de calorias ingeridas e gasto energético total no período selecionado"><line x1="8" y1="94" x2="312" y2="94"/>${bars}</svg>`;
 }
 function inlineMoreDetailsMarkup(className,preview,expandedMarkup,moreLabel='Ver mais',lessLabel='Ver menos'){
  const previewText=escapeHtml(String(preview||''));
@@ -1863,7 +1930,7 @@ function renderHome(){
  const weekRange=`${dateShort.format(weekSunday).replace('.','')} – ${dateShort.format(weekSaturday).replace('.','')}`;
  const energyDays=energyComparisonWeek(selectedEnergyDate);
  const showHomeEnergyComparison=energyComparisonHasData(energyDays);
- const homeEnergyCard=showHomeEnergyComparison?`<section class="home-section home-energy-card"><div class="home-section-head"><div><span class="eyebrow">DOMINGO A SÁBADO</span><h2>Comparativo Energético</h2></div></div><div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(energyDays,selectedEnergyDate)}${energyComparisonControlsMarkup(energyDays,selectedEnergyDate)}<div class="energy-explanation">${inlineMoreDetailsMarkup('energy-explanation-more','Selecione um dia abaixo do gráfico para consultar os totais diários. Valores aproximados.',`<p class="note">A ingestão considera refeições marcadas como consumidas. O gasto total de cada dia inclui o metabolismo basal estimado (calorias em repouso) e as calorias ativas registradas em treinos e atividades. A ingestão aparece somente nos dias com refeições marcadas como consumidas. Metabolismo basal estimado com os dados atuais do Perfil: ${formatKcal(basalCaloriesEstimate())} por dia.</p>`)}</div><button type="button" class="setting-btn progress-energy-detail-link" data-home-route="energia">Ver detalhes</button></section>`:'';
+ const homeEnergyCard=showHomeEnergyComparison?`<section class="home-section home-energy-card"><div class="home-section-head"><div><span class="eyebrow">DOMINGO A SÁBADO</span><h2>Comparativo Energético</h2></div></div><div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(energyDays,selectedEnergyDate)}${energyComparisonControlsMarkup(energyDays,selectedEnergyDate)}<div class="energy-explanation">${inlineMoreDetailsMarkup('energy-explanation-more','Selecione um dia abaixo do gráfico para consultar os totais diários. Valores aproximados.',`<p class="note">A ingestão considera refeições marcadas como consumidas. O gasto total de cada dia inclui o metabolismo basal estimado (calorias em repouso) e as calorias ativas registradas em treinos e atividades. A ingestão aparece somente nos dias com refeições marcadas como consumidas. Metabolismo basal estimado com os dados atuais do Perfil: ${formatKcal(basalCaloriesEstimate())} por dia.</p>`)}</div></section>`:'';
  const greeting=now.getHours()<12?'Bom dia':now.getHours()<18?'Boa tarde':'Boa noite';
  const preferredName=String(prefs.displayName||'').trim();
  // Usa apenas registros datados de ontem para personalizar a mensagem motivacional.
@@ -2045,21 +2112,16 @@ function renderHome(){
     <div class="home-week-metric"><span class="home-metric-icon">${flagSvg}</span><strong>${weekActivities.length}</strong><small>Atividades</small></div>
     <div class="home-week-metric"><span class="home-metric-icon">⌁</span><strong>${weekDistance.toLocaleString('pt-BR',{minimumFractionDigits:weekDistance%1?1:0,maximumFractionDigits:1})} <small>km</small></strong><small>Distância</small></div>
    </div>
-   <div class="home-period-energy"><span><b>${formatKcal(weekIntake)}</b><small>Calorias ingeridas</small></span><span><b>${formatKcal(weekTotalBurn)}</b><small>Gasto energético total</small></span></div><div class="home-week-foot"><span>${weekMinutes?`${Math.floor(weekMinutes/60)}h ${Math.round(weekMinutes%60)}min de atividade`:'Suas atividades dos últimos sete dias aparecerão aqui.'}</span><button type="button" class="compact-detail-button" data-home-summary-target="weekly">Ver detalhes</button></div>
+   <div class="home-period-energy"><span><b>${formatKcal(weekIntake)}</b><small>Calorias ingeridas</small></span><span><b>${formatKcal(weekTotalBurn)}</b><small>Gasto energético total</small></span></div><div class="home-week-foot"><span>${weekMinutes?`${Math.floor(weekMinutes/60)}h ${Math.round(weekMinutes%60)}min de atividade`:'Suas atividades dos últimos sete dias aparecerão aqui.'}</span></div>
   </section>
   <section class="home-section home-month-card">
-   <div class="home-section-head"><div><span class="eyebrow">VISÃO GERAL</span><h2>Progresso do mês</h2></div></div>
+   <div class="home-section-head"><div><span class="eyebrow">VISÃO GERAL</span><h2>Progresso mensal</h2></div></div>
    <div class="home-month-layout"><div class="home-month-ring" style="--month-progress:${monthPercent}%"><strong>${monthPercent}%</strong><small>da meta</small></div><div class="home-month-stats"><div class="home-month-stat"><span class="home-month-stat-icon">${tileIcon.treino}</span><strong>${monthWorkouts.length} / ${monthGoal}</strong><span class="home-month-stat-label">Treinos realizados</span></div><div class="home-month-stat"><span class="home-month-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.2 6.9 6.9 2.3-6.9 2.2-2.2 6.9-2.3-6.9L2.8 12l6.9-2.3z"/></svg></span><strong>${monthCalories?Math.round(monthCalories).toLocaleString('pt-BR')+' kcal':'—'}</strong><span class="home-month-stat-label">Calorias ativas</span></div><div class="home-month-stat"><span class="home-month-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h5l3-6 4 12 3-6h3"/></svg></span><strong>${monthDistance.toLocaleString('pt-BR',{maximumFractionDigits:1})} km</strong><span class="home-month-stat-label">Distância registrada/estimada</span></div></div></div>
-   <div class="home-period-energy"><span><b>${formatKcal(monthIntake)}</b><small>Calorias ingeridas</small></span><span><b>${formatKcal(monthTotalBurn)}</b><small>Gasto energético total</small></span></div><p class="note">Meta mensal estimada a partir dos ${prefs.days||4} dias de treino por semana configurados.</p><div class="home-card-footer home-card-footer-single"><button type="button" class="compact-detail-button" data-home-summary-target="monthly">Ver detalhes</button></div>
+   <div class="home-period-energy"><span><b>${formatKcal(monthIntake)}</b><small>Calorias ingeridas</small></span><span><b>${formatKcal(monthTotalBurn)}</b><small>Gasto energético total</small></span></div><p class="note">Meta mensal estimada a partir dos ${prefs.days||4} dias de treino por semana configurados.</p>
   </section>
-  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">EVOLUÇÃO CORPORAL</span><h2>Seu peso ao longo do plano</h2></div></div><div class="home-evolution-summary"><div><span>Último registro</span><strong>${lastWeight?fmtKg(lastWeight):'—'}</strong></div><div><span>Variação total</span><strong>${weightLog.length>1?(weightDelta>0?'+':'')+weightDelta.toFixed(1).replace('.',',')+' kg':'—'}</strong></div></div>${trendChart(weightPoints,'home-weight-chart','Registre seu peso semanal para visualizar o gráfico de evolução.')}<div class="home-card-footer home-card-footer-single"><button type="button" class="home-progress-register-btn" data-home-progress-target="weight">Registrar</button></div></section>
-  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">MEDIDAS CORPORAIS</span><h2>Evolução das medidas</h2></div></div><div class="home-measure-select-block">${appSelectMarkup('homeMeasureMetric','Medida exibida',selectedMeasure,measureOptions.map(([value,label])=>({value,label})))}</div><div class="home-evolution-summary" id="homeMeasureSummary"><div><span>Último registro</span><strong>${lastMeasure?lastMeasure.toLocaleString('pt-BR',{maximumFractionDigits:1})+' cm':'—'}</strong></div><div><span>Variação total</span><strong>${measurePoints.length>1?(measureDelta>0?'+':'')+measureDelta.toFixed(1).replace('.',',')+' cm':'—'}</strong></div></div><div id="homeMeasureChart">${trendChart(measurePoints,'home-measure-chart',`Registre ${measureOptions.find(([key])=>key===selectedMeasure)?.[1].toLowerCase()||'medidas'} em semanas diferentes para visualizar a evolução.`)}</div><div class="home-card-footer home-card-footer-single"><button type="button" class="home-progress-register-btn" data-home-progress-target="measures">Registrar</button></div></section>`;
+  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">EVOLUÇÃO CORPORAL</span><h2>Seu peso ao longo do plano</h2></div></div><div class="home-evolution-summary"><div><span>Último registro</span><strong>${lastWeight?fmtKg(lastWeight):'—'}</strong></div><div><span>Variação total</span><strong>${weightLog.length>1?(weightDelta>0?'+':'')+weightDelta.toFixed(1).replace('.',',')+' kg':'—'}</strong></div></div>${trendChart(weightPoints,'home-weight-chart','Registre seu peso semanal para visualizar o gráfico de evolução.')}</section>
+  <section class="home-section home-evolution-card"><div class="home-section-head"><div><span class="eyebrow">MEDIDAS CORPORAIS</span><h2>Evolução das medidas</h2></div></div><div class="home-measure-select-block">${appSelectMarkup('homeMeasureMetric','Medida exibida',selectedMeasure,measureOptions.map(([value,label])=>({value,label})))}</div><div class="home-evolution-summary" id="homeMeasureSummary"><div><span>Último registro</span><strong>${lastMeasure?lastMeasure.toLocaleString('pt-BR',{maximumFractionDigits:1})+' cm':'—'}</strong></div><div><span>Variação total</span><strong>${measurePoints.length>1?(measureDelta>0?'+':'')+measureDelta.toFixed(1).replace('.',',')+' cm':'—'}</strong></div></div><div id="homeMeasureChart">${trendChart(measurePoints,'home-measure-chart',`Registre ${measureOptions.find(([key])=>key===selectedMeasure)?.[1].toLowerCase()||'medidas'} em semanas diferentes para visualizar a evolução.`)}</div></section>`;
  document.querySelectorAll('[data-home-start]').forEach(btn=>btn.onclick=()=>todayWorkout?openWorkout(todayWorkout.id,{planSlotIndex:planContext.weekdayIndex}):todayIsRest||planContext.finished||!planContext.started?showMain('treinos'):openGeneratorFromHome);
- document.querySelectorAll('[data-home-route]').forEach(btn=>btn.onclick=()=>showMain(btn.dataset.homeRoute));
- document.querySelectorAll('[data-home-summary-target]').forEach(btn=>btn.onclick=()=>{
-  showMain(btn.dataset.homeSummaryTarget==='weekly'?'semanal':'mensal');
- });
- document.querySelectorAll('[data-home-progress-target]').forEach(btn=>btn.onclick=()=>openProgressRecordModal(btn.dataset.homeProgressTarget));
  document.querySelectorAll('[data-generate-plan]').forEach(btn=>btn.onclick=openGeneratorFromHome);
  bindAppSelects();
  const measureSelect=$('#homeMeasureMetric');
@@ -2664,7 +2726,7 @@ function workoutMuscleSummary(workout){
 function workoutWeekday(workoutId){const index=weekSchedule.findIndex(id=>String(id)===String(workoutId));return index>=0?WEEKDAY_NAMES[index]:'';}
 function bmiLabel(value){if(value===null)return 'Informe altura e peso';if(value<18.5)return 'Abaixo do peso';if(value<25)return 'Faixa adequada';if(value<30)return 'Sobrepeso';if(value<35)return 'Obesidade grau I';if(value<40)return 'Obesidade grau II';return 'Obesidade grau III';}
 function fmtKg(v){return Number(v).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' kg';}
-function completedWeeksCount(){return new Set([...weightLog.map(x=>Number(x.week)||0),...measureLog.map(x=>Number(x.week)||0)].filter(Boolean)).size;}
+function completedWeeksCount(){return new Set([...weightLog.filter(x=>!x.isCarryForward).map(x=>Number(x.week)||0),...measureLog.filter(x=>!x.isCarryForward).map(x=>Number(x.week)||0)].filter(Boolean)).size;}
 function estimatedRepsDone(){
  let total=0;
  for(const w of workouts) for(const item of w.items){
@@ -3460,7 +3522,7 @@ async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=
    if(typeof onProgress==='function')onProgress({status:'download',found:0});
    // The repository workflow downloads and validates the shared catalog server-side,
    // where the Open Food Facts custom User-Agent can be sent correctly.
-   const response=await fetch('./data/industrial-products.json?v=1.33.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   const response=await fetch('./data/industrial-products.json?v=1.34.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
    if(response.ok){
     const payload=await response.json();
     const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
@@ -3991,8 +4053,8 @@ function buildAchievementCatalog(){
  const meals=typeof dietConsumptionRecords==='function'?dietConsumptionRecords():[];
  const mealEvents=achievementSortedEvents(meals).map(item=>({date:item.date}));
  const dietDays=[...new Set(meals.map(item=>achievementDateKey(item.date)).filter(Boolean))].sort().map(date=>({date}));
- const weeklyWeights=achievementSortedEvents(weightLog.filter(row=>!row.isBaseline));
- const measurementEvents=achievementSortedEvents(measureLog);
+ const weeklyWeights=achievementSortedEvents(weightLog.filter(row=>!row.isBaseline&&!row.isCarryForward));
+ const measurementEvents=achievementSortedEvents(measureLog.filter(row=>!row.isCarryForward));
  const distanceRows=achievementSortedEvents([...runLog,...freeActivityLog].filter(row=>Number(row.distanceKm)>0));
  const distanceMilestones=[10,50,100,250].map(target=>{
   let cumulative=0,achievedAt=null;
@@ -4081,77 +4143,74 @@ function renderAchievements(activeCategory='Todas',sortMode='default'){
 function renderProgress(){
  const metrics=PROGRESS_MEASURE_KEYS;
  if(!metrics.some(([key])=>key===selectedMeasure))selectedMeasure='abdomen';
- const sortedWeightLog=[...weightLog].sort((a,b)=>(Number(a.week)||0)-(Number(b.week)||0));
- const weightHistoryRows=[...sortedWeightLog].reverse().map(row=>`<div class="measurement-history-row"><strong>Semana ${Number(row.week)||'—'} · ${row.date?dateLabel(row.date):'Data não informada'}${row.isBaseline?' · Inicial':''}</strong><span>${Number(row.weight)>0?fmtKg(row.weight):'Peso não informado'}</span></div>`).join('');
- const weightHistoryChart=trendChart(sortedWeightLog.slice(-12).map(row=>({x:`S${row.week}`,y:Number(row.weight)})).filter(point=>Number.isFinite(point.y)&&point.y>0),'weight-chart','Os registros semanais de peso aparecerão aqui.');
- const sortedMeasureLog=[...measureLog].sort((a,b)=>(Number(a.week)||0)-(Number(b.week)||0));
- const measureHistoryRows=[...sortedMeasureLog].reverse().map(row=>{const values=metrics.filter(([key])=>Number(row[key])>0).map(([key,label])=>`${label}: ${Number(row[key]).toLocaleString('pt-BR',{maximumFractionDigits:1})} cm`);return `<div class="measurement-history-row"><strong>Semana ${Number(row.week)||'—'} · ${row.date?dateLabel(row.date):'Data não informada'}${row.isBaseline?' · Inicial':''}</strong><span>${values.length?values.map(escapeHtml).join(' · '):'Sem medidas preenchidas'}</span></div>`;}).join('');
- const selectedMeasureLabel=metrics.find(([key])=>key===selectedMeasure)?.[1]||'Abdômen';
- const measureHistoryChart=trendChart(sortedMeasureLog.filter(row=>Number(row[selectedMeasure])>0).slice(-12).map(row=>({x:`S${row.week}`,y:Number(row[selectedMeasure])})), 'weight-chart', `Os registros semanais de ${selectedMeasureLabel.toLowerCase()} aparecerão aqui.`);
  const allRows=activityRows();
- const energyTotal=allRows.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0);
- const energyByDate=new Map();
- allRows.forEach(row=>{const key=String(row.date||'').slice(0,10)||'Sem data';if(!energyByDate.has(key))energyByDate.set(key,[]);energyByDate.get(key).push(row);});
- const energyList=[...energyByDate.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([date,items])=>`<div class="energy-day-item"><div class="energy-day-head"><strong>${date==='Sem data'?date:dateLabel(date)}</strong><b>${formatKcal(items.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0))}</b></div>${items.map(row=>`<div class="activity-log-item"><span><b>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</b><small>${escapeHtml(row.sourceLabel||'Atividade')} · ${Number(row.durationMinutes)||0} min</small></span><strong>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</strong></div>`).join('')}</div>`).join('');
- const intakeGroups=dietConsumptionByDate(),intakeRecords=dietConsumptionRecords();
- const intakeTotal=intakeRecords.reduce((sum,row)=>sum+(Number(row.kcal)||0),0);
- const intakeMacroTotals=intakeRecords.reduce((sum,row)=>({p:sum.p+(Number(row.p)||0),c:sum.c+(Number(row.c)||0),f:sum.f+(Number(row.f)||0)}),{p:0,c:0,f:0});
- const intakeMealsCount=intakeRecords.length;
- const intakeChart=dietIntakeBarChart(intakeGroups);
- const intakeHistory=dietConsumptionHistoryList(intakeGroups,'Nenhuma ingestão registrada','Marque refeições como consumidas na tela Minha Dieta para alimentar este histórico.');
- const progressEnergyDays=energyComparisonWeek(selectedEnergyDate);
- const progressEnergyIntake=progressEnergyDays.reduce((sum,row)=>sum+(Number(row.intake)||0),0);
- const progressEnergyExpenditure=progressEnergyDays.reduce((sum,row)=>sum+(Number(row.burn)||0),0);
- const progressEnergyBasal=basalCaloriesEstimate();
- const showProgressEnergyComparison=energyComparisonHasData(progressEnergyDays);
- const progressEnergyChart=showProgressEnergyComparison?`<div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${energyComparisonChart(progressEnergyDays,selectedEnergyDate)}${energyComparisonControlsMarkup(progressEnergyDays,selectedEnergyDate)}<div class="energy-explanation">${inlineMoreDetailsMarkup('energy-explanation-more','Selecione um dia abaixo do gráfico para consultar os totais diários. Valores aproximados.',`<p class="note">O gasto total de cada dia inclui o metabolismo basal estimado e as calorias ativas registradas em treinos e atividades. A ingestão aparece somente nos dias com refeições marcadas como consumidas. Metabolismo basal estimado com os dados atuais do Perfil: ${formatKcal(progressEnergyBasal)} por dia.</p>`)}</div>`:'';
- const weekNow=new Date(),weekStart=weekStartSunday(selectedProgressWeekDate||localDateValue());const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+7);const currentProgressSunday=weekStartSunday(localDateValue());
- const parseProgressDate=value=>{if(!value)return null;const raw=String(value);const d=/^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(`${raw}T12:00:00`):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
- const thisWeek=allRows.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=weekStart&&d<weekEnd;});
- const weekWorkouts=activityLog.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=weekStart&&d<weekEnd;});
- const weekRuns=[...runLog,...freeActivityLog].filter(row=>{const d=parseProgressDate(row.date);return d&&d>=weekStart&&d<weekEnd;});
- const weekMinutes=thisWeek.reduce((n,row)=>n+(Number(row.durationMinutes)||0),0);
- const weekDistance=weekRuns.reduce((n,row)=>n+(Number(row.distanceKm)||0),0);
- const weekCalories=thisWeek.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0);
- const weekDays=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((label,i)=>{const day=new Date(weekStart);day.setDate(day.getDate()+i);const stop=new Date(day);stop.setDate(stop.getDate()+1);const rows=thisWeek.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=day&&d<stop;});return `<div class="weekly-detail-day"><strong>${label}</strong><span>${rows.length} atividade(s)${rows.length?`<small>${rows.map(row=>escapeHtml(row.name||row.sourceLabel||'Atividade')).join(' · ')}</small>`:''}</span><b>${rows.length?formatKcal(rows.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0)):'—'}</b></div>`;}).join('');
- const weekRangeLabel=`${new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(weekStart).replace('.','')} – ${new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'}).format(new Date(weekEnd.getTime()-86400000)).replace('.','')}`;
- const monthlyGroups=new Map();
- allRows.forEach(row=>{const raw=String(row.date||'');const key=/^\d{4}-\d{2}/.test(raw)?raw.slice(0,7):(()=>{const d=parseProgressDate(row.date);return d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`:'';})();if(key){if(!monthlyGroups.has(key))monthlyGroups.set(key,[]);monthlyGroups.get(key).push(row);}});
- const selectedMonthKey=monthlyGroups.has(selectedProgressMonthKey)?selectedProgressMonthKey:selectedProgressMonthKey;
- const [selectedMonthYear,selectedMonthNumber]=selectedMonthKey.split('-').map(Number);
- const selectedMonthStart=new Date(selectedMonthYear,selectedMonthNumber-1,1);
- const selectedMonthEnd=new Date(selectedMonthYear,selectedMonthNumber,1);
- const selectedMonthRows=allRows.filter(row=>{const d=parseProgressDate(row.date);return d&&d>=selectedMonthStart&&d<selectedMonthEnd;});
- const monthIntake=dietConsumptionRecords().filter(row=>String(row.date).slice(0,7)===selectedMonthKey).reduce((n,row)=>n+(Number(row.kcal)||0),0);
- const monthActive=selectedMonthRows.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0);
- const monthDays=Math.max(0,Math.min(new Date(selectedMonthYear,selectedMonthNumber,0).getDate(),Math.floor((new Date(Math.min(Date.now(),selectedMonthEnd.getTime()-1)).getTime()-selectedMonthStart.getTime())/86400000)+1));
- const monthTotal=monthActive+(basalCaloriesEstimate()*monthDays);
- const monthLabel=monthYearLabel(selectedMonthStart);
- const monthActivities=selectedMonthRows.map(row=>`<div class="activity-log-item"><span><b>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</b><small>${dateLabel(row.date)} · ${Number(row.durationMinutes)||0} min</small></span><strong>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</strong></div>`).join('');
- const monthlyCards=`<article class="monthly-history-item"><div class="monthly-history-head"><h3>${monthLabel.charAt(0).toUpperCase()+monthLabel.slice(1)}</h3><strong>${selectedMonthRows.length} atividade(s)</strong></div><div class="monthly-history-stats progress-period-energy"><span><strong>${formatKcal(monthIntake)}</strong><small>ingeridas</small></span><span><strong>${formatKcal(monthTotal)}</strong><small>gasto total estimado</small></span></div><div class="progress-period-nav"><button type="button" class="setting-btn" data-progress-month-shift="-1">‹ Mês anterior</button><button type="button" class="setting-btn" data-progress-month-shift="1" ${selectedMonthKey>=localDateValue().slice(0,7)?'disabled':''}>Próximo mês ›</button></div><div class="activity-log-list">${monthActivities||'<p class="note">Nenhum treino ou atividade livre neste mês.</p>'}</div></article>`;
+ const todayKey=localDateValue(),todaySunday=weekStartSunday(todayKey);
+ const weekly=selectedProgressPeriod!=='Mensal';
+ const periodStart=weekly?weekStartSunday(selectedProgressWeekDate||todayKey):new Date(Number(selectedProgressMonthKey.slice(0,4)),Number(selectedProgressMonthKey.slice(5,7))-1,1,12);
+ const periodEnd=weekly?new Date(periodStart.getTime()):new Date(periodStart.getFullYear(),periodStart.getMonth()+1,1,12);
+ if(weekly)periodEnd.setDate(periodEnd.getDate()+7);
+ const startKey=localDateValue(periodStart),endKey=localDateValue(periodEnd);
+ const canGoForward=weekly?periodStart<todaySunday:selectedProgressMonthKey<todayKey.slice(0,7);
+ const fmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'});
+ const periodLabel=weekly?`${fmt.format(periodStart).replace('.','')} – ${fmt.format(new Date(periodEnd.getTime()-86400000)).replace('.','')}`:monthYearLabel(periodStart);
+ const periodRows=allRows.filter(row=>{const key=activityDateKey(row.date);return key>=startKey&&key<endKey;});
+ const workouts=periodRows.filter(row=>row.recordType==='workout');
+ const activities=periodRows.filter(row=>row.recordType!=='workout');
+ const activeCalories=periodRows.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0);
+ const minutes=periodRows.reduce((sum,row)=>sum+(Number(row.durationMinutes)||0),0);
+ const distance=activities.reduce((sum,row)=>sum+(Number(row.distanceKm)||0),0);
+ const intakeRecords=dietConsumptionRecords().filter(row=>row.date>=startKey&&row.date<endKey);
+ const intake=intakeRecords.reduce((sum,row)=>sum+(Number(row.kcal)||0),0);
+ const macros=intakeRecords.reduce((sum,row)=>({p:sum.p+(Number(row.p)||0),c:sum.c+(Number(row.c)||0),f:sum.f+(Number(row.f)||0)}),{p:0,c:0,f:0});
+ const daysInPeriod=weekly?7:new Date(periodStart.getFullYear(),periodStart.getMonth()+1,0).getDate();
+ const endBoundary=new Date(Math.min(Date.now(),periodEnd.getTime()-1));
+ const daysElapsed=periodStart>new Date(todayKey+'T12:00:00')?0:Math.max(0,Math.min(daysInPeriod,Math.floor((new Date(endBoundary.getFullYear(),endBoundary.getMonth(),endBoundary.getDate(),12).getTime()-periodStart.getTime())/86400000)+1));
+ const basalPerDay=basalCaloriesEstimate();
+ const basal=basalPerDay===null?null:basalPerDay*daysElapsed;
+ const totalBurn=basal===null?null:activeCalories+basal;
+ const bucketCount=weekly?7:Math.ceil(daysInPeriod/7);
+ const bucketLabels=weekly?['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']:Array.from({length:bucketCount},(_,i)=>`${i*7+1}–${Math.min(daysInPeriod,(i+1)*7)}`);
+ const bucketRows=Array.from({length:bucketCount},()=>[]);
+ periodRows.forEach(row=>{const key=activityDateKey(row.date);const date=dateFromLocalKey(key);const index=weekly?date.getDay():Math.min(bucketCount-1,Math.floor((date.getDate()-1)/7));bucketRows[index].push(row);});
+ const activityPoints=bucketRows.map((rows,index)=>({x:bucketLabels[index],y:rows.length}));
+ const intakeByDate=new Map();intakeRecords.forEach(row=>intakeByDate.set(row.date,(intakeByDate.get(row.date)||0)+(Number(row.kcal)||0)));
+ const intakePoints=bucketLabels.map((label,index)=>{const bucketStart=weekly?new Date(periodStart):new Date(periodStart.getFullYear(),periodStart.getMonth(),index*7+1,12);const bucketEnd=weekly?new Date(bucketStart.getTime()):new Date(periodStart.getFullYear(),periodStart.getMonth(),Math.min(daysInPeriod,index*7+7)+1,12);if(weekly)bucketEnd.setDate(bucketEnd.getDate()+1);let total=0;for(const [date,kcal] of intakeByDate){const d=dateFromLocalKey(date);if(d>=bucketStart&&d<bucketEnd)total+=kcal;}return {x:label,y:total};});
+ const chart=(points,cls='progress-dashboard-chart',empty='Não há dados registrados neste período.')=>points.some(point=>point.y>0)?trendChart(points,cls,empty):`<p class="note">${empty}</p>`;
+ const stat=(label,value,sub='')=>`<div class="progress-dashboard-stat"><span>${label}</span><strong>${value}</strong>${sub?`<small>${sub}</small>`:''}</div>`;
+ const formatMinutes=value=>value>=60?`${Math.floor(value/60)}h ${Math.round(value%60)}min`:`${Math.round(value)} min`;
+ const dayDetails=periodRows.length?`<div class="progress-dashboard-records">${periodRows.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(row=>`<div class="activity-log-item"><span><b>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</b><small>${escapeHtml(historyDateLabel(row.date))} · ${Number(row.durationMinutes)||0} min · ${escapeHtml(row.sourceLabel||'Atividade')}</small></span><strong>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</strong></div>`).join('')}</div>`:'<p class="note">Nenhum treino ou atividade registrado neste período.</p>';
+ const bodyRows=(rows)=>rows.filter(row=>activityDateKey(row.date)&&activityDateKey(row.date)<endKey).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.week)-Number(b.week));
+ const sortedWeights=bodyRows(weightLog),sortedMeasures=bodyRows(measureLog);
+ const latestWeight=sortedWeights.slice(-1)[0];
+ const selectedMeasureLabel=metrics.find(([key])=>key===selectedMeasure)?.[1]||'Abdômen';
+ const latestMeasureValue=[...sortedMeasures].reverse().find(row=>Number(row[selectedMeasure])>0);
+ const measureValue=latestMeasureValue?`${Number(latestMeasureValue[selectedMeasure]).toLocaleString('pt-BR',{maximumFractionDigits:1})} cm`:'—';
+ const measureSource=latestMeasureValue?.isCarryForward||latestMeasureValue?.carryForwardFields?.includes(selectedMeasure)?'Mantido da semana anterior':latestMeasureValue?'Último registro informado':'Sem registro';
+ const weightPoints=sortedWeights.slice(-12).filter(row=>Number(row.weight)>0).map(row=>({x:row.date?localDateLabelShort(row.date):`S${row.week}`,y:Number(row.weight)}));
+ const measurePoints=sortedMeasures.slice(-12).filter(row=>Number(row[selectedMeasure])>0).map(row=>({x:row.date?localDateLabelShort(row.date):`S${row.week}`,y:Number(row[selectedMeasure])}));
  const achievementOverview=syncAchievementUnlocks(true);const achievementEarned=achievementOverview.filter(item=>item.unlocked).length;syncAchievementCompletionBadge(achievementOverview);
- extraView.innerHTML=`<div class="view-heading"><small>REGISTRO DE DADOS</small><h2>Meu Progresso</h2></div><div class="progress-top-actions"><button type="button" class="workout-generator-shortcut diet-open-generator" id="openProgressRegistration" aria-label="Registrar progresso da semana"><span class="diet-action-content"><span class="diet-action-icon" aria-hidden="true">＋</span><span class="diet-action-label">Registrar progresso da semana</span></span></button><button type="button" class="workout-generator-shortcut diet-open-generator" id="openAchievements" aria-label="Minhas conquistas"><span class="diet-action-content"><span class="diet-action-icon" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="var(--accent-ink,var(--accent))" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 4h8v3h3v2a4 4 0 0 1-4 4h-1v3h3v3H7v-3h3v-3H9a4 4 0 0 1-4-4V7h3V4Z"/><path fill="none" stroke="var(--accent-ink,var(--accent))" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 7H3v2a4 4 0 0 0 4 4M19 7h2v2a4 4 0 0 1-4 4"/></svg></span><span class="diet-action-label">Minhas conquistas</span></span><b class="progress-achievement-count" aria-label="Conquistas desbloqueadas">${achievementEarned}/${achievementOverview.length}</b></button></div><section class="view-card progress-intro-card"><p class="note">Acompanhe sua evolução semanal de peso e medidas, além do histórico das atividades registradas.</p></section>
- ${showProgressEnergyComparison?`<div class="view-card tracking-entry-card progress-detail-card progress-energy-comparison-card" id="progress-energy-comparison-card"><h3>Comparativo Energético</h3><p class="note">Comparação semanal entre a ingestão registrada e o gasto energético total.</p>${progressEnergyChart}<button type="button" class="setting-btn progress-energy-detail-link" id="progressComparisonDetails">Ver detalhes</button></div>`:''}
- <div class="view-card tracking-entry-card progress-detail-card" id="progress-energy-card"><div class="progress-history-card-heading"><div><h3>Histórico de gasto calórico</h3><p class="note">Gasto ativo, metabolismo basal estimado e total por dia.</p></div><button type="button" class="compact-detail-button" id="progressEnergyDetails">Ver detalhes</button></div><div class="stat-grid"><div class="stat"><strong>${formatKcal(energyTotal)}</strong><span>Total ativo acumulado</span></div><div class="stat"><strong>${allRows.length}</strong><span>Registros de atividade</span></div></div>${energyList||'<div class="workout-history-empty"><strong>Nenhum gasto registrado</strong><p>Conclua um treino ou registre uma atividade para acompanhar as calorias informadas.</p></div>'}</div>
- <div class="view-card tracking-entry-card progress-detail-card progress-intake-card" id="progress-intake-card"><div class="progress-history-card-heading"><div><h3>Histórico de calorias ingeridas</h3><p class="note">Total diário, refeições e alimentos consumidos.</p></div><button type="button" class="compact-detail-button" id="progressIntakeDetails">Ver detalhes</button></div><div class="stat-grid"><div class="stat"><strong>${formatKcal(intakeTotal)}</strong><span>Total ingerido</span></div><div class="stat"><strong>${intakeMealsCount}</strong><span>Refeições registradas</span></div><div class="stat"><strong>${intakeGroups.size}</strong><span>Dias com consumo</span></div></div><div class="diet-intake-macro-summary"><span>Proteínas <b>${dietRound(intakeMacroTotals.p,1)} g</b></span><span>Carboidratos <b>${dietRound(intakeMacroTotals.c,1)} g</b></span><span>Gorduras <b>${dietRound(intakeMacroTotals.f,1)} g</b></span></div>${intakeChart}</div>
- <div class="view-card tracking-entry-card progress-detail-card" id="progress-weekly-card"><div class="progress-history-card-heading"><h3>Resumo semanal</h3><button type="button" class="compact-detail-button" id="progressWeeklyDetails">Ver detalhes</button></div><p class="note">${weekRangeLabel}</p><div class="monthly-history-stats progress-period-energy"><span><strong>${formatKcal(dietConsumptionRecords().filter(row=>row.date>=localDateValue(weekStart)&&row.date<localDateValue(weekEnd)).reduce((n,row)=>n+(Number(row.kcal)||0),0))}</strong><small>ingeridas</small></span><span><strong>${formatKcal(weekCalories+basalCaloriesEstimate()*Math.max(0,Math.min(7,Math.floor((new Date(Math.min(Date.now(),weekEnd.getTime()-1)).getTime()-weekStart.getTime())/86400000)+1)))}</strong><small>gasto total estimado</small></span></div><div class="progress-period-nav"><button type="button" class="setting-btn" data-progress-week-shift="-7">‹ Semana anterior</button><button type="button" class="setting-btn" data-progress-week-shift="7" ${weekStart>=currentProgressSunday?'disabled':''}>Próxima semana ›</button></div><div class="stat-grid"><div class="stat"><strong>${weekWorkouts.length}</strong><span>Treinos</span></div><div class="stat"><strong>${weekRuns.length}</strong><span>Atividades livres</span></div><div class="stat"><strong>${Math.floor(weekMinutes/60)}h ${Math.round(weekMinutes%60)}min</strong><span>Tempo ativo</span></div><div class="stat"><strong>${weekDistance.toLocaleString('pt-BR',{maximumFractionDigits:1})} km</strong><span>Distância</span></div></div>${thisWeek.length?`<div class="activity-log-list">${thisWeek.map(row=>`<div class="activity-log-item"><span><b>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</b><small>${dateLabel(row.date)} · ${Number(row.durationMinutes)||0} min · ${escapeHtml(row.sourceLabel||'Atividade')}</small></span><strong>${row.caloriesActive==null?'—':formatKcal(row.caloriesActive)}</strong></div>`).join('')}</div>`:'<div class="workout-history-empty"><strong>Nenhuma atividade nesta semana</strong><p>Seus treinos e atividades registrados aparecerão aqui.</p></div>'}</div>
- <div class="view-card tracking-entry-card progress-detail-card" id="progress-monthly-card"><div class="progress-history-card-heading"><h3>Progresso mensal</h3><button type="button" class="compact-detail-button" id="progressMonthlyDetails">Ver detalhes</button></div><p class="note">Visão consolidada das atividades por mês.</p>${monthlyCards||'<div class="workout-history-empty"><strong>Sem dados mensais por enquanto</strong><p>Quando registrar treinos ou atividades, o resumo de cada mês aparecerá aqui.</p></div>'}</div>
- <div class="view-card tracking-entry-card progress-detail-card" id="progress-weight-history-card"><h3>Histórico de peso</h3><p class="note">O gráfico mostra os últimos 12 registros; a lista mantém todo o histórico, do mais recente ao mais antigo.</p>${weightHistoryChart}<div class="measurement-history">${weightHistoryRows||'<p class="note">Ainda não há registros semanais de peso.</p>'}</div></div>
- <div class="view-card tracking-entry-card progress-detail-card" id="progress-measure-history-card"><h3>Histórico de medidas</h3><p class="note">O gráfico mostra os últimos 12 registros da medida selecionada; a lista mantém todo o histórico.</p><div class="progress-measure-selector">${appSelectMarkup('progressMeasureMetric','Medida exibida',selectedMeasure,metrics.map(([value,label])=>({value,label})))}</div>${measureHistoryChart}<div class="measurement-history">${measureHistoryRows||'<p class="note">Ainda não há registros semanais de medidas.</p>'}</div></div>`;
- bindAppSelects();
+ let domainContent='';
+ if(selectedProgressDomain==='Treinos'){
+  domainContent=`<div class="progress-dashboard-stats">${stat('Treinos concluídos',workouts.length)}${stat('Tempo de treino',formatMinutes(workouts.reduce((n,row)=>n+(Number(row.durationMinutes)||0),0)))}${stat('Calorias ativas',workouts.length?formatKcal(workouts.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0)):'—')}</div><section class="progress-dashboard-panel"><h3>Frequência de treinos</h3>${chart(bucketRows.map((rows,index)=>({x:bucketLabels[index],y:rows.filter(row=>row.recordType==='workout').length})),'progress-dashboard-chart','Nenhum treino registrado neste período.')}</section><section class="progress-dashboard-panel"><h3>Registros do período</h3>${dayDetails}</section>`;
+ }else if(selectedProgressDomain==='Atividades'){
+  domainContent=`<div class="progress-dashboard-stats">${stat('Atividades livres',activities.length)}${stat('Tempo em atividade',formatMinutes(activities.reduce((n,row)=>n+(Number(row.durationMinutes)||0),0)))}${stat('Distância',`${distance.toLocaleString('pt-BR',{maximumFractionDigits:1})} km`)}${stat('Calorias ativas',activities.length?formatKcal(activities.reduce((n,row)=>n+(Number(row.caloriesActive)||0),0)):'—')}</div><section class="progress-dashboard-panel"><h3>Tempo de atividade por semana/dia</h3>${chart(bucketRows.map((rows,index)=>({x:bucketLabels[index],y:rows.filter(row=>row.recordType!=='workout').reduce((n,row)=>n+(Number(row.durationMinutes)||0),0)})),'progress-dashboard-chart','Nenhuma atividade livre registrada neste período.')}</section><section class="progress-dashboard-panel"><h3>Registros do período</h3>${dayDetails}</section>`;
+ }else if(selectedProgressDomain==='Dieta'){
+  const loggedDays=new Set(intakeRecords.map(row=>row.date)).size;
+  domainContent=`<div class="progress-dashboard-stats">${stat('Calorias ingeridas',intakeRecords.length?formatKcal(intake):'—')}${stat('Média por dia registrado',loggedDays?formatKcal(intake/loggedDays):'—')}${stat('Proteínas',intakeRecords.length?`${macros.p.toLocaleString('pt-BR',{maximumFractionDigits:1})} g`:'—')}${stat('Dias com registro',`${loggedDays}/${daysElapsed||daysInPeriod}`)}</div><section class="progress-dashboard-panel"><h3>Consumo de calorias</h3>${chart(intakePoints,'progress-dashboard-chart','Marque refeições como consumidas na tela Minha Dieta para preencher este gráfico.')}</section><section class="progress-dashboard-panel"><h3>Macronutrientes registrados</h3><div class="diet-intake-macro-summary"><span>Proteínas <b>${intakeRecords.length?`${macros.p.toLocaleString('pt-BR',{maximumFractionDigits:1})} g`:'—'}</b></span><span>Carboidratos <b>${intakeRecords.length?`${macros.c.toLocaleString('pt-BR',{maximumFractionDigits:1})} g`:'—'}</b></span><span>Gorduras <b>${intakeRecords.length?`${macros.f.toLocaleString('pt-BR',{maximumFractionDigits:1})} g`:'—'}</b></span></div></section>`;
+ }else if(selectedProgressDomain==='Corpo'){
+  domainContent=`<div class="progress-dashboard-stats">${stat('Peso conhecido',latestWeight?fmtKg(latestWeight.weight):'—',latestWeight?.isCarryForward?'Mantido da semana anterior':latestWeight?'Informado':'Sem registro')}${stat(selectedMeasureLabel,measureValue,measureSource)}</div><section class="progress-dashboard-panel"><h3>Evolução do peso</h3>${chart(weightPoints,'progress-dashboard-chart','Registre seu peso em Meu Progresso para acompanhar a evolução.')}</section><section class="progress-dashboard-panel"><div class="progress-dashboard-panel-heading"><h3>Evolução das medidas</h3><label class="progress-measure-picker"><span>Medida</span><select id="progressMeasureMetric">${metrics.map(([key,label])=>`<option value="${key}" ${key===selectedMeasure?'selected':''}>${escapeHtml(label)}</option>`).join('')}</select></label></div>${chart(measurePoints,'progress-dashboard-chart',`Registre ${selectedMeasureLabel.toLowerCase()} para visualizar sua evolução.`)}</section><p class="note">Valores identificados como mantidos foram repetidos automaticamente porque não houve uma nova medição. Isso não representa uma nova pesagem ou medição física.</p>`;
+ }else{
+  domainContent=`<div class="progress-dashboard-stats">${stat('Treinos',workouts.length)}${stat('Atividades livres',activities.length)}${stat('Calorias ingeridas',intakeRecords.length?formatKcal(intake):'—')}${stat('Gasto energético total',totalBurn===null?'—':formatKcal(totalBurn),basal===null?'Basal indisponível no perfil':`Inclui ${formatKcal(activeCalories)} ativas + ${formatKcal(basal)} basal estimado`)}</div><section class="progress-dashboard-panel"><h3>Comparativo energético</h3><div class="home-energy-legend"><span><i class="energy-legend-consumed"></i>Calorias ingeridas</span><span><i class="energy-legend-burn"></i>Gasto energético total</span></div>${(()=>{const points=weekly?energyComparisonWeek(startKey):Array.from({length:bucketCount},(_,index)=>{const from=new Date(periodStart.getFullYear(),periodStart.getMonth(),index*7+1,12),to=new Date(periodStart.getFullYear(),periodStart.getMonth(),Math.min(daysInPeriod,index*7+7)+1,12);const a=periodRows.filter(row=>{const d=dateFromLocalKey(row.date);return d>=from&&d<to;}).reduce((n,row)=>n+(Number(row.caloriesActive)||0),0);let i=0;for(const row of intakeRecords){const d=dateFromLocalKey(row.date);if(d>=from&&d<to)i+=Number(row.kcal)||0;}const todayLocal=new Date(`${todayKey}T12:00:00`);const lastDay=new Date(Math.min(to.getTime()-86400000,todayLocal.getTime()));const activeDays=from>todayLocal?0:Math.max(0,Math.min(7,Math.floor((new Date(lastDay.getFullYear(),lastDay.getMonth(),lastDay.getDate(),12).getTime()-from.getTime())/86400000)+1));const b=basalPerDay===null?null:basalPerDay*activeDays+a;return {x:bucketLabels[index],date:localDateValue(from),intake:i>0?i:null,active:a,burn:b};});return energyComparisonChart(points,weekly?selectedEnergyDate:null);})()}<p class="note">O gasto total soma calorias ativas registradas e metabolismo basal estimado. Não são presumidos treinos, atividades ou refeições não registrados.</p></section><section class="progress-dashboard-panel"><h3>Movimento no período</h3><div class="progress-dashboard-stats progress-dashboard-stats-inline">${stat('Tempo ativo',formatMinutes(minutes))}${stat('Distância livre',`${distance.toLocaleString('pt-BR',{maximumFractionDigits:1})} km`)}</div>${chart(activityPoints,'progress-dashboard-chart','Nenhum registro de movimento neste período.')}</section>`;
+ }
+ const periodNav=weekly?`<div class="progress-dashboard-period-nav"><button type="button" class="setting-btn" data-progress-week-shift="-7" aria-label="Semana anterior">‹</button><strong>${periodLabel}</strong><button type="button" class="setting-btn" data-progress-week-shift="7" aria-label="Próxima semana" ${!canGoForward?'disabled':''}>›</button></div>`:`<div class="progress-dashboard-period-nav"><button type="button" class="setting-btn" data-progress-month-shift="-1" aria-label="Mês anterior">‹</button><strong>${escapeHtml(periodLabel)}</strong><button type="button" class="setting-btn" data-progress-month-shift="1" aria-label="Próximo mês" ${!canGoForward?'disabled':''}>›</button></div>`;
+ extraView.innerHTML=`<div class="view-heading"><small>VISÃO CONSOLIDADA</small><h2>Meu Progresso</h2></div><div class="progress-top-actions"><button type="button" class="workout-generator-shortcut diet-open-generator" id="openProgressRegistration" aria-label="Registrar progresso da semana"><span class="diet-action-content"><span class="diet-action-icon" aria-hidden="true">＋</span><span class="diet-action-label">Registrar progresso da semana</span></span></button><button type="button" class="workout-generator-shortcut diet-open-generator" id="openAchievements" aria-label="Minhas conquistas"><span class="diet-action-content"><span class="diet-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3h3v2a4 4 0 0 1-4 4h-1v3h3v3H7v-3h3v-3H9a4 4 0 0 1-4-4V7h3V4Z"/><path d="M5 7H3v2a4 4 0 0 0 4 4M19 7h2v2a4 4 0 0 1-4 4"/></svg></span><span class="diet-action-label">Conquistas</span></span><b class="progress-achievement-count" aria-label="Conquistas desbloqueadas">${achievementEarned}/${achievementOverview.length}</b></button></div><section class="view-card progress-dashboard-card"><div class="progress-dashboard-toolbar"><div class="progress-dashboard-period-toggle"><button type="button" class="${weekly?'selected':''}" data-progress-period="Semanal" aria-pressed="${weekly}">Semanal</button><button type="button" class="${!weekly?'selected':''}" data-progress-period="Mensal" aria-pressed="${!weekly}">Mensal</button></div>${periodNav}</div><div class="progress-dashboard-domain-tabs" role="group" aria-label="Categoria de progresso">${['Geral','Treinos','Atividades','Dieta','Corpo'].map(label=>`<button type="button" data-progress-domain="${label}" class="${selectedProgressDomain===label?'selected':''}" aria-pressed="${selectedProgressDomain===label}">${label}</button>`).join('')}</div><p class="progress-dashboard-caption">${weekly?'Resumo de domingo a sábado.':'Resumo consolidado do mês selecionado.'} Os dados refletem somente o que foi registrado no período.</p>${domainContent}</section>`;
  const openAchievements=$('#openAchievements');if(openAchievements)openAchievements.onclick=()=>showMain('conquistas');
- const openProgressRegistration=$('#openProgressRegistration');
- if(openProgressRegistration)openProgressRegistration.onclick=()=>openProgressRegistrationModal();
- const progressEnergyDetails=$('#progressEnergyDetails');if(progressEnergyDetails)progressEnergyDetails.onclick=()=>showMain('energia');
- const progressComparisonDetails=$('#progressComparisonDetails');if(progressComparisonDetails)progressComparisonDetails.onclick=()=>showMain('energia');
- const progressIntakeDetails=$('#progressIntakeDetails');if(progressIntakeDetails)progressIntakeDetails.onclick=()=>showMain('ingestao');
- const progressWeeklyDetails=$('#progressWeeklyDetails');if(progressWeeklyDetails)progressWeeklyDetails.onclick=()=>showMain('semanal');
- const progressMonthlyDetails=$('#progressMonthlyDetails');if(progressMonthlyDetails)progressMonthlyDetails.onclick=()=>showMain('mensal');
- const progressMeasureSelect=$('#progressMeasureMetric');
- if(progressMeasureSelect)progressMeasureSelect.onchange=()=>{selectedMeasure=progressMeasureSelect.value;localStorage.setItem('measureMetricSelectedV1',JSON.stringify(selectedMeasure));renderProgress();};
- extraView.querySelectorAll('[data-progress-week-shift]').forEach(button=>button.onclick=()=>{const next=shiftLocalDate(selectedProgressWeekDate,Number(button.dataset.progressWeekShift));selectedProgressWeekDate=next>localDateValue()?localDateValue():next;renderProgress();});
- extraView.querySelectorAll('[data-progress-month-shift]').forEach(button=>button.onclick=()=>{const [y,m]=selectedProgressMonthKey.split('-').map(Number);const d=new Date(y,m-1+Number(button.dataset.progressMonthShift),1);const next=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;if(next<=localDateValue().slice(0,7)){selectedProgressMonthKey=next;renderProgress();}});
- bindEnergyComparisonControls(extraView);
+ const openProgressRegistration=$('#openProgressRegistration');if(openProgressRegistration)openProgressRegistration.onclick=()=>openProgressRegistrationModal();
+ extraView.querySelectorAll('[data-progress-period]').forEach(button=>button.onclick=()=>{selectedProgressPeriod=button.dataset.progressPeriod;if(selectedProgressPeriod==='Mensal')selectedProgressMonthKey=todayKey.slice(0,7);else selectedProgressWeekDate=todayKey;renderProgress();});
+ extraView.querySelectorAll('[data-progress-domain]').forEach(button=>button.onclick=()=>{selectedProgressDomain=button.dataset.progressDomain;renderProgress();});
+ extraView.querySelectorAll('[data-progress-week-shift]').forEach(button=>button.onclick=()=>{const next=shiftLocalDate(selectedProgressWeekDate,Number(button.dataset.progressWeekShift));selectedProgressWeekDate=next>todayKey?todayKey:next;renderProgress();});
+ extraView.querySelectorAll('[data-progress-month-shift]').forEach(button=>button.onclick=()=>{const [y,m]=selectedProgressMonthKey.split('-').map(Number);const d=new Date(y,m-1+Number(button.dataset.progressMonthShift),1);const next=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;if(next<=todayKey.slice(0,7)){selectedProgressMonthKey=next;renderProgress();}});
+ const measureSelect=$('#progressMeasureMetric');if(measureSelect)measureSelect.onchange=()=>{selectedMeasure=measureSelect.value;localStorage.setItem('measureMetricSelectedV1',JSON.stringify(selectedMeasure));renderProgress();};
 }
 function openProgressRecordModal(kind){
  const isWeight=kind==='weight',week=nextProgressWeekFor(kind),date=localDateValue();
@@ -4219,8 +4278,10 @@ function showProgressRecordDatePicker(ownerModal){
 
 function openProgressRegistrationModal(){
  const existingWeeks=[...weightLog,...measureLog].map(row=>Number(row.week)||0).filter(Boolean);
- const week=Math.max(1,...existingWeeks)+1;
  const date=localDateValue();
+ const weekStartKey=localDateValue(weekStartSunday(date)),weekEndDate=new Date(`${weekStartKey}T12:00:00`);weekEndDate.setDate(weekEndDate.getDate()+7);const weekEndKey=localDateValue(weekEndDate);
+ const existingCurrentWeek=[...weightLog,...measureLog].find(row=>!row.isBaseline&&(()=>{const key=activityDateKey(row.date);return key>=weekStartKey&&key<weekEndKey;})());
+ const week=existingCurrentWeek?Number(existingCurrentWeek.week)||Math.max(1,...existingWeeks)+1:Math.max(1,...existingWeeks)+1;
  const metrics=PROGRESS_MEASURE_KEYS;
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay progress-record-modal';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet progress-record-sheet progress-combined-record-sheet" role="dialog" aria-modal="true" aria-label="Registrar progresso da semana">
@@ -4260,17 +4321,22 @@ function openProgressRegistrationModal(){
    showAppToast('Informe o peso ou pelo menos uma medida para salvar o progresso.','error');return;
   }
   const recordDate=dateValue||date;
+  const recordWeekStart=localDateValue(weekStartSunday(recordDate)),recordWeekEndDate=new Date(`${recordWeekStart}T12:00:00`);recordWeekEndDate.setDate(recordWeekEndDate.getDate()+7);const recordWeekEnd=localDateValue(recordWeekEndDate);
+  const existingWeekRow=[...weightLog,...measureLog].find(row=>!row.isBaseline&&(()=>{const key=activityDateKey(row.date);return key>=recordWeekStart&&key<recordWeekEnd;})());
+  const targetWeek=existingWeekRow?Number(existingWeekRow.week)||week:Math.max(0,...weightLog.map(row=>Number(row.week)||0),...measureLog.map(row=>Number(row.week)||0))+1;
   if(weightRaw){
-   const existing=weightLog.findIndex(row=>Number(row.week)===week);
-   const entry={...(existing>=0?weightLog[existing]:{}),week,weight,date:recordDate,isBaseline:false};
+   let existing=weightLog.findIndex(row=>!row.isBaseline&&activityDateKey(row.date)>=recordWeekStart&&activityDateKey(row.date)<recordWeekEnd);
+   if(existing<0)existing=weightLog.findIndex(row=>Number(row.week)===targetWeek);
+   const entry={...(existing>=0?weightLog[existing]:{}),week:targetWeek,weight,date:recordDate,isBaseline:false,isCarryForward:false};
    if(existing>=0)weightLog[existing]=entry;else weightLog.push(entry);
    weightLog.sort((a,b)=>(Number(a.week)||0)-(Number(b.week)||0));
    bodyProfile.weight=weight;saveBody();
    localStorage.setItem('weightLogV3',JSON.stringify(weightLog));
   }
   if(hasMeasure){
-   const existing=measureLog.findIndex(row=>Number(row.week)===week);
-   const entry={...(existing>=0?measureLog[existing]:{}),week,...values,date:recordDate,isBaseline:false};
+   let existing=measureLog.findIndex(row=>!row.isBaseline&&activityDateKey(row.date)>=recordWeekStart&&activityDateKey(row.date)<recordWeekEnd);
+   if(existing<0)existing=measureLog.findIndex(row=>Number(row.week)===targetWeek);
+   const entry={...(existing>=0?measureLog[existing]:{}),week:targetWeek,...values,date:recordDate,isBaseline:false,isCarryForward:false};
    if(existing>=0)measureLog[existing]=entry;else measureLog.push(entry);
    measureLog.sort((a,b)=>(Number(a.week)||0)-(Number(b.week)||0));
    bodyMeasures={...bodyMeasures,...values};saveBodyMeasures();
@@ -4328,7 +4394,7 @@ function bindActivityHistoryControls(container,rows){
    event.preventDefault();event.stopPropagation();
    const date=button.getAttribute('data-activity-day-details');
    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||'')))return;
-   openActivityDayDetailsModal(date,{includeMeals:false,rows:activityRows()});
+   openActivityDayDetailsModal(date,{includeMeals:false,rows});
   };
  });
 }
@@ -4336,8 +4402,8 @@ function bindActivityHistoryControls(container,rows){
 function renderActivities(){
  // A troca de semana/data re-renderiza a tela; remova o modal antigo para evitar IDs duplicados.
  document.querySelectorAll('.activity-entry-modal').forEach(modal=>modal.remove());
- const rows=activityRows();
- const freeRows=rows.filter(row=>row.recordType!=='workout');
+ const rows=activityRows().filter(row=>row.recordType!=='workout');
+ const freeRows=rows;
  const totalMinutes=freeRows.reduce((sum,row)=>sum+(Number(row.durationMinutes)||0),0);
  const totalDistance=freeRows.reduce((sum,row)=>sum+(Number(row.distanceKm)||0),0);
  const totalCalories=freeRows.reduce((sum,row)=>sum+(Number(row.caloriesActive)||0),0);
@@ -4387,7 +4453,7 @@ function renderActivities(){
    <div class="activity-form-actions"><button class="primary-btn" type="submit">Salvar atividade</button><button class="app-dialog-cancel activity-cancel-btn" type="button">Cancelar</button></div>
   </form>
  </div>
- <div class="view-card run-history-card activity-history-card"><div class="home-section-head"><div><span class="eyebrow">HISTÓRICO COMPLETO</span><h3>Meus treinos e atividades livres</h3></div><span class="run-history-count">${rows.length} registro(s)</span></div>
+ <div class="view-card run-history-card activity-history-card"><div class="home-section-head"><div><span class="eyebrow">HISTÓRICO SEMANAL</span><h3>Histórico de atividades</h3></div><span class="run-history-count">${rows.length} registro(s)</span></div>
   ${activityHistoryWeekMarkup(rows,selectedActivityHistoryDate)}
  </div>`;
  const activityFormCard=extraView.querySelector('.activity-form-card');
@@ -4619,7 +4685,7 @@ function renderSettings(){
  bindProfileClick('#disconnectGoogleDrive',()=>showAppDialog({title:'Desconectar conta Google?',message:'A conta será desvinculada deste aparelho e, quando houver um token ativo, a permissão do aplicativo será revogada. A cópia privada já armazenada no Google Drive não será apagada.',confirmLabel:'Desconectar',cancelLabel:'Cancelar',onConfirm:async()=>{try{const result=await disconnectGoogleDrive();renderSettings();showAppToast(result.revoked?'Conta desconectada e permissão revogada.':'Conta desvinculada neste aparelho. Para confirmar a revogação, remova o Meu Treino em Segurança > Conexões de terceiros. ',result.revoked?'success':'info');}catch(error){driveSetStatus(error.message,'error');showAppToast(error.message,'error');}}}));
  bindProfileClick('#driveBackupNow',async()=>{try{driveSetStatus('Preparando e criptografando seus dados…');await requestDriveAccessToken();await performDriveBackup();}catch(error){driveSetStatus(error.message,'error');showAppToast(error.message,'error');}});
  bindProfileClick('#driveRestoreNow',async()=>{try{driveSetStatus('Buscando a cópia privada…');await requestDriveAccessToken();await restoreGoogleDriveBackup();}catch(error){driveSetStatus(error.message,'error');showAppToast(error.message,'error');}});
- bindProfileClick('#resetProgress',()=>showAppDialog({title:'Apagar dados de progresso?',message:'Esta ação remove treinos concluídos, registros individuais das séries, cargas, peso, medidas e dados corporais salvos neste aparelho. Essa operação não pode ser desfeita.',confirmLabel:'Apagar dados',cancelLabel:'Cancelar',onConfirm:()=>{completed=[];checks={};exerciseLoads={};setDetails={};weightLog=[];measureLog=[];activityLog=[];runLog=[];freeActivityLog=[];dietConsumptionLog={};bodyProfile={height:0,weight:0};bodyMeasures={};bodyProfileEditing=true;localStorage.setItem('bodyProfileEditV1','true');localStorage.removeItem('initialBodyBaselineV1');localStorage.removeItem('dietConsumptionLogV1');localStorage.removeItem('bodyMeasuresV1');localStorage.removeItem('doneDays');localStorage.removeItem('sets');localStorage.removeItem('exerciseLoadsV3');localStorage.removeItem('measureLogV1');localStorage.removeItem('setDetailsV1');saveChecks();saveLoads();saveSetDetails();saveBody();localStorage.setItem('weightLogV3','[]');localStorage.setItem('activityLogV1','[]');localStorage.setItem('runLogV1','[]');localStorage.setItem('freeActivityLogV1','[]');renderSettings();showAppToast('Dados de progresso apagados.','success');}}));
+ bindProfileClick('#resetProgress',()=>showAppDialog({title:'Apagar dados de progresso?',message:'Esta ação remove treinos concluídos, registros individuais das séries, cargas, peso, medidas e dados corporais salvos neste aparelho. Essa operação não pode ser desfeita.',confirmLabel:'Apagar dados',cancelLabel:'Cancelar',onConfirm:()=>{completed=[];checks={};exerciseLoads={};setDetails={};weightLog=[];measureLog=[];activityLog=[];runLog=[];freeActivityLog=[];dietConsumptionLog={};bodyProfile={height:0,weight:0};bodyMeasures={};bodyProfileEditing=true;localStorage.setItem('bodyProfileEditV1','true');localStorage.removeItem('initialBodyBaselineV1');localStorage.removeItem('dietConsumptionLogV1');localStorage.removeItem('bodyMeasuresV1');localStorage.removeItem('doneDays');localStorage.removeItem('sets');localStorage.removeItem('exerciseLoadsV3');localStorage.removeItem('measureLogV1');localStorage.removeItem('bodyProgressCloseLedgerV1');localStorage.removeItem('setDetailsV1');saveChecks();saveLoads();saveSetDetails();saveBody();localStorage.setItem('weightLogV3','[]');localStorage.setItem('activityLogV1','[]');localStorage.setItem('runLogV1','[]');localStorage.setItem('freeActivityLogV1','[]');renderSettings();showAppToast('Dados de progresso apagados.','success');}}));
  enhanceNativeSelects(extraView);
 }
 
@@ -5105,12 +5171,12 @@ let deferredPrompt;window.addEventListener('beforeinstallprompt',event=>{event.p
 $('#installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('#installBtn').classList.add('hidden');}};
 bindInlineMoreCollapse();observeNativeSelects();applyAppearance();applyFooterNavigation();renderProfileTopButton();const profileTopBtn=$('#profileTopBtn');if(profileTopBtn)profileTopBtn.onclick=()=>showMain('ajustes');const settingsTopBtn=$('#settingsTopBtn');if(settingsTopBtn)settingsTopBtn.onclick=openGlobalMenu;
 const globalMenu=$('#globalMenu');if(globalMenu){globalMenu.addEventListener('click',event=>{if(event.target===globalMenu)closeGlobalMenu();});$('#closeGlobalMenu')?.addEventListener('click',closeGlobalMenu);$('#globalMenuItems')?.addEventListener('click',event=>{const button=event.target.closest('[data-menu-route]');if(!button)return;const route=button.dataset.menuRoute;closeGlobalMenu();showMain(route);});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!globalMenu.classList.contains('hidden'))closeGlobalMenu();});}
-refreshAllWorkoutDurations();renderDays();showMain('inicio');
+refreshAllWorkoutDurations();processWeeklyBodyProgressSnapshots();renderDays();showMain('inicio');
 if(GOOGLE_DRIVE_BACKUP_ENABLED)setTimeout(()=>maybeRunScheduledDriveBackup(),1800);
 history.replaceState({myTreinoBase:true},'',location.href);history.pushState({myTreinoExitGuard:true},'',location.href);appHistoryReady=true;
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.33.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.34.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
