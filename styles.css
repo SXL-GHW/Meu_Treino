@@ -6811,7 +6811,7 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 @media(max-width:380px){.energy-day-selector{gap:3px}.energy-day-select{min-height:43px;padding:4px 1px}.energy-day-select strong{font-size:calc(9px * var(--font-scale,1))}.energy-day-select small{font-size:calc(8px * var(--font-scale,1))}.energy-date-chooser{align-items:flex-start;flex-direction:column}.activity-history-week-controls{align-items:stretch;flex-direction:column}.activity-history-week-controls>.energy-date-trigger{width:100%;}.energy-history-day-head,.activity-week-history-day-head{gap:6px}.energy-history-day-head .energy-day-detail-btn{padding:5px 7px;font-size:calc(9px * var(--font-scale,1));}}
 
 
-/* v1.29.0 — semana domingo-sábado, datas compactas e ações de progresso em destaque. */
+/* v1.30.0 — semana domingo-sábado, datas compactas e ações de progresso em destaque. */
 .history-day-empty{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:44px!important;padding:9px 12px!important;}
 .history-day-empty strong{font-size:calc(11px * var(--font-scale,1))!important;color:var(--txt)!important;line-height:1.25!important;}
 .history-day-empty small{font-size:calc(10px * var(--font-scale,1))!important;color:var(--muted)!important;white-space:nowrap!important;}
@@ -6837,3 +6837,93 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .home-card-footer-single .home-progress-register-btn{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:47px!important;margin:0!important;padding:11px 16px!important;border:1px solid var(--accent)!important;border-radius:12px!important;background:var(--accent)!important;color:var(--accent-button-text,#071421)!important;text-align:center!important;font-size:calc(14px * var(--font-scale,1))!important;font-weight:950!important;white-space:normal!important;box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 18%,transparent)!important;}
 .home-card-footer-single .home-progress-register-btn:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important;}
 @media(max-width:380px){.diet-history-week-controls{align-items:stretch!important;flex-direction:column!important;}.diet-history-week-controls>.energy-date-trigger{width:100%!important;}}
+
+
+/* v1.30.0 — revisão consolidada dos históricos, detalhes e ajustes de interface. */
+
+/* Fontes e créditos permanecem abaixo do card de histórico, sem ficarem dentro dele. */
+.workout-history{padding:0!important;margin:15px 0 25px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+.workout-history-card{padding:15px 16px!important;margin:0!important;}
+.workout-source-access{margin:16px 0 8px!important;}
+
+/* Ações dos históricos ficam logo abaixo dos totais, compactas e alinhadas à direita. */
+.history-day-detail-column{display:flex!important;flex:0 0 auto!important;min-width:86px!important;flex-direction:column!important;align-items:flex-end!important;justify-content:flex-start!important;gap:5px!important;}
+.history-day-detail-column>b{color:var(--accent)!important;font-size:calc(12px * var(--font-scale,1))!important;line-height:1.2!important;white-space:nowrap!important;}
+.diet-history-day-open,.activity-day-detail-btn{width:auto!important;min-width:0!important;min-height:30px!important;height:30px!important;margin:0!important;padding:4px 9px!important;border-radius:8px!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.1!important;white-space:nowrap!important;}
+.diet-history-week-day-head{align-items:flex-start!important;}
+.diet-history-week-day-head>div:first-child{flex:1 1 auto!important;min-width:0!important;}
+.activity-week-history-day-head{align-items:flex-start!important;}
+.activity-week-history-day-head>div:first-child{flex:1 1 auto!important;min-width:0!important;}
+.activity-week-history-day>p{margin:7px 0 0!important;}
+.activity-history-card .home-section-head{align-items:flex-start!important;gap:8px!important;flex-wrap:wrap!important;}
+.activity-history-card .home-section-head>div{flex:1 1 180px!important;min-width:0!important;}
+.activity-history-card .home-section-head h3{max-width:100%!important;overflow-wrap:anywhere!important;line-height:1.18!important;}
+.activity-history-card .run-history-count{flex:0 0 auto!important;white-space:nowrap!important;margin-left:auto!important;}
+
+/* Modal de detalhes acima do cabeçalho e da navegação fixa; os cliques do histórico ficam acessíveis no celular. */
+.activity-day-details-modal{z-index:1360!important;pointer-events:auto!important;}
+.activity-day-details-modal.is-visible{opacity:1!important;visibility:visible!important;}
+.activity-day-details-sheet{position:relative!important;z-index:1361!important;}
+.activity-week-history-day [data-activity-day-details]{position:relative!important;z-index:1!important;pointer-events:auto!important;touch-action:manipulation!important;}
+
+/* Campos de medidas: rótulos com altura coerente e inputs alinhados em duas colunas. */
+.progress-popup-measurements{align-items:start!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 9px!important;}
+.progress-popup-measurements label{display:grid!important;grid-template-rows:minmax(2.5em,auto) 44px!important;align-content:start!important;align-items:start!important;gap:5px!important;min-width:0!important;line-height:1.2!important;}
+.progress-popup-measurements label>span{display:block!important;min-height:2.5em!important;overflow-wrap:anywhere!important;}
+.progress-popup-measurements input{height:44px!important;min-height:44px!important;align-self:end!important;}
+
+/* Histórico semanal: colunas iguais e valores destacados pela cor do tema. */
+.energy-history-day-values{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;column-gap:14px!important;}
+.energy-history-day-values span{min-width:0!important;align-items:flex-start!important;line-height:1.25!important;}
+.energy-history-day-values b{color:var(--accent)!important;font-variant-numeric:tabular-nums!important;line-height:1.2!important;white-space:nowrap!important;}
+
+/* Os dois botões do catálogo usam exatamente a mesma caixa e centralização. */
+.diet-catalog-product-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:8px!important;grid-auto-rows:54px!important;}
+.diet-catalog-product-actions>button{box-sizing:border-box!important;width:100%!important;height:54px!important;min-height:54px!important;max-height:54px!important;min-width:0!important;margin:0!important;padding:8px 10px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.15!important;white-space:normal!important;align-self:stretch!important;}
+@media(max-width:360px){.diet-catalog-product-actions{grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:54px!important;}}
+
+/* No botão Voltar, reduzir discretamente o texto e dar mais destaque à seta abaixo dele. */
+.heading-back-tile b{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;}
+.heading-back-tile b>span:first-child{font-size:15px!important;line-height:1.1!important;font-weight:850!important;}
+.heading-back-tile .back-arrow{display:block!important;font-size:30px!important;line-height:1!important;font-weight:950!important;}
+@media(max-width:380px){.heading-back-tile b>span:first-child{font-size:14px!important;}.heading-back-tile .back-arrow{font-size:29px!important;}}
+
+/* Expansões: o controle acompanha o fim do texto visível. Ao abrir, Ver menos fica depois de todo o conteúdo. */
+.app-inline-more{display:block!important;margin:0!important;padding:0!important;}
+.app-inline-more>summary{display:flex!important;flex-wrap:wrap!important;align-items:baseline!important;gap:0 5px!important;list-style:none!important;cursor:pointer!important;color:var(--muted)!important;font-size:calc(12px * var(--font-scale,1))!important;line-height:1.45!important;}
+.app-inline-more>summary::-webkit-details-marker{display:none!important;}
+.app-inline-more-preview{display:inline!important;min-width:0!important;}
+.app-inline-more-label{display:inline!important;flex:0 0 auto!important;color:var(--accent)!important;font-weight:850!important;white-space:nowrap!important;}
+.app-inline-more[open]>summary{display:none!important;}
+.app-inline-more-expanded{display:grid!important;gap:6px!important;margin:0!important;}
+.app-inline-more-expanded>p{margin:0!important;color:var(--muted)!important;font-size:calc(12px * var(--font-scale,1))!important;line-height:1.45!important;}
+.app-inline-more-collapse{justify-self:start!important;display:inline-flex!important;min-height:24px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:var(--accent)!important;font:inherit!important;font-size:calc(12px * var(--font-scale,1))!important;font-weight:850!important;line-height:1.3!important;cursor:pointer!important;}
+.energy-explanation .app-inline-more{margin-top:8px!important;}
+
+
+/* v1.30.0 — acabamento final: disclosures e ações dos históricos. */
+.app-inline-more.app-more-details,
+.app-inline-more.diet-summary-more{margin:8px 0 0!important;padding:0!important;border:0!important;border-top:0!important;}
+.app-inline-more.app-more-details>summary,
+.app-inline-more.diet-summary-more>summary{justify-content:flex-start!important;text-align:left!important;}
+.app-inline-more[open] .app-inline-more-expanded{display:grid!important;}
+.app-inline-more-collapse{justify-self:start!important;}
+.activity-week-history-day .history-day-detail-column{position:relative!important;z-index:2!important;}
+.activity-week-history-day [data-activity-day-details]{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;}
+.progress-combined-record-sheet .progress-popup-measurements label{grid-template-rows:minmax(2.5em,auto) 44px!important;}
+@media(max-width:380px){
+ .progress-combined-record-sheet .progress-popup-measurements{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+ .activity-history-card .home-section-head>div{flex-basis:160px!important;}
+}
+
+
+/* v1.30.0 — alinhamento semântico das colunas e texto completo ao expandir. */
+.energy-history-day-values>span{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;min-width:0!important;}
+.energy-history-day-values>span>span{display:block!important;color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.2!important;}
+.energy-history-day-values>span>b{display:block!important;color:var(--accent)!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important;font-size:calc(13px * var(--font-scale,1))!important;line-height:1.2!important;}
+.app-inline-more-expanded-preview{margin:0!important;color:var(--muted)!important;font-size:calc(12px * var(--font-scale,1))!important;line-height:1.45!important;}
+
+/* v1.30.0 — disclosures em fluxo de texto, para que Ver mais fique após o trecho visível. */
+.app-inline-more>summary{display:block!important;text-align:left!important;}
+.app-inline-more-preview{display:inline!important;}
+.app-inline-more-label{display:inline!important;margin-left:5px!important;}
