@@ -6961,9 +6961,9 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 
 /* v1.32.0 — registro adicional de refeições fora do plano, sem alterar a dieta sugerida. */
 .diet-outside-meal-entry{display:grid;gap:5px;margin:0 0 14px;}
-.diet-outside-meal-entry>.setting-btn{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:850;}
+.diet-outside-meal-entry>.diet-outside-meal-trigger{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:850;background:var(--accent)!important;color:#071421!important;border-color:var(--accent)!important;}
 .diet-outside-meal-entry>p{margin:0 2px;color:var(--muted);font-size:calc(10px * var(--font-scale,1));line-height:1.4;}
-.diet-outside-meal-modal{z-index:1185!important;}
+/* A ordem visual dos modais é gerenciada dinamicamente no JavaScript. */
 .diet-outside-meal-sheet{width:min(100%,620px)!important;max-height:min(88dvh,820px)!important;display:flex;flex-direction:column;gap:10px;}
 .diet-outside-meal-sheet>.app-dialog-message{margin:0 0 2px!important;}
 .diet-outside-meal-slot{margin:0 0 2px!important;}

@@ -1,53 +1,34 @@
-MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
+MEU TREINO
 
-Versão do pacote: 1.32.0
+Versão: 1.32.1
 Data: 29/12/2026
 
 OBJETIVO
-Adicionar o registro de refeições fora da dieta ao módulo Minha Dieta, preservando o plano alimentar sugerido, os favoritos e o histórico já existente.
+Corrigir a sobreposição do seletor de alimentos aberto a partir do modal “Refeição fora da dieta” e aplicar a cor de destaque do tema ao botão que inicia esse registro.
 
-NOVA FUNCIONALIDADE — REFEIÇÃO FORA DA DIETA
-- A tela Minha Dieta passa a exibir o botão “Registrar refeição fora da dieta”.
-- O usuário seleciona obrigatoriamente uma das seis refeições: Café da manhã, Lanche da manhã, Almoço, Lanche da tarde, Jantar ou Ceia.
-- A busca de alimentos reutiliza o seletor e as fontes já existentes no Meu Treino, incluindo o catálogo local, a base nutricional natural e os produtos industrializados.
-- É possível adicionar vários alimentos, ajustar a quantidade consumida em g ou ml e remover itens antes de salvar.
-- O formulário calcula calorias, proteínas, carboidratos e gorduras da refeição e apresenta os totais antes da gravação.
-- O registro é salvo na data atual e recebe identificação própria, com a marcação “Fora da dieta”. Mais de um registro pode ser feito no mesmo dia e até na mesma categoria de refeição.
-- Os alimentos são gravados como cópias dos dados nutricionais usados no cálculo, incluindo quantidade, unidade, calorias, macronutrientes e informações de origem disponíveis. Assim, alterações futuras no catálogo não reescrevem o registro histórico.
-- A refeição passa a aparecer no histórico diário, no detalhamento da refeição e nos totais de ingestão do comparativo energético.
-- O registro não substitui, altera ou exclui refeições da sugestão alimentar. Também não altera favoritos, plano original ou alternativas selecionadas.
+ALTERAÇÕES
+1. Camadas dos modais
+- O gerenciador de popups agora define a ordem visual pela ordem de abertura, elevando cada modal subsequente acima dos anteriores.
+- O comportamento cobre o seletor de alimentos e os popups secundários de cadastro/pesquisa abertos a partir dele.
+- Removida a camada fixa excessivamente alta do modal “Refeição fora da dieta”, que fazia a janela pai cobrir o seletor filho.
+- O modal mais recente continua sendo a referência para foco, teclado virtual e navegação por Tab.
 
-ARQUIVOS DO PATCH
-O patch contém somente os cinco arquivos principais da aplicação:
-- index.html
-- app.js
-- styles.css
-- sw.js
-- manifest.webmanifest
+2. Botão de entrada
+- “Registrar refeição fora da dieta” passa a utilizar o componente primário e a cor de destaque configurada no tema.
+- Largura total, altura mínima e centralização do texto foram mantidas.
 
-INSTALAÇÃO NO GITHUB
-1. Baixe e extraia meu-treino-web-v1.32.0-patch.zip.
-2. Abra o repositório Meu_Treino na branch main.
-3. Copie os cinco arquivos acima para a raiz do repositório, substituindo os arquivos de mesmo nome.
-4. Não substitua nem apague as pastas data, assets, scripts ou .github. Em especial, preserve data/industrial-products.json, que contém o catálogo compartilhado já publicado.
-5. Faça o commit diretamente na branch main.
-6. Abra Actions > Atualizar catálogo industrializado e selecione Run workflow na branch main. Essa execução publica novamente o GitHub Pages usando o código atualizado.
-7. Aguarde as etapas de publicação terminarem com sucesso.
-8. Abra o aplicativo com internet e confirme que o menu exibe v1.32.0.
+PRESERVAÇÃO
+- Não altera o plano alimentar, favoritos, registros já salvos ou catálogo compartilhado.
+- Não modifica chaves de armazenamento local nem o identificador do PWA.
+- Atualiza a versão dos arquivos e do cache do Service Worker para 1.32.1.
 
-COMO TESTAR NO APLICATIVO
-1. Abra Minha Dieta e toque em “Registrar refeição fora da dieta”.
-2. Selecione uma das seis refeições. A seleção é obrigatória.
-3. Toque em “Adicionar alimento”, pesquise no catálogo e escolha um resultado.
-4. Ajuste a quantidade consumida; repita para todos os alimentos da refeição.
-5. Confira os totais de calorias, proteínas, carboidratos e gorduras e toque em “Salvar refeição”.
-6. Abra o histórico diário. A nova refeição deve aparecer identificada como “Fora da dieta”.
-7. Abra os detalhes do dia e depois os detalhes da refeição para conferir os alimentos, quantidades e nutrientes gravados.
-8. Confira o Comparativo energético: as calorias registradas devem ser somadas ao total ingerido do dia.
-9. Confirme que a sugestão alimentar, suas alternativas e favoritos continuam iguais.
+INSTALAÇÃO
+1. Extraia o patch preservando a estrutura.
+2. Substitua na raiz do repositório: index.html, app.js, styles.css, sw.js e manifest.webmanifest.
+3. Não substitua data, assets, scripts ou .github/workflows.
+4. Faça commit na branch main.
+5. Execute Actions > Atualizar catálogo industrializado > Run workflow e aguarde a publicação terminar.
+6. No Android, feche o app completamente e abra novamente com conexão à internet.
 
-OBSERVAÇÕES
-- A data do registro é preenchida automaticamente com a data atual do aparelho; este fluxo não oferece lançamento retroativo.
-- Os valores dependem da qualidade e disponibilidade dos dados nutricionais da fonte selecionada. Confira o rótulo dos produtos industrializados.
-- A funcionalidade é informativa e não substitui avaliação ou orientação individual de nutricionista ou profissional de saúde.
-- O patch não contém uma cópia do catálogo industrializado, não contém os dados locais do usuário e não altera o identificador do PWA. Não limpe os dados do navegador nem desinstale o aplicativo para aplicar esta atualização.
+VALIDAÇÃO
+A sintaxe de JavaScript e Service Worker, o manifesto e a integridade do ZIP devem ser conferidos no relatório. O teste visual final do popup sobreposto deve ser realizado no Chrome Android após a publicação.
