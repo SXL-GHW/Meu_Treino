@@ -1,0 +1,63 @@
+
+name: Atualizar catálogo industrializado
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '5 7 * * 1'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atualizar-catalogo-industrializado
+  cancel-in-progress: false
+
+jobs:
+  update-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Consultar e validar produtos brasileiros
+        env:
+          MEUTREINO_CONTACT: ${{ github.server_url }}/${{ github.repository }}
+        run: node scripts/update-industrial-foods.mjs
+
+      - name: Publicar alterações da base no repositório
+        run: |
+          if git diff --quiet -- data/industrial-products.json; then
+            echo "A base não mudou; o catálogo publicado será mantido."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/industrial-products.json
+            git commit -m "Atualiza catálogo de produtos industrializados"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Preparar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar site e catálogo
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Publicar site atualizado
+        id: deployment
+        uses: actions/deploy-pages@v4
