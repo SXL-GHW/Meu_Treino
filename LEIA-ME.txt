@@ -1,55 +1,40 @@
-MEU TREINO
+MEU TREINO — PATCH 1.31.0
 
-Versão: 1.30.0
-Data: 29/12/2026
+ESCOPO DESTA ATUALIZAÇÃO
 
-OBJETIVO
-Consolidar os ajustes dos históricos, do comparativo energético, da interface e dos formulários, mantendo a continuidade do aplicativo e os dados já existentes.
+1. Meu Progresso — resumo semanal
+- Totalizadores consolidados de calorias ingeridas e gasto energético total estimado.
+- Navegação entre semanas anteriores e semana atual.
+- Semana organizada de domingo a sábado.
+- Lista compacta de treinos e atividades livres do período.
 
-1. HISTÓRICOS E GRÁFICOS
-- O comparativo energético mantém a seleção diária no gráfico e permite consultar datas anteriores pela seleção de data.
-- O histórico energético lista os sete dias da semana, de domingo a sábado, com totais diários de calorias ingeridas e gasto energético total.
-- O detalhamento de cada dia reúne refeições, treinos e atividades registrados naquela data.
-- Os históricos da dieta e das atividades livres usam semanas de domingo a sábado e permitem navegar por semanas anteriores e consultar uma data específica.
-- Nos cards com registros, “Ver detalhes” fica compacto, abaixo do total de calorias e alinhado à direita. Dias sem registros exibem somente a data e “Sem registros”.
-- As datas dos históricos usam o formato abreviado, por exemplo: “Ter - 29/12/2026”.
-- O título do histórico de atividades passou a ser “Seus treinos e atividades livres”.
-- Corrigida a montagem do modal “Ver detalhes” no histórico de atividades. O botão recebe ação diretamente após a renderização e abre os registros da data selecionada.
-- Novos registros de treino guardam uma cópia dos exercícios, séries e repetições. Treinos antigos que não tenham essa cópia mostram um aviso explicativo; a ficha atual não é apresentada como se fosse o treino histórico.
-- O botão “Fontes e créditos” e o aviso de orientação profissional da tela Treinos ficam fora do card de histórico, no final da página.
-- Os controles “Ver mais” aparecem após o trecho resumido; “Ver menos” aparece depois do conteúdo expandido, inclusive nas orientações da edição/cadastro de alimentos.
+2. Meu Progresso — progresso mensal
+- Totalizadores de calorias ingeridas e gasto energético total estimado.
+- Navegação entre meses com dados históricos e mês atual.
+- Lista compacta de treinos e atividades livres.
 
-2. INTERFACE
-- Mantidos os ícones dos menus principais.
-- O botão “Buscar produto” e o botão “Recarregar base” usam a mesma altura e alinhamento.
-- Nos botões “Voltar”, a seta aparece abaixo do texto, com maior destaque; o texto é ligeiramente menor para caber na caixa.
-- Removido o selo “NOVO” dos cards de exercícios. Novos exercícios também não recebem esse selo na listagem.
-- Os valores numéricos de calorias do histórico energético usam a cor de destaque do tema e ficam alinhados em duas colunas.
-- Os botões “Registrar” dos cards de peso e medidas ocupam a largura do card e usam a cor de destaque do tema.
+3. Histórico de ingestão
+- Cards diários compactos com data, calorias, quantidade de refeições e botão Ver detalhes.
+- Abertura do dia lista as refeições; cada refeição permite abrir os alimentos e os nutrientes disponíveis.
 
-3. FORMULÁRIOS E ORGANIZAÇÃO SEMANAL
-- O calendário padronizado apresenta domingo como primeiro dia da semana.
-- A organização semanal dos treinos começa no domingo. Uma migração única reordena a apresentação da programação salva e dos planos favoritos sem alterar o dia da semana associado a cada treino.
-- No formulário de progresso, os campos de medidas ficam alinhados em duas colunas. Os rótulos longos das panturrilhas são abreviados para “Panturrilha esq.” e “Panturrilha dir.” quando necessário.
+4. Acabamento visual
+- Redução padronizada dos totalizadores numéricos em diferentes módulos.
+- Texto explicativo de Ver mais/Ver menos com peso normal; somente os controles ficam em negrito.
+- Menor espaço entre rótulos e campos de medidas.
 
-INSTALAÇÃO DO PATCH
-1. Faça uma cópia de segurança do repositório, se desejar.
-2. Extraia o arquivo meu-treino-web-v1.30.0-patch.zip.
-3. Copie para a raiz do repositório e substitua somente estes cinco arquivos:
-   - index.html
-   - app.js
-   - styles.css
-   - sw.js
-   - manifest.webmanifest
-4. Faça o commit diretamente na branch main.
-5. Abra Actions > “Atualizar catálogo industrializado” > Run workflow e execute na branch main para publicar o site pelo GitHub Pages.
-6. Aguarde todas as etapas do workflow terminarem com sucesso. Depois feche e abra novamente o Meu Treino com conexão à internet.
+INSTALAÇÃO
+1. Extraia este ZIP.
+2. Na raiz do repositório GitHub, substitua os cinco arquivos incluídos: index.html, app.js, styles.css, sw.js e manifest.webmanifest.
+3. Não apague nem substitua as pastas data, assets, scripts ou .github.
+4. Faça commit e push na branch main.
+5. Aguarde o workflow pages build and deployment concluir com sucesso.
+6. No Android, feche o app/PWA e abra novamente. Se necessário, faça uma atualização forçada no navegador para carregar o novo Service Worker.
 
-PRESERVAÇÃO DOS DADOS
-- Não substitua a pasta data, nem o arquivo data/industrial-products.json. O arquivo de catálogo compartilhado não está incluído neste patch; assim, os 281 produtos compartilhados já publicados permanecem preservados.
-- Não substitua as pastas scripts ou .github/workflows. O importador e o workflow já configurados no repositório devem ser mantidos.
-- O identificador do PWA e as chaves de armazenamento local são preservados. Não é necessário limpar os dados do navegador nem reinstalar o aplicativo.
-- A migração da ordem semanal utiliza um marcador local para não reordenar novamente a programação a cada abertura.
+PRESERVAÇÃO
+- O patch não contém catálogo de alimentos, imagens, scripts de importação ou workflows.
+- As chaves de armazenamento local e o identificador do PWA são mantidos.
+- Nenhum registro pessoal é apagado ou migrado neste patch.
 
-VALIDAÇÃO VISUAL
-A sintaxe, a estrutura dos arquivos e testes isolados de funções foram verificados. Ainda é necessário conferir visualmente as telas no Chrome Android após a publicação.
+LIMITES / ITENS QUE CONTINUAM NO ESCOPO FUTURO
+- O fluxo completo “Refeição fora da dieta” ainda não foi incluído. Ele exige uma extensão própria do modelo de registros para aceitar múltiplos lançamentos por refeição/data sem sobrescrever refeições já consumidas; será implementado e validado separadamente.
+- A consulta visual e de toque final deve ser conferida no Chrome Android após a publicação.

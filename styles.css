@@ -6927,3 +6927,34 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .app-inline-more>summary{display:block!important;text-align:left!important;}
 .app-inline-more-preview{display:inline!important;}
 .app-inline-more-label{display:inline!important;margin-left:5px!important;}
+
+/* v1.31.0 — totalizadores compactos e consistência dos detalhes. */
+.stat strong,
+.home-stat strong,
+.run-stat strong,
+.run-home-stats strong,
+.energy-summary-value,
+.diet-meal-heading-actions>strong,
+.diet-intake-day-head>b,
+.diet-intake-history-meal-main>b,
+.monthly-history-stats>span>strong,
+.energy-history-day-values>span>b{
+  font-size:calc(clamp(17px,4.2vw,25px) * var(--font-scale,1))!important;
+  line-height:1.15!important;
+  letter-spacing:-.25px!important;
+}
+.stat strong small,.home-stat strong small{font-size:.62em!important;}
+.diet-intake-day-compact .diet-intake-day-head{align-items:center!important;}
+.diet-intake-day-total-action{display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:7px!important;}
+.diet-intake-day-total-action>b{color:var(--accent)!important;white-space:nowrap!important;}
+.app-inline-more-preview{font-weight:400!important;}
+.app-inline-more-label,.app-inline-more-collapse{font-weight:800!important;}
+.progress-period-energy{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;}
+.progress-period-energy>span{min-width:0!important;padding:12px!important;border-radius:13px!important;background:var(--panel)!important;}
+.progress-period-energy>span>strong{display:block!important;color:var(--accent)!important;font-size:calc(clamp(17px,4vw,24px) * var(--font-scale,1))!important;line-height:1.15!important;overflow-wrap:anywhere!important;}
+.progress-period-energy>span>small{display:block!important;margin-top:4px!important;color:var(--muted)!important;font-size:calc(11px * var(--font-scale,1))!important;}
+.progress-period-nav{display:flex!important;justify-content:space-between!important;gap:8px!important;margin:12px 0!important;}
+.progress-period-nav button{flex:1!important;min-width:0!important;font-size:calc(11px * var(--font-scale,1))!important;padding:9px 7px!important;}
+.progress-period-nav button:disabled{opacity:.4!important;}
+.measurement-form label{row-gap:4px!important;}
+@media(max-width:420px){.progress-period-nav button{font-size:calc(10px * var(--font-scale,1))!important;}}
