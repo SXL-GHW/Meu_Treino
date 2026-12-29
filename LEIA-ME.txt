@@ -1,57 +1,58 @@
-MEU TREINO
+MEU TREINO — INSTRUÇÕES DE ATUALIZAÇÃO
 
-Versão: 1.27.0
+Versão do pacote: 1.27.1
 Data: 29/12/2026
 
 OBJETIVO DESTA VERSÃO
-Ampliar a biblioteca de produtos industrializados com uma base compartilhada, verificável e atualizável, preservando o catálogo individual de cada usuário.
+Refinar a interface do catálogo de alimentos e incluir transparência, referências e orientações de segurança na área de treinos.
 
 O QUE MUDOU
-1. Catálogo industrializado compartilhado
-- O aplicativo passa a ler o arquivo data/industrial-products.json, publicado junto com o projeto.
-- O arquivo é gerado pelo script scripts/update-industrial-foods.mjs a partir da busca estruturada da Open Food Facts.
-- O processo avalia até 500 registros por ciclo (5 páginas de até 100), priorizados pela popularidade e filtrados para produtos associados ao Brasil.
-- O total final pode ser menor. Só entram produtos com código de barras, nome e calorias, proteínas, carboidratos e gorduras completos por 100 g ou 100 ml. Dados faltantes não são estimados.
-- Os registros são deduplicados pelo código de barras. A atualização preserva produtos anteriores que deixarem de aparecer no lote mais recente.
-- O processo guarda fonte, página de origem, licença, data de consulta e, quando disponível, data da última atualização na Open Food Facts.
+1. Catálogo de produtos industrializados
+- Os botões “Buscar produto” e “Recarregar base” passam a ter a mesma altura, largura proporcional, alinhamento e centralização do texto.
+- A alteração é apenas visual; as ações de busca e recarga permanecem as mesmas.
 
-2. Atualização automática e publicação
-- Foi incluído o fluxo GitHub Actions “Atualizar catálogo industrializado”.
-- O fluxo pode ser executado manualmente e também está programado para atualizar a base semanalmente.
-- O fluxo utiliza um User-Agent próprio com a URL real do repositório e controla o intervalo entre consultas da Open Food Facts.
-- Após atualizar o JSON, o fluxo publica novamente o site no GitHub Pages.
-- O botão “Recarregar base” no catálogo lê a versão publicada mais recente, sem depender de uma versão antiga do cache do Service Worker.
+2. Botões de retorno
+- Foi incluída a seta para a esquerda nos botões de retorno das telas que possuem esse tipo de navegação.
+- A seta também aparece nos botões de retorno dos detalhes do treino e das telas de histórico.
+- Nenhum ícone foi adicionado aos demais botões de ação.
 
-3. Qualidade, procedência e transparência
-- Produtos colaborativos continuam identificados como base comunitária e exibem aviso para conferir os valores com o rótulo brasileiro.
-- O catálogo exige os quatro valores principais e rejeita valores negativos, incompletos ou fora de faixas plausíveis.
-- Produtos encontrados pela busca individual continuam podendo ser conferidos e adicionados ao catálogo.
+3. Tela “Meus Treinos”
+- Ao final do histórico de treinos foi incluído o botão “Fontes e créditos”.
+- O botão abre uma janela com a explicação das referências utilizadas para os equivalentes metabólicos (MET), a metodologia da estimativa de calorias, referências de treinamento resistido e informações sobre o caráter ilustrativo das imagens.
+- Foi incluído um aviso visível para consultar um profissional de educação física e, quando houver condições de saúde, sintomas ou restrições, buscar também orientação de um profissional de saúde.
 
-4. Preservação
-- Os registros personalizados, favoritos, histórico, plano alimentar e dados de perfil existentes permanecem nas chaves locais atuais.
-- A base compartilhada é mesclada com os produtos personalizados; registros pessoais com o mesmo código de barras têm prioridade na exibição.
-- O arquivo de dados da base compartilhada é consultado pela rede e não fica preso ao cache antigo do Service Worker. A última cópia local é mantida para uso offline.
+4. Preservação e atualização
+- Mantidos os nomes das chaves de armazenamento local e os fluxos atuais do aplicativo.
+- Mantidos os arquivos de automação de catálogo: scripts/update-industrial-foods.mjs e .github/workflows/update-industrial-foods.yml.
+- Service Worker, arquivos CSS/JS e referências de cache foram atualizados para 1.27.1.
 
-INSTALAÇÃO DO PATCH
-1. Faça uma cópia de segurança do repositório atual, se desejar.
-2. Extraia meu-treino-web-v1.27.0-patch.zip preservando a estrutura de pastas.
-3. Copie e substitua os cinco arquivos principais na raiz: index.html, app.js, styles.css, manifest.webmanifest e sw.js.
-4. Copie também as pastas data, scripts e .github que vêm no patch. A pasta .github é oculta em alguns gerenciadores de arquivos; confirme que .github/workflows/update-industrial-foods.yml foi incluído no repositório.
-5. No GitHub, abra Settings > Pages e altere “Build and deployment / Source” para “GitHub Actions”. Essa etapa é necessária para que as atualizações automáticas do catálogo também publiquem o arquivo de dados no site.
-6. Em Settings > Actions > General, confirme que as permissões de workflow permitem gravar conteúdo no repositório, caso o GitHub solicite.
-7. Abra a aba Actions, escolha “Atualizar catálogo industrializado” e clique em “Run workflow”, selecionando a branch publicada pelo GitHub Pages (normalmente main).
-8. Quando o fluxo terminar com sucesso, o arquivo do catálogo estará publicado junto com o aplicativo. Abra o Meu Treino com conexão à internet e entre em Produtos industrializados.
+INSTALAÇÃO RECOMENDADA — PATCH
+1. Extraia meu-treino-web-v1.27.1-patch.zip.
+2. Envie para a raiz do repositório, substituindo os arquivos de mesmo nome:
+   - index.html
+   - app.js
+   - styles.css
+   - sw.js
+   - manifest.webmanifest
+3. Faça o commit na branch main.
+4. Na aba Actions, execute “Atualizar catálogo industrializado” manualmente para publicar o aplicativo atualizado pelo fluxo já configurado.
+5. Após a conclusão, abra o aplicativo com conexão à internet. O identificador de cache 1.27.1 permite que o Service Worker busque os arquivos atualizados.
 
-ATUALIZAÇÕES FUTURAS
-- A rotina agendada executa semanalmente. Também é possível rodá-la manualmente na aba Actions.
-- A base é construída por acréscimo: novos produtos válidos são adicionados, produtos existentes são atualizados e registros anteriores não são removidos apenas por não aparecerem no lote da semana.
-- A atualização depende da disponibilidade da Open Food Facts. Se a fonte estiver indisponível, a última base publicada e o cache local continuam sendo usados.
+PRESERVAÇÃO DO CATÁLOGO COMPARTILHADO — LEIA ANTES DE USAR O ZIP COMPLETO
+O patch não inclui nem substitui data/industrial-products.json, scripts ou .github. Assim, a base publicada com 281 produtos permanece preservada ao aplicar o patch recomendado.
 
-OBSERVAÇÃO SOBRE A PRIMEIRA CARGA
-O ZIP inclui a estrutura e o arquivo inicial vazio data/industrial-products.json. A quantidade real só será conhecida após a primeira execução do fluxo no GitHub, pois os produtos precisam ser consultados e validados na fonte online. O script foi testado com uma resposta simulada; a importação real e a publicação dependem da execução no repositório do usuário.
+O ZIP completo foi montado a partir do pacote-fonte 1.27.0, cujo arquivo data/industrial-products.json era o arquivo inicial vazio. O catálogo atualizado de 281 produtos foi gerado depois, diretamente no GitHub, e não estava contido no pacote-fonte disponível para esta edição. Para evitar que o catálogo vazio substitua os 281 registros publicados, o ZIP completo omite intencionalmente data/industrial-products.json. Antes de usar o ZIP completo em uma instalação nova, baixe o arquivo atual da branch main e coloque-o em data/industrial-products.json:
+https://raw.githubusercontent.com/SXL-GHW/Meu_Treino/main/data/industrial-products.json
 
-FONTES E LICENÇAS
-Open Food Facts: https://world.openfoodfacts.org/
-Documentação de busca: https://openfoodfacts.github.io/documentation/docs/Product-Opener/v2/search/get-search/
-Condições de reutilização: https://support.openfoodfacts.org/help/en-gb/12-api-data-reuse/94-are-there-conditions-to-use-the-api
-A base é licenciada sob ODbL 1.0 e os conteúdos individuais sob DbCL 1.0. As imagens podem ter direitos/licenças próprios e não são incorporadas como dados nutricionais.
+Não publique o arquivo inicial vazio por cima da base atual. O patch é a opção recomendada para esta atualização.
+
+FONTES E REFERÊNCIAS EXIBIDAS NA TELA DE TREINO
+- 2024 Adult Compendium of Physical Activities: referência de MET para atividades e modalidades de exercício.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/
+  https://pacompendium.com/
+- American College of Sports Medicine (ACSM), atualização de 2026 sobre treinamento resistido.
+  https://acsm.org/resistance-training-guidelines-update-2026/
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/
+
+OBSERVAÇÃO
+As estimativas de gasto energético são aproximadas, dependem do peso, duração e intensidade informados e não equivalem a uma medição direta. As referências científicas são materiais de consulta; o aplicativo não realiza avaliação física nem prescrição individual.

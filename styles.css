@@ -6726,3 +6726,16 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .diet-catalog-product-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;}
 .diet-catalog-product-actions>button{width:100%;min-width:0;min-height:44px;padding:8px 9px;font-size:calc(11px * var(--font-scale,1));line-height:1.2;white-space:normal;}
 @media(max-width:360px){.diet-catalog-product-actions{grid-template-columns:minmax(0,1fr);}}
+
+
+/* v1.27.1 — igualdade dos botões do catálogo, setas de retorno e créditos do treino. */
+.diet-catalog-product-actions{align-items:stretch;}
+.diet-catalog-product-actions>button{height:54px!important;min-height:54px!important;max-height:54px!important;padding:8px 10px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1.2!important;white-space:normal!important;}
+.heading-back-tile b{display:block!important;}
+.workout-source-access{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:18px 0 8px;padding:0 2px;}
+.workout-source-access .setting-btn{width:100%;min-height:44px;}
+.workout-source-access .diet-disclaimer-note{text-align:left;padding:0 2px;}
+.workout-sources-modal{z-index:1321!important;}
+.workout-sources-modal .diet-sources-sheet{overflow-y:auto!important;overscroll-behavior:contain;}
+.history-back-btn::before{content:"←";display:inline-block;margin-right:8px;}
+@media(max-width:360px){.diet-catalog-product-actions{grid-template-columns:minmax(0,1fr);}}
