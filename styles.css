@@ -7220,3 +7220,30 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .workout-history-day .workout-history-item:first-child{border-top:1px solid var(--line)}
 .workout-history-detail-btn{margin-top:8px;min-height:30px;padding:5px 10px!important;font-size:calc(10px * var(--font-scale,1))!important}
 @media(max-width:390px){.progress-dashboard-card{padding:11px!important}.progress-dashboard-domain-tabs button{min-width:62px;padding:6px 8px}.progress-dashboard-stat{padding:9px}.progress-dashboard-stat>strong{font-size:calc(17px * var(--font-scale,1))}.workout-history-day{padding:9px}}
+
+
+/* v1.35.0 — exclusão de históricos, cronômetro de atividades e evolução corporal unificada */
+.progress-dashboard-stat>strong,.progress-achievement-count{color:var(--accent)!important;}
+.history-delete-btn{flex:0 0 30px;width:30px;min-width:30px;height:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;margin-left:6px;border-radius:9px;font-size:19px!important;line-height:1!important;}
+.workout-history-energy{align-items:flex-end;}
+.activity-week-history-records{display:flex;flex-direction:column;gap:5px;margin-top:8px;}
+.activity-week-history-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:calc(11px * var(--font-scale,1));}
+.diet-history-meal-actions{display:flex;align-items:center;gap:6px;}
+.progress-body-history-list{display:flex;flex-direction:column;gap:2px;}
+.progress-body-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);}
+.progress-body-history-row>span{display:flex;min-width:0;flex-direction:column;gap:3px;}
+.progress-body-history-row b{font-size:calc(11px * var(--font-scale,1));}
+.progress-body-history-row small{color:var(--muted);font-size:calc(9px * var(--font-scale,1));}
+.activity-stopwatch-card{display:flex;flex-direction:column;align-items:center;gap:7px;margin:0 0 14px!important;padding:16px!important;text-align:center;border-color:var(--accent)!important;}
+.activity-stopwatch-card>strong{font-size:clamp(32px,9vw,48px);line-height:1.05;letter-spacing:.04em;font-weight:950;font-variant-numeric:tabular-nums;color:var(--accent);}
+.activity-stopwatch-card>small{color:var(--muted);font-size:calc(11px * var(--font-scale,1));}
+.activity-stopwatch-discard{min-height:34px!important;margin-top:3px;color:var(--muted)!important;}
+.activity-stopwatch-card.is-running{background:color-mix(in srgb,var(--accent) 7%,var(--panel));}
+.activity-stopwatch-card.is-finished{background:color-mix(in srgb,var(--accent) 11%,var(--panel));}
+.home-evolution-combined-card{display:flex;flex-direction:column;gap:10px;}
+.home-evolution-combined-card .home-evolution-metric-block{min-width:0;}
+.home-evolution-combined-card .home-evolution-metric-block>h3,.home-evolution-subhead h3{margin:0 0 6px;font-size:calc(13px * var(--font-scale,1));font-weight:850;color:var(--txt);}
+.home-evolution-combined-card .home-evolution-measures{padding-top:10px;border-top:1px solid var(--line);}
+.home-evolution-combined-card .home-evolution-subhead{margin:0 0 7px;}
+.activity-history-week-controls>.energy-date-trigger,.workout-history-card .energy-date-trigger,.diet-history-week-controls>.energy-date-trigger{flex:1 1 190px!important;min-width:0!important;width:100%!important;max-width:none!important;white-space:normal!important;}
+@media(max-width:380px){.activity-history-week-controls>.energy-date-trigger,.workout-history-card .energy-date-trigger,.diet-history-week-controls>.energy-date-trigger{width:100%!important;flex-basis:auto!important;}}
