@@ -15,6 +15,9 @@ on:
       - 'capacitor.config.json'
       - 'scripts/build-native-web.mjs'
       - 'scripts/PrepareAndroidIcons.java'
+      - 'scripts/prepare-android-wear.mjs'
+      - 'wear/**'
+      - 'native/android/**'
       - '.github/workflows/build-android-debug.yml'
       - 'ANDROID.md'
   workflow_dispatch:
@@ -65,6 +68,9 @@ jobs:
       - name: Synchronize Capacitor
         run: npx cap sync android
 
+      - name: Add Meu Treino Watch module
+        run: node scripts/prepare-android-wear.mjs
+
       - name: Apply Meu Treino Android branding
         run: java -Djava.awt.headless=true scripts/PrepareAndroidIcons.java
 
@@ -76,7 +82,7 @@ jobs:
         run: |
           zip -qr android-studio-project.zip \
             android www package.json package-lock.json capacitor.config.json \
-            scripts index.html app.js styles.css manifest.webmanifest assets data ANDROID.md
+            scripts wear native index.html app.js styles.css manifest.webmanifest assets data ANDROID.md
 
       - name: Upload APK and Android Studio project
         uses: actions/upload-artifact@v4
@@ -84,6 +90,7 @@ jobs:
           name: meu-treino-android-debug
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
+            android/wear/build/outputs/apk/debug/wear-debug.apk
             android-studio-project.zip
           if-no-files-found: error
           retention-days: 14
