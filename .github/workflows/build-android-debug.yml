@@ -14,6 +14,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/build-native-web.mjs'
+      - 'scripts/PrepareAndroidIcons.java'
       - '.github/workflows/build-android-debug.yml'
       - 'ANDROID.md'
   workflow_dispatch:
@@ -63,6 +64,9 @@ jobs:
 
       - name: Synchronize Capacitor
         run: npx cap sync android
+
+      - name: Apply Meu Treino Android branding
+        run: java -Djava.awt.headless=true scripts/PrepareAndroidIcons.java
 
       - name: Build debug APK
         working-directory: android
