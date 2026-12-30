@@ -32,14 +32,14 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         activeActivity = new WeakReference<>(this);
         scheduleCommandDelivery(350);
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroy() {
         if (activeActivity.get() == this) activeActivity = new WeakReference<>(null);
         mainHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
