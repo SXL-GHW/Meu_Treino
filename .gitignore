@@ -1,0 +1,18 @@
+# Node
+node_modules/
+npm-debug.log*
+.yarn/
+
+# Generated Capacitor web bundle
+www/
+
+# Generated Android project (recreated by the Android CI bootstrap)
+android/
+.gradle/
+local.properties
+*.iml
+.idea/
+
+# OS/editor
+.DS_Store
+Thumbs.db

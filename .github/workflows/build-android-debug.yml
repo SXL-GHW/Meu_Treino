@@ -1,0 +1,81 @@
+name: Build Android debug APK
+
+on:
+  push:
+    branches:
+      - android-native-bootstrap
+    paths:
+      - 'app.js'
+      - 'index.html'
+      - 'styles.css'
+      - 'manifest.webmanifest'
+      - 'assets/**'
+      - 'data/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - 'scripts/build-native-web.mjs'
+      - '.github/workflows/build-android-debug.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund --no-progress
+
+      - name: Prepare bundled web assets
+        run: npm run build:native-web
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Synchronize Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Package Android Studio project
+        run: |
+          zip -qr android-studio-project.zip \
+            android www package.json package-lock.json capacitor.config.ts \
+            scripts index.html app.js styles.css manifest.webmanifest assets data ANDROID.md
+
+      - name: Upload APK and Android Studio project
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-treino-android-debug
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android-studio-project.zip
+          if-no-files-found: error
+          retention-days: 14
