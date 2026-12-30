@@ -7328,3 +7328,15 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 
 
 /* v1.40.2 — alinhamento dos campos de cardio e estimativa reativa de andares. */
+
+
+/* v1.41.0 — históricos em níveis: resumo diário e registros em Ver detalhes */
+.workout-history-day-head{align-items:flex-start!important;}
+.workout-history-day-head>div:first-child{flex:1 1 auto;min-width:0;}
+.activity-week-history-day-head{align-items:flex-start!important;}
+.activity-week-history-day-head>div:first-child{flex:1 1 auto;min-width:0;}
+.day-detail-activity-head{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;}
+.day-detail-activity-head-copy{display:flex;min-width:0;flex:1 1 auto;flex-direction:column;gap:4px;}
+.day-detail-history-delete{flex:0 0 30px!important;margin:0!important;}
+.day-detail-history-delete-row{display:flex;justify-content:flex-end;margin:-2px 0 8px;}
+.activity-week-history-records,.workout-history-list{display:none!important;}
