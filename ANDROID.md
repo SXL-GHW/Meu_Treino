@@ -40,7 +40,7 @@ O APK de depuração fica em `android/app/build/outputs/apk/debug/app-debug.apk`
 
 ## Extensão Meu Treino Watch
 
-O repositório também contém o módulo nativo Wear OS em `wear/`, conectado ao app Android pelo Wearable Data Layer. O workflow gera dois APKs de depuração, assinados com a mesma chave de debug para que os dispositivos possam trocar dados:
+O repositório também contém o módulo nativo Wear OS em `wear/`, conectado ao app Android pelo Wearable Data Layer. O workflow gera dois APKs de depuração, assinados com a mesma chave de debug para que os dispositivos possam trocar dados. A chave fica preservada no cache do GitHub Actions da branch de testes para que compilações sucessivas mantenham a mesma assinatura; o versionCode é incrementado automaticamente a cada execução:
 
 - `app-debug.apk`: instalar no celular Android.
 - `wear-debug.apk`: instalar no Galaxy Watch Ultra.

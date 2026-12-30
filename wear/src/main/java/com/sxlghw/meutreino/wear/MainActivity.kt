@@ -1,13 +1,18 @@
 package com.sxlghw.meutreino.wear
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,6 +51,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WatchStateStore.initialize(this)
         setContent { MeuTreinoWatchApp() }
+        syncPersistedSession()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncPersistedSession()
+    }
+
+    private fun syncPersistedSession() {
+        val snapshot = WatchStateStore.state.value
+        if (snapshot.workout?.active == true || snapshot.activity?.active == true) {
+            TrainingSessionService.sync(this)
+        }
     }
 }
 
@@ -70,6 +89,27 @@ private fun HomeScreen(snapshot: WatchSnapshot) {
     val context = LocalContext.current
     val selectedWorkout = snapshot.workouts.firstOrNull { it.id == snapshot.todayWorkoutId }
         ?: snapshot.workouts.firstOrNull()
+    val pendingStart = remember { mutableStateOf<(() -> Unit)?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val action = pendingStart.value
+        pendingStart.value = null
+        if (!granted) {
+            Toast.makeText(context, "Sem notificações, o atalho para voltar à sessão pelo mostrador pode não aparecer.", Toast.LENGTH_LONG).show()
+        }
+        action?.invoke()
+    }
+    fun startAfterNotificationPermission(action: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingStart.value = action
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            action()
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -84,25 +124,28 @@ private fun HomeScreen(snapshot: WatchSnapshot) {
             Text("${selectedWorkout.items.size} exercícios · ${selectedWorkout.duration}", fontSize = 10.sp, textAlign = TextAlign.Center)
             Button(
                 onClick = {
-                    val startedAt = System.currentTimeMillis()
-                    val session = WatchWorkoutSession(
-                        active = true,
-                        workoutId = selectedWorkout.id,
-                        workoutName = selectedWorkout.name,
-                        startedAtMs = startedAt,
-                        exerciseIndex = 0,
-                        items = selectedWorkout.items,
-                        restEndAtMs = null,
-                        restPaused = false,
-                        restRemainingSeconds = 0
-                    )
-                    WatchStateStore.setLocalWorkout(context, session)
-                    WearCommandSender.send(
-                        context,
-                        JSONObject().put("action", "start_workout")
-                            .put("workoutId", selectedWorkout.id)
-                            .put("startedAtMs", startedAt)
-                    )
+                    startAfterNotificationPermission {
+                        val startedAt = System.currentTimeMillis()
+                        val session = WatchWorkoutSession(
+                            active = true,
+                            workoutId = selectedWorkout.id,
+                            workoutName = selectedWorkout.name,
+                            startedAtMs = startedAt,
+                            exerciseIndex = 0,
+                            items = selectedWorkout.items,
+                            restEndAtMs = null,
+                            restPaused = false,
+                            restRemainingSeconds = 0
+                        )
+                        WatchStateStore.setLocalWorkout(context, session)
+                        TrainingSessionService.sync(context)
+                        WearCommandSender.send(
+                            context,
+                            JSONObject().put("action", "start_workout")
+                                .put("workoutId", selectedWorkout.id)
+                                .put("startedAtMs", startedAt)
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Iniciar treino", fontSize = 12.sp) }
@@ -116,14 +159,17 @@ private fun HomeScreen(snapshot: WatchSnapshot) {
         listOf("corrida", "caminhada", "bicicleta", "patins", "natacao", "eliptico").forEach { type ->
             Button(
                 onClick = {
-                    val startedAt = System.currentTimeMillis()
-                    WatchStateStore.setLocalActivity(context, WatchActivitySession(true, type, startedAt, null))
-                    WearCommandSender.send(
-                        context,
-                        JSONObject().put("action", "start_activity")
-                            .put("activityType", type)
-                            .put("startedAtMs", startedAt)
-                    )
+                    startAfterNotificationPermission {
+                        val startedAt = System.currentTimeMillis()
+                        WatchStateStore.setLocalActivity(context, WatchActivitySession(true, type, startedAt, null))
+                        TrainingSessionService.sync(context)
+                        WearCommandSender.send(
+                            context,
+                            JSONObject().put("action", "start_activity")
+                                .put("activityType", type)
+                                .put("startedAtMs", startedAt)
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text(activityLabel(type), fontSize = 11.sp) }
@@ -138,33 +184,68 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
     val snapshot by WatchStateStore.state.collectAsState()
     val session = snapshot.workout ?: workout
 
-    LaunchedEffect(session.restEndAtMs) {
-        val restEnd = session.restEndAtMs ?: return@LaunchedEffect
-        val remaining = restEnd - System.currentTimeMillis()
-        if (remaining > 0) delay(remaining)
-        val latest = WatchStateStore.state.value.workout
-        if (latest?.restEndAtMs == restEnd) {
-            vibrate(context)
-            WatchStateStore.updateLocalWorkout(context) { it.copy(restEndAtMs = null, restPaused = false, restRemainingSeconds = 0) }
-        }
-    }
-
     val horizontalState = rememberPagerState(initialPage = 1, pageCount = { 3 })
     HorizontalPager(state = horizontalState, modifier = Modifier.fillMaxSize()) { page ->
         when (page) {
             0 -> WorkoutFinishOptions(
                 onFinish = {
                     WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
+                    TrainingSessionService.stop(context)
                     WatchStateStore.clearLocalWorkout(context)
                 },
                 onDiscard = {
                     WearCommandSender.send(context, JSONObject().put("action", "discard_workout"))
+                    TrainingSessionService.stop(context)
                     WatchStateStore.clearLocalWorkout(context)
                 }
             )
             1 -> WorkoutVerticalPages(session)
             else -> ExerciseDetails(session)
         }
+    }
+}
+
+private fun completeSeries(
+    context: Context,
+    session: WatchWorkoutSession,
+    exerciseIndex: Int,
+    setIndex: Int
+) {
+    val current = WatchStateStore.state.value.workout ?: session
+    if (current.exerciseIndex != exerciseIndex) return
+    val item = current.items.getOrNull(exerciseIndex) ?: return
+    if (setIndex in item.doneSets) return
+
+    val done = (item.doneSets + setIndex).distinct().sorted()
+    val updatedItems = current.items.toMutableList().also {
+        it[exerciseIndex] = item.copy(doneSets = done)
+    }
+    val nowMs = System.currentTimeMillis()
+    val needsRest = item.restSeconds > 0 &&
+        (done.size < item.series || exerciseIndex < current.items.lastIndex)
+    val restEnd = if (needsRest) nowMs + item.restSeconds * 1000L else null
+    val shouldAdvanceNow = done.size >= item.series &&
+        exerciseIndex < current.items.lastIndex &&
+        restEnd == null
+    val updatedSession = current.copy(
+        items = updatedItems,
+        exerciseIndex = if (shouldAdvanceNow) exerciseIndex + 1 else exerciseIndex,
+        restEndAtMs = restEnd,
+        restPaused = false,
+        restRemainingSeconds = 0
+    )
+    WatchStateStore.setLocalWorkout(context, updatedSession)
+    TrainingSessionService.sync(context)
+    WearCommandSender.send(
+        context,
+        JSONObject().put("action", "complete_set")
+            .put("exerciseIndex", exerciseIndex)
+            .put("setIndex", setIndex)
+    )
+    if (shouldAdvanceNow) {
+        Handler(Looper.getMainLooper()).postDelayed({
+            WearCommandSender.send(context, JSONObject().put("action", "next_exercise"))
+        }, 450L)
     }
 }
 
@@ -199,12 +280,45 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                     Text(formatClock(restRemaining), fontSize = 19.sp)
                     Button(
                         onClick = {
-                            WearCommandSender.send(context, JSONObject().put("action", if (session.restPaused) "resume_rest" else "pause_rest"))
+                            val current = WatchStateStore.state.value.workout ?: session
+                            val nowMs = System.currentTimeMillis()
+                            if (current.restPaused) {
+                                val remaining = current.restRemainingSeconds.coerceAtLeast(0)
+                                WatchStateStore.setLocalWorkout(
+                                    context,
+                                    current.copy(
+                                        restEndAtMs = nowMs + remaining * 1000L,
+                                        restPaused = false,
+                                        restRemainingSeconds = 0
+                                    )
+                                )
+                                WearCommandSender.send(context, JSONObject().put("action", "resume_rest"))
+                            } else {
+                                val remaining = (((current.restEndAtMs ?: nowMs) - nowMs).coerceAtLeast(0L) / 1000L).toInt()
+                                WatchStateStore.setLocalWorkout(
+                                    context,
+                                    current.copy(
+                                        restEndAtMs = null,
+                                        restPaused = true,
+                                        restRemainingSeconds = remaining
+                                    )
+                                )
+                                WearCommandSender.send(context, JSONObject().put("action", "pause_rest"))
+                            }
+                            TrainingSessionService.sync(context)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (session.restPaused) "Retomar descanso" else "Pausar descanso", fontSize = 10.sp) }
                     Button(
-                        onClick = { WearCommandSender.send(context, JSONObject().put("action", "skip_rest")) },
+                        onClick = {
+                            val current = WatchStateStore.state.value.workout ?: session
+                            WatchStateStore.setLocalWorkout(
+                                context,
+                                current.copy(restEndAtMs = null, restPaused = false, restRemainingSeconds = 0)
+                            )
+                            TrainingSessionService.sync(context)
+                            WearCommandSender.send(context, JSONObject().put("action", "skip_rest"))
+                        },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Pular descanso", fontSize = 9.sp) }
                 } else {
@@ -214,11 +328,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                 if (nextSet != null && restRemaining == 0) {
                     Button(
                         onClick = {
-                            val done = (item.doneSets + nextSet).distinct().sorted()
-                            val updatedItems = session.items.toMutableList().also { it[index] = item.copy(doneSets = done) }
-                            val restEnd = if (item.restSeconds > 0 && (done.size < item.series || index < session.items.lastIndex)) System.currentTimeMillis() + item.restSeconds * 1000L else null
-                            WatchStateStore.setLocalWorkout(context, session.copy(items = updatedItems, restEndAtMs = restEnd))
-                            WearCommandSender.send(context, JSONObject().put("action", "complete_set").put("exerciseIndex", index).put("setIndex", nextSet))
+                            completeSeries(context, session, index, nextSet)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Concluir série", fontSize = 11.sp) }
@@ -227,6 +337,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                         onClick = {
                             if (index < session.items.lastIndex) {
                                 WatchStateStore.updateLocalWorkout(context) { it.copy(exerciseIndex = index + 1, restEndAtMs = null) }
+                                TrainingSessionService.sync(context)
                                 WearCommandSender.send(context, JSONObject().put("action", "next_exercise"))
                             }
                         },
@@ -255,11 +366,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                 if (nextSet != null) {
                     Button(
                         onClick = {
-                            val done = (item.doneSets + nextSet).distinct().sorted()
-                            val updatedItems = session.items.toMutableList().also { it[index] = item.copy(doneSets = done) }
-                            val restEnd = if (item.restSeconds > 0 && (done.size < item.series || index < session.items.lastIndex)) System.currentTimeMillis() + item.restSeconds * 1000L else null
-                            WatchStateStore.setLocalWorkout(context, session.copy(items = updatedItems, restEndAtMs = restEnd))
-                            WearCommandSender.send(context, JSONObject().put("action", "complete_set").put("exerciseIndex", index).put("setIndex", nextSet))
+                            completeSeries(context, session, index, nextSet)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Concluir série", fontSize = 10.sp) }
@@ -267,6 +374,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                     Button(
                         onClick = {
                             WatchStateStore.updateLocalWorkout(context) { it.copy(exerciseIndex = index + 1, restEndAtMs = null) }
+                            TrainingSessionService.sync(context)
                             WearCommandSender.send(context, JSONObject().put("action", "next_exercise"))
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -335,6 +443,7 @@ private fun ActivityScreen(activity: WatchActivitySession) {
                 onClick = {
                     val finished = WatchActivitySession(false, activity.activityType, activity.startedAtMs, System.currentTimeMillis())
                     WatchStateStore.setLocalActivity(context, finished)
+                    TrainingSessionService.stop(context)
                     WearCommandSender.send(context, JSONObject().put("action", "finish_activity"))
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -342,6 +451,7 @@ private fun ActivityScreen(activity: WatchActivitySession) {
             Button(
                 onClick = {
                     WearCommandSender.send(context, JSONObject().put("action", "discard_activity"))
+                    TrainingSessionService.stop(context)
                     WatchStateStore.clearLocalActivity(context)
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -370,18 +480,3 @@ private fun formatClock(totalSeconds: Int): String {
     return String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60)
 }
 
-private fun vibrate(context: Context) {
-    try {
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
-        if (vibrator?.hasVibrator() == true) {
-            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 180, 90, 180), -1))
-        }
-    } catch (_: Exception) {
-        // Haptics are best-effort and must never interrupt a workout.
-    }
-}

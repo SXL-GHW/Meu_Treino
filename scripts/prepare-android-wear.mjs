@@ -20,6 +20,25 @@ for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandIn
 }
 
 cpSync(wearSource, wearTarget, { recursive: true });
+const packageConfig = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
+const versionName = String(packageConfig.version || '2.0.0-alpha.1');
+const versionCode = Number.parseInt(process.env.ANDROID_VERSION_CODE || '2', 10);
+if (!Number.isSafeInteger(versionCode) || versionCode < 2) {
+  throw new Error('ANDROID_VERSION_CODE deve ser um inteiro maior que 1.');
+}
+function applyAndroidVersion(filePath) {
+  let gradle = readFileSync(filePath, 'utf8');
+  const codeMatches = gradle.match(/versionCode\s+\d+/g) || [];
+  const nameMatches = gradle.match(/versionName\s+"[^"]+"/g) || [];
+  if (codeMatches.length !== 1 || nameMatches.length !== 1) {
+    throw new Error(`Configuração de versão inesperada em ${filePath}; build cancelado.`);
+  }
+  gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+  gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
+  writeFileSync(filePath, gradle, 'utf8');
+}
+applyAndroidVersion(resolve(android, 'app/build.gradle'));
+applyAndroidVersion(resolve(wearTarget, 'build.gradle'));
 mkdirSync(javaTarget, { recursive: true });
 for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java']) {
   cpSync(resolve(nativeSource, file), resolve(javaTarget, file));
