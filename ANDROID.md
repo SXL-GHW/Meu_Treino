@@ -40,18 +40,28 @@ O APK de depuração fica em `android/app/build/outputs/apk/debug/app-debug.apk`
 
 ## Build automatizado
 
-O workflow `.github/workflows/build-android-debug.yml` gera o APK de depuração quando há alterações na branch `android-native-bootstrap`, ou quando acionado manualmente em GitHub Actions. Os arquivos são publicados como artefato por 14 dias.
+O workflow `.github/workflows/build-android-debug.yml` gera o APK de depuração quando há alterações nos arquivos da aplicação na branch `android-native-bootstrap`, ou quando acionado manualmente em GitHub Actions. O APK e o projeto Android são publicados como artefatos por 14 dias.
 
 O APK desta etapa é para testes. Ainda não é uma versão assinada para distribuição pela Play Store.
 
-## Dados do PWA: atenção antes da migração
+## Migração dos dados do PWA para Android
 
-Os dados atuais do PWA ficam no armazenamento do navegador. O aplicativo Android instalado terá um armazenamento separado. Portanto, os dados existentes **não aparecem automaticamente** na primeira instalação nativa.
+O aplicativo já possui funções de backup local, que podem ser usadas para transferir os dados atuais do PWA:
 
-A exportação e a importação assistidas dos dados precisam ser implementadas e testadas antes de recomendar a migração definitiva. Até lá:
+1. No PWA atual, abra **Perfil e ajustes** e localize a seção **Backup local**.
+2. Toque em **Exportar backup** e guarde o arquivo JSON em um local acessível no celular, como Downloads ou Google Drive.
+3. Instale o APK de teste sem desinstalar o PWA.
+4. No aplicativo Android, abra **Perfil e ajustes** → **Importar backup** e selecione o JSON exportado.
+5. Confirme a importação. O aplicativo recarregará com os dados importados.
 
-- mantenha o PWA atual instalado e funcionando;
-- não limpe os dados do navegador nem desinstale o PWA;
-- não considere uma instalação de teste como substituta da versão atual.
+O formato usado é identificado como `application: meu-treino`, `schemaVersion: 1`; os valores armazenados no `localStorage` são preservados como strings JSON. O backup exclui intencionalmente as configurações privadas da integração do Google Drive (conta, OAuth e chave de criptografia), que deverão ser configuradas separadamente quando essa integração for retomada.
+
+A aplicação usa IndexedDB para guardar uma chave criptográfica da integração do Google Drive. Esse dado técnico não é necessário para a migração local de treinos, histórico, dieta, perfil e progresso.
+
+**Cuidados importantes:**
+- Não limpe os dados do navegador nem desinstale o PWA atual antes de conferir a migração.
+- Faça a importação no APK de teste e confira treinos, favoritos, histórico, peso, medidas, atividades, dieta e configurações.
+- A importação substitui os dados locais do aplicativo de destino. Faça-a em uma instalação nativa nova ou exporte previamente os dados que já existam nela.
+- O PWA e o aplicativo Android usam armazenamentos separados; a transferência é feita pelo arquivo JSON, não automaticamente.
 
 A preparação do pacote Android não modifica os arquivos originais do PWA. O script de build copia os arquivos para `www/` e desativa o registro do Service Worker somente nessa cópia nativa.
