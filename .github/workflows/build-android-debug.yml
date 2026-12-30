@@ -12,7 +12,7 @@ on:
       - 'assets/**'
       - 'data/**'
       - 'package.json'
-      - 'capacitor.config.ts'
+      - 'capacitor.config.json'
       - 'scripts/build-native-web.mjs'
       - '.github/workflows/build-android-debug.yml'
   workflow_dispatch:
@@ -70,7 +70,7 @@ jobs:
       - name: Package Android Studio project
         run: |
           zip -qr android-studio-project.zip \
-            android www package.json package-lock.json capacitor.config.ts \
+            android www package.json package-lock.json capacitor.config.json \
             scripts index.html app.js styles.css manifest.webmanifest assets data ANDROID.md
 
       - name: Upload APK and Android Studio project
