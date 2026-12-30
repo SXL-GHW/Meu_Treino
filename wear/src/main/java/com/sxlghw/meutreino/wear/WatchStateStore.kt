@@ -1,0 +1,267 @@
+package com.sxlghw.meutreino.wear
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class WatchExercise(
+    val uid: String,
+    val name: String,
+    val muscle: String,
+    val reps: String,
+    val series: Int,
+    val doneSets: List<Int>,
+    val load: String,
+    val bodyweight: Boolean,
+    val restSeconds: Int,
+    val tip: String,
+    val equipment: String,
+    val secondary: String,
+    val difficulty: String,
+    val kind: String
+)
+
+data class WatchWorkout(
+    val id: String,
+    val name: String,
+    val duration: String,
+    val weekday: String,
+    val items: List<WatchExercise>
+)
+
+data class WatchWorkoutSession(
+    val active: Boolean,
+    val workoutId: String,
+    val workoutName: String,
+    val startedAtMs: Long,
+    val exerciseIndex: Int,
+    val items: List<WatchExercise>,
+    val restEndAtMs: Long?,
+    val restPaused: Boolean,
+    val restRemainingSeconds: Int
+)
+
+data class WatchActivitySession(
+    val active: Boolean,
+    val activityType: String,
+    val startedAtMs: Long,
+    val finishedAtMs: Long?
+)
+
+data class WatchSnapshot(
+    val workouts: List<WatchWorkout> = emptyList(),
+    val todayWorkoutId: String? = null,
+    val workout: WatchWorkoutSession? = null,
+    val activity: WatchActivitySession? = null,
+    val updatedAtMs: Long = 0L
+)
+
+object WatchStateStore {
+    private const val PREFS = "meu_treino_watch_state"
+    private const val KEY_CATALOG = "catalog"
+    private const val KEY_WORKOUT = "workout"
+    private const val KEY_ACTIVITY = "activity"
+
+    val state = MutableStateFlow(WatchSnapshot())
+
+    fun initialize(context: Context) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val catalog = prefs.getString(KEY_CATALOG, null)
+        val workout = prefs.getString(KEY_WORKOUT, null)
+        val activity = prefs.getString(KEY_ACTIVITY, null)
+        state.value = WatchSnapshot(
+            workouts = catalog?.let(::parseCatalogWorkouts).orEmpty(),
+            todayWorkoutId = catalog?.let(::parseTodayWorkoutId),
+            workout = workout?.let(::parseWorkoutSession),
+            activity = activity?.let(::parseActivitySession),
+            updatedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    fun receiveData(context: Context, path: String, json: String) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        when (path) {
+            "/meutreino/catalog" -> {
+                prefs.edit().putString(KEY_CATALOG, json).apply()
+                state.value = state.value.copy(
+                    workouts = parseCatalogWorkouts(json),
+                    todayWorkoutId = parseTodayWorkoutId(json),
+                    updatedAtMs = System.currentTimeMillis()
+                )
+            }
+            "/meutreino/workout" -> {
+                prefs.edit().putString(KEY_WORKOUT, json).apply()
+                state.value = state.value.copy(
+                    workout = parseWorkoutSession(json),
+                    updatedAtMs = System.currentTimeMillis()
+                )
+            }
+            "/meutreino/activity" -> {
+                prefs.edit().putString(KEY_ACTIVITY, json).apply()
+                state.value = state.value.copy(
+                    activity = parseActivitySession(json),
+                    updatedAtMs = System.currentTimeMillis()
+                )
+            }
+        }
+    }
+
+    fun setLocalWorkout(context: Context, workout: WatchWorkoutSession) {
+        val json = workoutToJson(workout).toString()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_WORKOUT, json).remove(KEY_ACTIVITY).apply()
+        state.value = state.value.copy(workout = workout, activity = null, updatedAtMs = System.currentTimeMillis())
+    }
+
+    fun updateLocalWorkout(context: Context, transform: (WatchWorkoutSession) -> WatchWorkoutSession) {
+        val current = state.value.workout ?: return
+        setLocalWorkout(context, transform(current))
+    }
+
+    fun clearLocalWorkout(context: Context) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_WORKOUT).apply()
+        state.value = state.value.copy(workout = null, updatedAtMs = System.currentTimeMillis())
+    }
+
+    fun setLocalActivity(context: Context, activity: WatchActivitySession) {
+        val json = JSONObject()
+            .put("active", activity.active)
+            .put("activityType", activity.activityType)
+            .put("startedAtMs", activity.startedAtMs)
+            .put("finishedAtMs", activity.finishedAtMs ?: JSONObject.NULL)
+            .toString()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_ACTIVITY, json).remove(KEY_WORKOUT).apply()
+        state.value = state.value.copy(activity = activity, workout = null, updatedAtMs = System.currentTimeMillis())
+    }
+
+    fun clearLocalActivity(context: Context) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_ACTIVITY).apply()
+        state.value = state.value.copy(activity = null, updatedAtMs = System.currentTimeMillis())
+    }
+
+    private fun parseCatalogWorkouts(raw: String): List<WatchWorkout> = try {
+        val root = JSONObject(raw)
+        val array = root.optJSONArray("workouts") ?: JSONArray()
+        buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                add(parseWorkout(item))
+            }
+        }
+    } catch (_: Exception) { emptyList() }
+
+    private fun parseTodayWorkoutId(raw: String): String? = try {
+        JSONObject(raw).optString("todayWorkoutId").takeIf { it.isNotBlank() && it != "null" }
+    } catch (_: Exception) { null }
+
+    private fun parseWorkout(item: JSONObject): WatchWorkout {
+        val items = item.optJSONArray("items") ?: JSONArray()
+        return WatchWorkout(
+            id = item.optString("id"),
+            name = item.optString("name", "Treino"),
+            duration = item.optString("duration", "—"),
+            weekday = item.optString("weekday", ""),
+            items = parseExercises(items)
+        )
+    }
+
+    private fun parseExercises(items: JSONArray): List<WatchExercise> = buildList {
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            val done = item.optJSONArray("doneSets") ?: JSONArray()
+            val doneSets = buildList { for (j in 0 until done.length()) add(done.optInt(j)) }
+            add(
+                WatchExercise(
+                    uid = item.optString("uid", "exercise-$i"),
+                    name = item.optString("name", "Exercício"),
+                    muscle = item.optString("muscle", ""),
+                    reps = item.optString("reps", "—"),
+                    series = item.optInt("series", 3).coerceIn(1, 12),
+                    doneSets = doneSets,
+                    load = item.optString("load", ""),
+                    bodyweight = item.optBoolean("bodyweight", false),
+                    restSeconds = item.optInt("restSeconds", 0).coerceAtLeast(0),
+                    tip = item.optString("tip", ""),
+                    equipment = item.optString("equipment", ""),
+                    secondary = item.optString("secondary", ""),
+                    difficulty = item.optString("difficulty", ""),
+                    kind = item.optString("kind", "strength")
+                )
+            )
+        }
+    }
+
+    private fun parseWorkoutSession(raw: String): WatchWorkoutSession? {
+        return try {
+            val root = JSONObject(raw)
+            if (!root.optBoolean("active", false)) return null
+            val items = parseExercises(root.optJSONArray("items") ?: root.optJSONArray("exercises") ?: JSONArray())
+            WatchWorkoutSession(
+                active = true,
+                workoutId = root.optString("workoutId"),
+                workoutName = root.optString("workoutName", "Treino"),
+                startedAtMs = root.optLong("startedAtMs", System.currentTimeMillis()),
+                exerciseIndex = root.optInt("exerciseIndex", 0).coerceIn(0, (items.size - 1).coerceAtLeast(0)),
+                items = items,
+                restEndAtMs = if (root.isNull("restEndAtMs")) null else root.optLong("restEndAtMs"),
+                restPaused = root.optBoolean("restPaused", false),
+                restRemainingSeconds = root.optInt("remainingSeconds", 0).coerceAtLeast(0)
+            )
+        } catch (_: Exception) { null }
+    }
+
+    private fun parseActivitySession(raw: String): WatchActivitySession? {
+        return try {
+            val root = JSONObject(raw)
+            val active = root.optBoolean("active", false)
+            val finishedAt = if (root.isNull("finishedAtMs")) null else root.optLong("finishedAtMs")
+            if (!active && finishedAt == null) return null
+            WatchActivitySession(
+                active = active,
+                activityType = root.optString("activityType", "corrida"),
+                startedAtMs = root.optLong("startedAtMs", System.currentTimeMillis()),
+                finishedAtMs = finishedAt
+            )
+        } catch (_: Exception) { null }
+    }
+
+    private fun workoutToJson(session: WatchWorkoutSession): JSONObject {
+        val items = JSONArray()
+        session.items.forEach { exercise ->
+            val done = JSONArray()
+            exercise.doneSets.forEach { done.put(it) }
+            items.put(
+                JSONObject()
+                    .put("uid", exercise.uid)
+                    .put("name", exercise.name)
+                    .put("muscle", exercise.muscle)
+                    .put("reps", exercise.reps)
+                    .put("series", exercise.series)
+                    .put("doneSets", done)
+                    .put("load", exercise.load)
+                    .put("bodyweight", exercise.bodyweight)
+                    .put("restSeconds", exercise.restSeconds)
+                    .put("tip", exercise.tip)
+                    .put("equipment", exercise.equipment)
+                    .put("secondary", exercise.secondary)
+                    .put("difficulty", exercise.difficulty)
+                    .put("kind", exercise.kind)
+            )
+        }
+        return JSONObject()
+            .put("active", session.active)
+            .put("workoutId", session.workoutId)
+            .put("workoutName", session.workoutName)
+            .put("startedAtMs", session.startedAtMs)
+            .put("exerciseIndex", session.exerciseIndex)
+            .put("items", items)
+            .put("restEndAtMs", session.restEndAtMs ?: JSONObject.NULL)
+            .put("restPaused", session.restPaused)
+            .put("remainingSeconds", session.restRemainingSeconds)
+            .put("updatedAt", System.currentTimeMillis())
+    }
+}

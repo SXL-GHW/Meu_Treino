@@ -1,0 +1,23 @@
+{
+  "name": "meu-treino-android",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "description": "Aplicativo Meu Treino com runtime Android via Capacitor",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:native-web": "node scripts/build-native-web.mjs",
+    "android:add": "cap add android",
+    "android:sync": "npm run build:native-web && cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}

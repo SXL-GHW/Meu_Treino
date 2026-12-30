@@ -352,7 +352,7 @@ function activityStopwatchElapsedSeconds(session=activityStopwatchSession){
  return Math.max(0,Math.floor((Date.now()-Number(session.startedAtMs))/1000));
 }
 function activityStopwatchDisplay(seconds){const safe=Math.max(0,Math.floor(Number(seconds)||0)),hours=Math.floor(safe/3600),minutes=Math.floor((safe%3600)/60),secs=safe%60;return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;}
-function persistActivityStopwatch(){try{if(activityStopwatchSession)localStorage.setItem('activityStopwatchV1',JSON.stringify(activityStopwatchSession));else localStorage.removeItem('activityStopwatchV1');}catch(error){console.error('Não foi possível salvar a atividade em andamento:',error);}}
+function persistActivityStopwatch(){try{if(activityStopwatchSession)localStorage.setItem('activityStopwatchV1',JSON.stringify(activityStopwatchSession));else localStorage.removeItem('activityStopwatchV1');}catch(error){console.error('Não foi possível salvar a atividade em andamento:',error);}syncActivityStateToWatch();}
 function stopActivityStopwatchTicker(){if(activityStopwatchInterval){clearInterval(activityStopwatchInterval);activityStopwatchInterval=null;}}
 function startActivityStopwatchTicker(){
  stopActivityStopwatchTicker();if(!activityStopwatchSession||activityStopwatchSession.finishedAtMs)return;
@@ -786,8 +786,8 @@ async function maybeRunScheduledDriveBackup(){
 }
 
 function savePrefs(){localStorage.setItem('prefsV4',JSON.stringify(prefs));localStorage.setItem('prefsV3',JSON.stringify(prefs));applyAppearance();renderProfileTopButton();}
-function saveWorkouts(){localStorage.setItem('workoutsV4',JSON.stringify(workouts));}
-function saveWeekSchedule(){localStorage.setItem('weekScheduleV1',JSON.stringify(weekSchedule));}
+function saveWorkouts(){localStorage.setItem('workoutsV4',JSON.stringify(workouts));syncWorkoutCatalogToWatch();syncWorkoutStateToWatch();}
+function saveWeekSchedule(){localStorage.setItem('weekScheduleV1',JSON.stringify(weekSchedule));syncWorkoutCatalogToWatch();}
 function saveChecks(){localStorage.setItem('sets',JSON.stringify(checks));}
 function saveLoads(){localStorage.setItem('exerciseLoadsV4',JSON.stringify(exerciseLoads));}
 function saveSetDetails(){localStorage.setItem('setDetailsV1',JSON.stringify(setDetails));}
@@ -900,6 +900,7 @@ function applyAppearance(){
  document.documentElement.style.setProperty('--green',p.main);
  document.documentElement.style.setProperty('--orange',p.main);
  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=light?'#f1f4f8':'#080e19';
+ try{window.NativeBridge?.setSystemBarsStyle?.(light?'LIGHT':'DARK');}catch(error){console.warn('Não foi possível ajustar as barras do Android:',error);}
  const themeFavicon=document.querySelector('link[rel="icon"]');
  if(themeFavicon){
   const glyph=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="16" fill="#0b1728"/><g fill="${p.main}"><rect x="9" y="24" width="8" height="16" rx="2"/><rect x="18" y="18" width="7" height="28" rx="2"/><rect x="25" y="29" width="14" height="6" rx="2"/><rect x="39" y="18" width="7" height="28" rx="2"/><rect x="47" y="24" width="8" height="16" rx="2"/></g></svg>`;
@@ -1081,9 +1082,83 @@ function runDurationLabel(secondsValue){
 
 
 
+window.handleWearConnectionStatus=window.handleWearConnectionStatus||function(raw){
+ let result;try{result=typeof raw==='string'?JSON.parse(raw):raw;}catch{return;}
+ const status=document.querySelector('#watchConnectionStatus'),title=document.querySelector('#watchConnectionTitle');
+ if(!status)return;
+ if(result?.error){status.textContent='Não foi possível consultar o relógio.';return;}
+ const devices=Array.isArray(result?.devices)?result.devices:[];
+ if(devices.length){status.textContent=devices.map(item=>String(item.name||'Galaxy Watch')).join(', ')+' · conectado';if(title)title.textContent='Galaxy Watch conectado';}
+ else{status.textContent='Nenhum relógio Wear OS conectado no momento.';if(title)title.textContent='Relógio não conectado';}
+};
 /* Sincronização com o complemento Meu Treino Watch (Android nativo). */
 let watchExerciseIndex=0;
-function syncWorkoutStateToWatchInactive(){if(window.NativeBridge&&typeof window.NativeBridge.updateWorkoutState==='function'){try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,updatedAt:Date.now()}));}catch{}}}
+function watchExerciseSnapshotForDevice(item){
+ const uidValue=String(item?.uid||'');
+ return {
+  uid:uidValue,name:String(item?.name||'Exercício'),
+  muscle:String(item?.muscle||''),
+  reps:String(effectiveReps(item)),
+  series:effectiveSeries(item),
+  doneSets:Array.isArray(checks[uidValue])?checks[uidValue]:[],
+  load:formatLoad(exerciseLoads[uidValue]),
+  bodyweight:Boolean(item?.bodyweight),
+  restSeconds:isCardioExercise(item)?0:restSeconds(item?.rest),
+  tip:String(item?.tip||'').slice(0,260),
+  equipment:String(item?.equipment||item?.equipmentGroup||''),
+  secondary:String(item?.secondary||''),
+  difficulty:String(item?.difficulty||''),
+  kind:String(item?.kind||'strength')
+ };
+}
+function syncWorkoutCatalogToWatch(){
+ if(!window.NativeBridge||typeof window.NativeBridge.updateWorkoutCatalog!=='function')return;
+ try{
+  const plannedIds=(Array.isArray(weekSchedule)?weekSchedule:[]).map(value=>String(value??'')).filter(Boolean);
+  const seen=new Set();
+  const planned=[];
+  plannedIds.forEach((id,index)=>{
+   if(seen.has(id))return;
+   const workout=workouts.find(item=>String(item.id)===id);
+   if(!workout)return;
+   seen.add(id);
+   planned.push({
+    id:String(workout.id),name:String(workout.name||'Treino'),
+    duration:String(workout.duration||''),
+    weekday:['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][index]||'',
+    items:(workout.items||[]).map(watchExerciseSnapshotForDevice)
+   });
+  });
+  const todayId=String(weekSchedule?.[new Date().getDay()]??'');
+  const payload={schemaVersion:1,updatedAt:Date.now(),todayWorkoutId:todayId,workouts:planned};
+  const json=JSON.stringify(payload);
+  if(json.length>90000){
+   payload.workouts.forEach(workout=>workout.items.forEach(item=>{item.tip='';item.secondary='';}));
+  }
+  window.NativeBridge.updateWorkoutCatalog(JSON.stringify(payload));
+ }catch(error){console.warn('Falha ao sincronizar a programação com o relógio.',error);}
+}
+function syncActivityStateToWatch(){
+ if(!window.NativeBridge||typeof window.NativeBridge.updateActivityState!=='function')return;
+ const session=activityStopwatchSession;
+ const draft=session?.draft&&typeof session.draft==='object'?session.draft:{};
+ const payload={
+  active:Boolean(session&&!session.finishedAtMs),
+  activityType:String(draft.activityType||'corrida'),
+  startedAtMs:Number(session?.startedAtMs)||0,
+  startedDate:String(session?.startedDate||''),
+  finishedAtMs:session?.finishedAtMs?Number(session.finishedAtMs):null,
+  elapsedSeconds:session?activityStopwatchElapsedSeconds(session):0,
+  updatedAt:Date.now()
+ };
+ try{window.NativeBridge.updateActivityState(JSON.stringify(payload));}
+ catch(error){console.warn('Falha ao sincronizar a atividade com o relógio.',error);}
+}
+function syncWorkoutStateToWatchInactive(){
+ if(window.NativeBridge&&typeof window.NativeBridge.updateWorkoutState==='function'){
+  try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,updatedAt:Date.now()}));}catch{}
+ }
+}
 function syncWorkoutStateToWatch(){
  if(!window.NativeBridge||typeof window.NativeBridge.updateWorkoutState!=='function')return;
  if(!current){
@@ -1094,16 +1169,23 @@ function syncWorkoutStateToWatch(){
  watchExerciseIndex=Math.max(0,Math.min(watchExerciseIndex,current.items.length-1));
  const item=current.items[watchExerciseIndex];
  const done=(checks[item.uid]||[]).length;
+ const restVisible=!$('#timer').classList.contains('hidden')&&seconds>0;
+ const restEndAtMs=restVisible&&!timerPaused?Date.now()+seconds*1000:null;
  const state={
-  active:true,workoutId:current.id,workoutName:current.name,
+  active:true,workoutId:String(current.id),workoutName:current.name,
+  startedAtMs:workoutStopwatchSession?.workoutId===String(current.id)?Number(workoutStopwatchSession.startedAtMs)||Date.now():Number(workoutStartedAt)||Date.now(),
   exerciseIndex:watchExerciseIndex,exerciseNumber:watchExerciseIndex+1,
   exerciseCount:current.items.length,exerciseName:item.name,muscle:item.muscle||'',
   reps:effectiveReps(item),series:effectiveSeries(item),seriesDone:done,
-  load:formatLoad(exerciseLoads[item.uid]),bodyweight:Boolean(item.bodyweight),restSeconds:isCardioExercise(item)?0:restSeconds(item.rest),
-  restActive:!$('#timer').classList.contains('hidden')&&seconds>0&&!timerPaused,restPaused:timerPaused,remainingSeconds:!$('#timer').classList.contains('hidden')?seconds:0,
+  load:formatLoad(exerciseLoads[item.uid]),bodyweight:Boolean(item.bodyweight),
+  restSeconds:isCardioExercise(item)?0:restSeconds(item.rest),
+  restActive:restVisible&&!timerPaused,restPaused:timerPaused,
+  remainingSeconds:restVisible?seconds:0,restEndAtMs,
+  items:current.items.map(watchExerciseSnapshotForDevice),
   updatedAt:Date.now()
  };
- try{window.NativeBridge.updateWorkoutState(JSON.stringify(state));}catch(error){console.warn('Falha ao sincronizar o relógio.',error);}
+ try{window.NativeBridge.updateWorkoutState(JSON.stringify(state));}
+ catch(error){console.warn('Falha ao sincronizar o relógio.',error);}
  document.querySelectorAll('.exercise.watch-focused').forEach(el=>el.classList.remove('watch-focused'));
  const focused=document.querySelector(`.exercise[data-uid="${CSS.escape(item.uid)}"]`);
  if(focused)focused.classList.add('watch-focused');
@@ -1116,31 +1198,147 @@ function focusWatchExercise(){
  if(element)element.scrollIntoView({behavior:'smooth',block:'center'});
  syncWorkoutStateToWatch();
 }
+function finishWorkoutFromWatch(){
+ if(!current)return;
+ const elapsed=workoutStopwatchSession?.workoutId===String(current.id)
+  ?Math.max(1,Math.round(stopwatchElapsedSeconds(workoutStopwatchSession)/60))
+  :(workoutStartedAt?Math.max(1,Math.round((Date.now()-workoutStartedAt)/60000)):Number(prefs.sessionMinutes)||60);
+ const strengthItems=current.items.filter(item=>!isCardioExercise(item));
+ const hasCardioItems=current.items.some(item=>isCardioExercise(item));
+ const allBodyweight=strengthItems.length>0&&!hasCardioItems&&strengthItems.every(item=>item.bodyweight===true);
+ const met=allBodyweight?3:3.5;
+ const estimate=bodyProfile.weight>0?calculateMETCalories(met,bodyProfile.weight,elapsed):null;
+ const completedAt=new Date(),planContext=planDayContext(completedAt);
+ const inferredSlot=weekSchedule.findIndex(value=>String(value)===String(current.id));
+ const planSlotIndex=Number.isInteger(currentPlanSlotIndex)?currentPlanSlotIndex:(inferredSlot>=0?inferredSlot:null);
+ const plannedSessionKey=planContext.started&&Number.isInteger(planSlotIndex)?`${planCycleId}:week-${planContext.weekNumber}:slot-${planSlotIndex}`:null;
+ const nextRecord={
+  id:uid('activity'),kind:'workout',workoutId:current.id,name:current.name,date:completedAt.toISOString(),
+  durationMinutes:elapsed,met,weightKg:bodyProfile.weight||null,
+  caloriesGross:estimate?.gross??null,caloriesActive:estimate?.active??null,
+  exerciseSnapshot:current.items.map(item=>workoutExerciseSnapshot(item)),
+  planCycleId:planCycleId,planStartDateAtRecord:planContext.startDate,
+  planWeekNumber:planContext.weekNumber,planSlotIndex,
+  plannedSessionKey,isExtraSession:false
+ };
+ const saveResult=upsertPlannedWorkoutRecord(activityLog,nextRecord,{
+  sessionKey:plannedSessionKey,cycleId:planCycleId,weekNumber:planContext.weekNumber,
+  slotIndex:planSlotIndex,planStartDateAtRecord:planContext.startDate,
+  workoutId:current.id,workoutName:current.name
+ });
+ activityLog=saveResult.records;
+ localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+ if(!completed.includes(current.id))completed.push(current.id);
+ localStorage.setItem('doneDays',JSON.stringify(completed));
+ workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();
+ if(!$('#timer').classList.contains('hidden'))skipTimer();
+ currentPlanSlotIndex=null;
+ syncWorkoutStateToWatchInactive();
+ showMain('treinos');
+ showAppToast(estimate?`Treino concluído pelo relógio. Gasto ativo estimado: ${formatKcal(estimate.active)}.`:'Treino concluído pelo relógio. Cadastre seu peso para estimar as calorias.','success');
+}
+function discardWorkoutFromWatch(){
+ if(!current)return;
+ current.items.forEach(item=>{
+  checks[item.uid]=[];
+  delete setDetails[item.uid];
+ });
+ saveChecks();saveSetDetails();
+ if(workoutStopwatchSession?.workoutId===String(current.id)){
+  workoutStopwatchSession=null;workoutStartedAt=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();
+ }
+ if(!$('#timer').classList.contains('hidden'))skipTimer();
+ currentPlanSlotIndex=null;
+ syncWorkoutStateToWatchInactive();
+ showMain('treinos');
+ showAppToast('Treino descartado pelo relógio. As séries desta sessão foram removidas.','success');
+}
 window.handleWearCommand=function(raw){
  let command;
  try{command=typeof raw==='string'?JSON.parse(raw):raw;}catch{return;}
  if(!command||!command.action)return;
- if(!current){showAppToast('Inicie um treino no celular para controlar pelo relógio.');return;}
- if(command.action==='next_exercise'){
+ const action=String(command.action);
+
+ if(action==='start_workout'){
+  const target=workouts.find(item=>String(item.id)===String(command.workoutId));
+  if(!target){showAppToast('Este treino não está mais na programação do celular.','error');syncWorkoutCatalogToWatch();return;}
+  if(workoutStopwatchSession&&workoutStopwatchSession.workoutId!==String(target.id)){
+   showAppToast('Finalize ou descarte o treino atual antes de iniciar outro.','error');return;
+  }
+  openWorkout(target.id,{startTimer:true});
+  return;
+ }
+ if(action==='start_activity'){
+  if(activityStopwatchSession&&!activityStopwatchSession.finishedAtMs){
+   showAppToast('Já existe uma atividade em andamento no celular.','error');return;
+  }
+  activityStopwatchSession={
+   startedAtMs:Number(command.startedAtMs)||Date.now(),
+   startedDate:localDateValue(),
+   draft:{activityType:String(command.activityType||'corrida')}
+  };
+  persistActivityStopwatch();stopActivityStopwatchTicker();
+  showMain('atividades');startActivityStopwatchTicker();
+  showAppToast('Atividade iniciada pelo relógio.','success');
+  return;
+ }
+ if(action==='finish_activity'){
+  if(!activityStopwatchSession){showAppToast('Não há atividade em andamento.');return;}
+  if(!activityStopwatchSession.finishedAtMs){
+   activityStopwatchSession.elapsedSeconds=activityStopwatchElapsedSeconds();
+   activityStopwatchSession.finishedAtMs=Date.now();
+   persistActivityStopwatch();stopActivityStopwatchTicker();
+  }
+  showMain('atividades');
+  setTimeout(()=>document.querySelector('#activityStartButton')?.click(),180);
+  return;
+ }
+ if(action==='discard_activity'){
+  activityStopwatchSession=null;persistActivityStopwatch();stopActivityStopwatchTicker();
+  showMain('atividades');showAppToast('Atividade descartada pelo relógio.');return;
+ }
+ if(!current){showAppToast('Abra um treino no celular ou inicie-o pelo relógio.');return;}
+ if(action==='next_exercise'){
+  const activeItem=current.items[watchExerciseIndex];
+  if(activeItem&&(checks[activeItem.uid]||[]).length<effectiveSeries(activeItem)){
+   showAppToast('Conclua as séries deste exercício antes de avançar.');return;
+  }
   watchExerciseIndex=Math.min(current.items.length-1,watchExerciseIndex+1);focusWatchExercise();
- }else if(command.action==='previous_exercise'){
+ }else if(action==='previous_exercise'){
   watchExerciseIndex=Math.max(0,watchExerciseIndex-1);focusWatchExercise();
- }else if(command.action==='complete_set'){
+ }else if(action==='complete_set'){
+  if(Number.isInteger(Number(command.exerciseIndex))){
+   watchExerciseIndex=Math.max(0,Math.min(current.items.length-1,Number(command.exerciseIndex)));
+  }
   const item=current.items[watchExerciseIndex];if(!item)return;
   const done=checks[item.uid]||[],series=effectiveSeries(item);
-  const nextSet=Array.from({length:series},(_,index)=>index).find(index=>!done.includes(index));
-  if(nextSet===undefined){showAppToast('Todas as séries deste exercício já foram concluídas.');return;}
+  let nextSet=Number.isInteger(Number(command.setIndex))?Number(command.setIndex):Array.from({length:series},(_,index)=>index).find(index=>!done.includes(index));
+  if(nextSet===undefined||nextSet<0||nextSet>=series||done.includes(nextSet)){syncWorkoutStateToWatch();return;}
   const previous=setDetails[item.uid]?.[nextSet];
   const recordedReps=previous?.reps||effectiveReps(item);
   const recordedLoad=previous&&Object.prototype.hasOwnProperty.call(previous,'load')?previous.load:(exerciseLoads[item.uid]??null);
   commitSetRecord(item.uid,nextSet,recordedReps,recordedLoad,{startRest:true});
- }else if(command.action==='start_rest'){
+ }else if(action==='start_rest'){
   const item=current.items[watchExerciseIndex];if(item&&!isCardioExercise(item))startTimer(restSeconds(item.rest));
- }else if(command.action==='add_rest'){
+ }else if(action==='add_rest'){
   const item=current.items[watchExerciseIndex];if(item&&!isCardioExercise(item))addTimer15();
- }else if(command.action==='skip_rest'){
+ }else if(action==='skip_rest'){
   skipTimer();
+ }else if(action==='pause_rest'){
+  if(!timerPaused)toggleTimerPause();
+ }else if(action==='resume_rest'){
+  if(timerPaused)toggleTimerPause();
+ }else if(action==='finish_workout'){
+  finishWorkoutFromWatch();
+ }else if(action==='discard_workout'){
+  discardWorkoutFromWatch();
  }
+};
+window.handleWearCommandBatch=function(raw){
+ let commands=[];
+ try{commands=typeof raw==='string'?JSON.parse(raw):raw;}catch{return;}
+ if(!Array.isArray(commands))commands=[commands];
+ commands.forEach(command=>{try{window.handleWearCommand(command);}catch(error){console.error('Falha ao processar comando Meu Treino Watch:',error);}});
 };
 
 const EXERCISE_REST_PROFILES={
@@ -4798,7 +4996,10 @@ function renderSettings(){
  const dataContent=`<div class="setting-row"><div><strong>Redefinir progresso</strong><p>Apaga treinos concluídos, séries, cargas, peso, medidas e histórico de atividades.</p></div><button class="danger-btn" id="resetProgress">Zerar</button></div><div class="backup-actions"><button class="setting-btn" type="button" id="exportLocalBackup">Exportar backup</button><button class="setting-btn" type="button" id="importLocalBackup">Importar backup</button></div><input id="localBackupFile" type="file" accept=".json,application/json" class="visually-hidden"><p class="note">O backup local inclui os dados e registros armazenados neste aparelho.</p>`;
  const footerOrder=[...footerMenus,...FOOTER_MODULES.map(item=>item.view).filter(view=>!footerMenus.includes(view))];
  const footerNavigationContent=`<p class="note">Escolha quais módulos aparecem nos atalhos rápidos. Use as setas para definir a ordem de exibição. Os demais continuam disponíveis no Menu Principal.</p><div class="footer-menu-options">${footerOrder.map(view=>{const item=FOOTER_MODULES.find(entry=>entry.view===view);const selectedIndex=footerMenus.indexOf(view);return `<div class="footer-menu-row"><label class="footer-menu-option"><input type="checkbox" data-footer-view="${item.view}" ${selectedIndex>=0?'checked':''}><span>${item.label}</span></label><div class="footer-menu-reorder"><button type="button" data-footer-move="${item.view}" data-delta="-1" ${selectedIndex<=0?'disabled':''} aria-label="Mover ${item.label} para cima" title="Mover para cima">↑</button><button type="button" data-footer-move="${item.view}" data-delta="1" ${selectedIndex<0||selectedIndex===footerMenus.length-1?'disabled':''} aria-label="Mover ${item.label} para baixo" title="Mover para baixo">↓</button></div></div>`;}).join('')}</div><p class="note">A foto do cabeçalho permanece como acesso direto ao Perfil.</p>`;
- extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${settingsPanel('data','Dados e backup',dataContent)}`;
+ const watchPanel=window.NativeBridge&&typeof window.NativeBridge.checkConnectedWearables==='function'
+  ?settingsPanel('watch','Meu Treino Watch',`<div class="setting-row"><div><strong id="watchConnectionTitle">Galaxy Watch</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div><p class="note">A extensão permite iniciar treinos e atividades, acompanhar o cronômetro, concluir séries e receber avisos de descanso no pulso.</p><div class="backup-actions"><button class="setting-btn" type="button" id="watchInstallGuide">Como instalar no relógio</button></div><p class="note">Nesta versão de testes, a instalação do APK do relógio é manual. O app do celular e a extensão precisam estar instalados e pareados.</p>`)
+  :'';
+ extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${watchPanel}${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${settingsPanel('data','Dados e backup',dataContent)}`;
  updateDriveAccountUI();
  bindAppSelects();
  document.querySelectorAll('[data-footer-view]').forEach(input=>input.addEventListener('change',()=>{
@@ -4814,6 +5015,31 @@ function renderSettings(){
   saveFooterMenus();renderSettings();
  });
  const bindProfileClick=(selector,handler)=>{const element=$(selector);if(element)element.onclick=handler;};
+ window.handleWearConnectionStatus=raw=>{
+  let result;try{result=typeof raw==='string'?JSON.parse(raw):raw;}catch{return;}
+  const status=$('#watchConnectionStatus'),title=$('#watchConnectionTitle');
+  if(!status)return;
+  if(result?.error){status.textContent='Não foi possível consultar o relógio. Confira se o Google Play Services está atualizado.';title&&(title.textContent='Conexão indisponível');return;}
+  const devices=Array.isArray(result?.devices)?result.devices:[];
+  if(!devices.length){
+   status.textContent='Nenhum relógio Wear OS conectado no momento. Confira se o Galaxy Watch está ligado, pareado e com Bluetooth/Wi-Fi ativos.';
+   if(title)title.textContent='Relógio não conectado';
+   return;
+  }
+  status.textContent=devices.map(device=>String(device.name||'Galaxy Watch')).join(', ')+' · conectado';
+  if(title)title.textContent='Galaxy Watch conectado';
+ };
+ bindProfileClick('#checkWatchConnection',()=>{
+  const status=$('#watchConnectionStatus');
+  if(status)status.textContent='Procurando relógios conectados…';
+  try{window.NativeBridge.checkConnectedWearables();}
+  catch(error){if(status)status.textContent='Não foi possível consultar o relógio agora.';}
+ });
+ bindProfileClick('#watchInstallGuide',()=>showAppDialog({
+  title:'Instalar Meu Treino Watch',
+  message:'Nesta versão de testes, a instalação é manual. Precisaremos instalar o APK do celular no telefone e o APK wear-debug.apk no Galaxy Watch Ultra. No relógio, ative as Opções do desenvolvedor, habilite Depuração ADB e Depuração sem fio. Depois faremos o pareamento ADB pelo código exibido no relógio e instalaremos o APK Wear OS. Mantenha o celular e o relógio pareados pelo Galaxy Wearable. Quando a instalação estiver concluída, toque em Verificar para confirmar a conexão.',
+  confirmLabel:'Entendi'
+ }));
  bindProfileClick('#saveDisplayName',()=>{const input=$('#displayNameInput');if(!input)return;const name=input.value.trim().slice(0,32);if(!name){showAppToast('Informe como gostaria de ser chamado.','error');input.focus();return;}prefs.displayName=name;localStorage.removeItem('displayNameEditingV1');savePrefs();renderSettings();renderHome();showAppToast('Nome de preferência salvo.','success');});
  bindProfileClick('#editDisplayName',()=>{localStorage.setItem('displayNameEditingV1','true');renderSettings();$('#displayNameInput')?.focus();});
  bindDateTextInput(extraView,'birthDateInputText','birthDateInput');
@@ -5342,7 +5568,7 @@ let deferredPrompt;window.addEventListener('beforeinstallprompt',event=>{event.p
 $('#installBtn').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('#installBtn').classList.add('hidden');}};
 bindInlineMoreCollapse();observeNativeSelects();applyAppearance();applyFooterNavigation();renderProfileTopButton();const profileTopBtn=$('#profileTopBtn');if(profileTopBtn)profileTopBtn.onclick=()=>showMain('ajustes');const settingsTopBtn=$('#settingsTopBtn');if(settingsTopBtn)settingsTopBtn.onclick=openGlobalMenu;
 const globalMenu=$('#globalMenu');if(globalMenu){globalMenu.addEventListener('click',event=>{if(event.target===globalMenu)closeGlobalMenu();});$('#closeGlobalMenu')?.addEventListener('click',closeGlobalMenu);$('#globalMenuItems')?.addEventListener('click',event=>{const button=event.target.closest('[data-menu-route]');if(!button)return;const route=button.dataset.menuRoute;closeGlobalMenu();showMain(route);});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!globalMenu.classList.contains('hidden'))closeGlobalMenu();});}
-refreshAllWorkoutDurations();processWeeklyBodyProgressSnapshots();renderDays();showMain('inicio');
+refreshAllWorkoutDurations();processWeeklyBodyProgressSnapshots();renderDays();showMain('inicio');syncWorkoutCatalogToWatch();syncActivityStateToWatch();
 if(GOOGLE_DRIVE_BACKUP_ENABLED)setTimeout(()=>maybeRunScheduledDriveBackup(),1800);
 history.replaceState({myTreinoBase:true},'',location.href);history.pushState({myTreinoExitGuard:true},'',location.href);appHistoryReady=true;
 if('serviceWorker' in navigator){
