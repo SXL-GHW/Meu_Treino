@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,6 +54,24 @@ writeFileSync(
   `window.__MEUTREINO_NATIVE_BUILD__ = true;\n${nativeApp}`,
   'utf8'
 );
+
+/*
+ * Android edge-to-edge: reserve the status-bar inset inside the sticky header.
+ * Only the generated native bundle receives this override; the PWA stays unchanged.
+ */
+const nativeSafeAreaCss = `
+/* Meu Treino Android: keep the header below the Android status bar. */
+.topbar {
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) !important;
+  height: calc(72px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) !important;
+}
+@media (max-width: 420px) {
+  .topbar {
+    height: calc(66px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) !important;
+  }
+}
+`;
+appendFileSync(resolve(output, 'styles.css'), `\n${nativeSafeAreaCss}\n`, 'utf8');
 
 if (existsSync(resolve(output, 'sw.js'))) {
   throw new Error('O Service Worker não deveria ser copiado para o pacote Android.');
