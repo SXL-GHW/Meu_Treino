@@ -4441,6 +4441,10 @@ main, #homeView, .home-view, .extra-view, #days, #workout,
   display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;
   color:var(--muted)!important;font-size:calc(10px * var(--font-scale,1))!important;line-height:1.2!important;
 }
+.cardio-entry-sheet .cardio-field-label{
+  display:flex!important;align-items:flex-start!important;min-height:2.5em!important;
+  line-height:1.2!important;max-width:100%!important;overflow-wrap:anywhere!important;
+}
 .cardio-entry-sheet .cardio-entry-fields input,
 .cardio-entry-sheet .cardio-calorie-field input{
   width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;max-height:40px!important;
@@ -7276,7 +7280,7 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .diet-outside-food-row .diet-grams-stepper button,.diet-outside-food-row .diet-grams-stepper input,.diet-outside-food-row .diet-editor-step-label select{min-width:0!important;width:100%!important;min-height:42px!important;height:42px!important;box-sizing:border-box!important;}
 @media(max-width:390px){.diet-outside-food-row .diet-editor-food-controls{grid-template-columns:minmax(0,1.2fr) minmax(102px,.9fr)!important;gap:8px!important;}.diet-outside-food-row .diet-grams-stepper{grid-template-columns:29px minmax(0,1fr) 29px!important;gap:4px!important;}}
 
-/* v1.40.0 — preservação das correções visuais dos dados nutricionais, pesquisa externa e remoção de alimentos. */
+/* v1.40.2 — preservação das correções visuais dos dados nutricionais, pesquisa externa e remoção de alimentos. */
 .diet-nutrient-detail-row>b,
 .diet-product-nutrition-grid input,
 .diet-manual-food-grid input{
@@ -7307,7 +7311,7 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
   }
 }
 
-/* v1.40.0 — cronômetros persistentes de treino e sessões individuais de cardio */
+/* v1.40.2 — cronômetros persistentes de treino e sessões individuais de cardio */
 .workout-stopwatch-card{margin:12px 0 14px!important;padding:14px!important;}
 .workout-stopwatch-card>strong{font-size:clamp(30px,8vw,42px)!important;}
 .cardio-session-clock{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;margin-right:auto;padding:4px 8px;}
@@ -7317,3 +7321,10 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .cardio-entry-actions [data-cardio-start],.cardio-entry-actions [data-cardio-finish]{min-width:145px;}
 
 .cardio-session-pending{display:block;flex:1 1 100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:calc(11px * var(--font-scale,1));font-weight:800;}
+
+/* v1.40.2 — opções explícitas para descartar cronômetros sem salvar no histórico */
+.workout-stopwatch-discard{display:block!important;width:100%!important;min-height:42px!important;margin-top:10px!important;padding:9px 12px!important;font-size:calc(12px * var(--font-scale,1))!important;}
+.cardio-entry-actions .cardio-discard-btn{display:flex!important;width:100%!important;min-height:46px!important;height:auto!important;margin-top:8px!important;padding:11px 14px!important;align-items:center!important;justify-content:center!important;border-radius:10px!important;font-size:calc(13px * var(--font-scale,1))!important;font-weight:850!important;cursor:pointer!important;touch-action:manipulation!important;}
+
+
+/* v1.40.2 — alinhamento dos campos de cardio e estimativa reativa de andares. */

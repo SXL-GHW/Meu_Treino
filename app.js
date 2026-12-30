@@ -2391,7 +2391,7 @@ function openCardioDetailsDialog(key,timerDurationMinutes=null){
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet cardio-entry-sheet" role="dialog" aria-modal="true" aria-label="Registrar atividade cardiovascular">
   <div class="modal-head"><div><small>REGISTRO CARDIOVASCULAR</small><h2>${escapeHtml(item.name)}</h2><span class="set-entry-badge">${profile.title}</span></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <p class="cardio-entry-intro">${timerDurationMinutes!==null?'Sessão finalizada. A duração foi preenchida pelo cronômetro; você pode ajustá-la.':'Informe a duração e os dados disponíveis no equipamento.'}</p>
-  <div class="cardio-entry-fields">${profile.fields.map(([id,label,type,step])=>{const initial=id==='durationMinutes'&&timerDurationMinutes!==null?timerDurationMinutes:(saved[id]??'');const fieldLabel=id==='floors'?'Andares (estimativa · editável)':label;return `<label>${fieldLabel}<input id="cardio-${id}" type="${type}" ${step?`step="${step}"`:''} ${type==='number'?`inputmode="${step&&step!=='1'?'decimal':'numeric'}"`:''} min="0" value="${escapeHtml(initial)}" placeholder="${id==='resistance'||id==='level'?'Ex.: 6':type==='number'?'0':'Opcional'}"></label>`;}).join('')}</div>
+  <div class="cardio-entry-fields">${profile.fields.map(([id,label,type,step])=>{const initial=id==='durationMinutes'&&timerDurationMinutes!==null?timerDurationMinutes:(saved[id]??'');const fieldLabel=id==='floors'?'Andares estimados':label;return `<label><span class="cardio-field-label">${fieldLabel}</span><input id="cardio-${id}" type="${type}" ${step?`step="${step}"`:''} ${type==='number'?`inputmode="${step&&step!=='1'?'decimal':'numeric'}"`:''} min="0" value="${escapeHtml(initial)}" placeholder="${id==='resistance'||id==='level'?'Ex.: 6':type==='number'?'0':'Opcional'}"></label>`;}).join('')}</div>
   <label class="cardio-calorie-field">Calorias gastas (kcal)<input id="cardio-calories" type="number" inputmode="numeric" min="0" max="10000" value="${escapeHtml(saved.caloriesActive??'')}" placeholder="Estimativa automática"></label>
   ${effortField?'<p class="cardio-level-hint">O nível/resistência ajusta a estimativa de forma aproximada. Informe o nível numérico do equipamento.</p>':''}${profile.title==='Escada'?'<p class="cardio-level-hint">Os andares são uma estimativa média calculada pela duração e pelo nível. Você pode substituir pelo valor exibido no equipamento.</p>':''}
   <p id="cardio-estimate-preview" class="note cardio-estimate-preview">Informe a duração para visualizar a estimativa.</p>
@@ -2436,7 +2436,7 @@ function openCardioDetailsDialog(key,timerDurationMinutes=null){
  };
  const floorsField=cardioField('floors');
  if(floorsField){floorsField.dataset.userEdited=saved.floorsEstimated===true?'false':(saved.floors!==undefined?'true':'false');floorsField.addEventListener('input',()=>{floorsField.dataset.userEdited='true';floorsField.dataset.estimated='false';});}
- profile.fields.forEach(([id])=>{const field=cardioField(id);if(!field)return;field.addEventListener('input',()=>updateCardioMetrics(id==='speedKmh'?'speed':id==='distanceKm'?'distance':id==='durationMinutes'?'duration':id==='floors'?'floors':id));});
+ profile.fields.forEach(([id])=>{const field=cardioField(id);if(!field)return;field.addEventListener('input',()=>{const changed=id==='speedKmh'?'speed':id==='distanceKm'?'distance':id==='durationMinutes'?'duration':id==='floors'?'floors':id;if(profile.title==='Escada'&&(changed==='duration'||changed==='level')&&floorsField){floorsField.dataset.userEdited='false';floorsField.dataset.estimated='true';}updateCardioMetrics(changed);});});
  caloriesInput.addEventListener('input',()=>{caloriesInput.dataset.userEdited='true';updateCardioEstimatePreview();});
  updateCardioMetrics();
  if(floorsField&&saved.floors!==undefined&&saved.floorsEstimated===true){floorsField.dataset.userEdited='false';updateCardioMetrics();}
@@ -2534,7 +2534,7 @@ function renderWorkout(){
    <button type="button" id="toggleWorkoutEdit" class="workout-mode-toggle ${workoutEditMode?'editing':''}">${workoutEditMode?'Concluir edição':'Editar treino'}</button>
   </div>
   <p><b>Grupos musculares:</b> ${escapeHtml(workoutMuscleSummary(current))}<br><br><b>Foco:</b> ${escapeHtml(current.focus)}</p>
-  ${!workoutEditMode&&workoutStopwatchSession?.workoutId===String(current.id)?`<section class="view-card activity-stopwatch-card workout-stopwatch-card is-running"><span class="eyebrow">TREINO EM ANDAMENTO</span><strong id="workoutStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(workoutStopwatchSession))}</strong><small>O cronômetro continua contando mesmo com a tela bloqueada ou ao trocar de tela.</small></section>`:''}
+  ${!workoutEditMode&&workoutStopwatchSession?.workoutId===String(current.id)?`<section class="view-card activity-stopwatch-card workout-stopwatch-card is-running"><span class="eyebrow">TREINO EM ANDAMENTO</span><strong id="workoutStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(workoutStopwatchSession))}</strong><small>O cronômetro continua contando mesmo com a tela bloqueada ou ao trocar de tela.</small><button type="button" class="danger-btn workout-stopwatch-discard" id="workoutDiscardSession">Descartar cronômetro</button></section>`:''}
   ${!workoutEditMode?`<div class="workout-progress"><div><span>Progresso desta sessão</span><b>${doneCount}/${totalSets} itens</b></div><div class="mini-track"><i style="width:${totalSets?Math.min(100,doneCount/totalSets*100):0}%"></i></div></div>`:''}
   ${workoutEditMode?'<div class="workout-edit-hint">Organize seus exercícios: use as setas para alterar a posição ou remova os que não deseja. Para adicionar, use o botão ao final da lista.</div>':''}
  </div>`;
@@ -2561,7 +2561,7 @@ function renderWorkout(){
      <p class="exercise-tip-v5">${escapeHtml(item.tip||'Execute o movimento com controle e amplitude confortável.')}</p>
      ${item.kind==='cardio'?`<div class="exercise-meta-v5 cardio-meta"><span>◷ Registro cardiovascular</span></div>
      <div class="cardio-entry-summary">${cardioSummaryMarkup(setDetails[key]?.[0])}</div>
-     <div class="cardio-entry-actions">${cardioStopwatchSession?.workoutId===String(current.id)&&cardioStopwatchSession?.exerciseKey===key? (cardioStopwatchSession.finishedAtMs?`<button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog">Completar registro · ${activityStopwatchDisplay(stopwatchElapsedSeconds(cardioStopwatchSession))}</button>`:`<span class="cardio-session-clock"><strong id="cardioStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(cardioStopwatchSession))}</strong><small>SESSÃO EM ANDAMENTO</small></span><button type="button" class="cardio-register-btn" data-cardio-finish="${key}">Finalizar sessão</button>`):cardioStopwatchSession?`<span class="cardio-session-pending">Conclua primeiro: ${escapeHtml(cardioStopwatchSession.exerciseName||'outra sessão de cardio')}</span>`:count.includes(0)?`<button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog">Editar detalhes da sessão</button><span class="cardio-complete-label">Registrado</span>`:`<button type="button" class="cardio-register-btn" data-cardio-start="${key}">Iniciar sessão</button>`}</div>`:
+     <div class="cardio-entry-actions">${cardioStopwatchSession?.workoutId===String(current.id)&&cardioStopwatchSession?.exerciseKey===key? (cardioStopwatchSession.finishedAtMs?`<button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog">Completar registro · ${activityStopwatchDisplay(stopwatchElapsedSeconds(cardioStopwatchSession))}</button><button type="button" class="danger-btn cardio-discard-btn" data-cardio-discard="${key}">Descartar sessão</button>`:`<span class="cardio-session-clock"><strong id="cardioStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(cardioStopwatchSession))}</strong><small>SESSÃO EM ANDAMENTO</small></span><button type="button" class="cardio-register-btn" data-cardio-finish="${key}">Finalizar sessão</button><button type="button" class="danger-btn cardio-discard-btn" data-cardio-discard="${key}">Descartar sessão</button>`):cardioStopwatchSession?`<span class="cardio-session-pending">Conclua primeiro: ${escapeHtml(cardioStopwatchSession.exerciseName||'outra sessão de cardio')}</span>`:count.includes(0)?`<button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog">Editar detalhes da sessão</button><span class="cardio-complete-label">Registrado</span>`:`<button type="button" class="cardio-register-btn" data-cardio-start="${key}">Iniciar sessão</button>`}</div>`:
      `<div class="exercise-meta-v5"><span>◷ Descanso ${escapeHtml(item.rest||'60–90 s')}</span>${item.bodyweight?'<span class="bodyweight-status">Peso corporal</span>':''}</div>
      <div class="sets-v5" style="--set-count:${series}" aria-label="${series} séries">${Array.from({length:series},(_,n)=>`<button class="set ${count.includes(n)?'checked':''}" type="button" data-key="${key}" data-n="${n}" aria-label="Abrir registro da série ${n+1}" aria-pressed="${count.includes(n)}" title="Série ${n+1}"><span class="set-indicator">${count.includes(n)?'●':'○'}</span><span>Série ${n+1}</span></button>`).join('')}</div>
      <div class="exercise-actions"><span class="rest">${count.length===series?'Séries concluídas':`${count.length} de ${series} séries marcadas`}</span><div><button type="button" data-rest="${restSeconds(item.rest)}">Iniciar descanso</button></div></div>`}
@@ -2598,6 +2598,13 @@ function renderWorkout(){
   cardioStopwatchSession.elapsedSeconds=stopwatchElapsedSeconds(cardioStopwatchSession);cardioStopwatchSession.finishedAtMs=Date.now();persistCardioStopwatch();stopCardioStopwatchTicker();
   const duration=Math.max(0.1,Math.round(cardioStopwatchSession.elapsedSeconds/6)/10);renderWorkout();openCardioDetailsDialog(key,duration);
  });
+ document.querySelectorAll('[data-cardio-discard]').forEach(btn=>btn.onclick=()=>{
+  const key=btn.dataset.cardioDiscard;if(!cardioStopwatchSession||cardioStopwatchSession.exerciseKey!==key)return;
+  const sessionName=cardioStopwatchSession.exerciseName||'sessão de cardio';
+  showAppDialog({title:'Descartar sessão de cardio?',message:`O tempo e os detalhes ainda não salvos de “${sessionName}” serão descartados. Nenhum registro será adicionado ao histórico.`,confirmLabel:'Descartar sessão',cancelLabel:'Continuar sessão',onConfirm:()=>{cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();renderWorkout();showAppToast('Sessão de cardio descartada.','success');}});
+ });
+ const discardWorkoutStopwatch=$('#workoutDiscardSession');
+ if(discardWorkoutStopwatch)discardWorkoutStopwatch.onclick=()=>showAppDialog({title:'Descartar cronômetro do treino?',message:'O tempo desta sessão não será registrado. As séries já marcadas e os registros individuais salvos serão preservados.',confirmLabel:'Descartar cronômetro',cancelLabel:'Continuar treino',onConfirm:()=>{workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();workoutStartedAt=null;renderWorkout();showAppToast('Cronômetro do treino descartado.','success');}});
  document.querySelectorAll('[data-rest]').forEach(btn=>btn.onclick=()=>startTimer(Number(btn.dataset.rest)));
  document.querySelectorAll('[data-remove-exercise]').forEach(btn=>btn.onclick=()=>removeExercise(btn.dataset.removeExercise));
  document.querySelectorAll('[data-move-exercise]').forEach(btn=>btn.onclick=()=>moveExercise(btn.dataset.key,btn.dataset.moveExercise));
@@ -3624,7 +3631,7 @@ async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=
    if(typeof onProgress==='function')onProgress({status:'download',found:0});
    // The repository workflow downloads and validates the shared catalog server-side,
    // where the Open Food Facts custom User-Agent can be sent correctly.
-   const response=await fetch('./data/industrial-products.json?v=1.40.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   const response=await fetch('./data/industrial-products.json?v=1.40.2',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
    if(response.ok){
     const payload=await response.json();
     const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
@@ -5319,6 +5326,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.40.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.40.2',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 
