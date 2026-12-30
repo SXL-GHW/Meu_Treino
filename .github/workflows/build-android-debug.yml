@@ -15,6 +15,7 @@ on:
       - 'capacitor.config.json'
       - 'scripts/build-native-web.mjs'
       - '.github/workflows/build-android-debug.yml'
+      - 'ANDROID.md'
   workflow_dispatch:
 
 permissions:
