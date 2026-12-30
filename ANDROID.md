@@ -49,6 +49,46 @@ Instale os dois APKs da mesma execução. O relógio recebe a programação e a 
 
 A extensão desta etapa controla treinos e atividades; ainda não coleta frequência cardíaca, GPS ou dados do Samsung Health. Essa integração permanece para uma fase posterior.
 
+## Instalação manual no Galaxy Watch Ultra (versão de testes)
+
+O workflow gera dois APKs no mesmo artefato:
+
+- `app-debug.apk`: aplicativo para o celular.
+- `wear-debug.apk`: extensão Wear OS para o relógio.
+
+Os dois APKs são assinados pela mesma chave de depuração do mesmo build. Para testar, instale o APK do celular no telefone e o APK Wear no relógio. Não use APKs de execuções diferentes, pois as assinaturas de depuração podem mudar.
+
+### Preparar o relógio
+
+1. No Galaxy Watch, abra **Configurações → Sobre o relógio → Informações do software**.
+2. Toque sete vezes em **Versão do software** para habilitar as opções do desenvolvedor.
+3. Volte às configurações, entre em **Opções do desenvolvedor** e habilite **Depuração ADB** e **Depuração sem fio**.
+4. Anote o endereço IP, a porta de pareamento, a porta ADB e o código de pareamento exibidos no relógio.
+
+### Instalar usando ADB
+
+Com Android Platform Tools instaladas em um computador e os dois APKs baixados:
+
+```bash
+adb pair IP_DO_RELOGIO:PORTA_DE_PAREAMENTO
+adb connect IP_DO_RELOGIO:PORTA_ADB
+adb install -r app-debug.apk
+adb -s IP_DO_RELOGIO:PORTA_ADB install -r wear-debug.apk
+```
+
+O APK `app-debug.apk` deve ser instalado no celular; o comando `adb install` padrão direciona para o dispositivo ADB selecionado. Para evitar ambiguidades quando o celular também estiver conectado por USB, selecione explicitamente o serial de cada dispositivo usando `adb devices` e `adb -s SERIAL install -r ARQUIVO.apk`.
+
+Na primeira tentativa, vamos confirmar os seriais que o ADB mostra e executar a instalação um dispositivo por vez. A depuração sem fio pode exigir que o computador e o relógio estejam na mesma rede Wi-Fi.
+
+Depois, abra o Meu Treino no celular e o Meu Treino Watch no relógio. Em **Perfil e ajustes → Meu Treino Watch**, toque em **Verificar** para confirmar a conexão.
+
+### Limitações desta primeira versão
+
+- O APK é de depuração; ainda não é a versão de publicação.
+- O relógio controla sessões e séries, cronômetro e descanso. A confirmação final de atividade livre é concluída no celular para preservar a estimativa de distância/calorias e os campos específicos.
+- GPS, frequência cardíaca e Samsung Health não estão incluídos nesta etapa.
+- Não desinstale o PWA nem limpe seus dados enquanto validamos a migração para Android.
+
 ## Build automatizado
 
 O workflow `.github/workflows/build-android-debug.yml` gera os APKs de depuração do celular e do relógio quando há alterações nos arquivos da aplicação ou do módulo Wear na branch `android-native-bootstrap`, ou quando acionado manualmente em GitHub Actions. Antes de compilar, aplica os ícones oficiais, o ícone adaptativo monocromático e as telas de abertura do Meu Treino. O Capacitor SystemBars também é configurado para disponibilizar as áreas seguras CSS no Android. O bundle nativo acrescenta o recuo superior correspondente dentro do cabeçalho fixo, preservando o espaço de conteúdo original; essa alteração é feita somente em `www/styles.css` e não muda o PWA. O APK e o projeto Android são publicados como artefatos por 14 dias.

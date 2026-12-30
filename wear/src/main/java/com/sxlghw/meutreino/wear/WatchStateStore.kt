@@ -38,7 +38,8 @@ data class WatchWorkoutSession(
     val exerciseIndex: Int,
     val items: List<WatchExercise>,
     val restEndAtMs: Long?,
-    val restPaused: Boolean
+    val restPaused: Boolean,
+    val restRemainingSeconds: Int
 )
 
 data class WatchActivitySession(
@@ -207,7 +208,8 @@ object WatchStateStore {
                 exerciseIndex = root.optInt("exerciseIndex", 0).coerceIn(0, (items.size - 1).coerceAtLeast(0)),
                 items = items,
                 restEndAtMs = if (root.isNull("restEndAtMs")) null else root.optLong("restEndAtMs"),
-                restPaused = root.optBoolean("restPaused", false)
+                restPaused = root.optBoolean("restPaused", false),
+                restRemainingSeconds = root.optInt("remainingSeconds", 0).coerceAtLeast(0)
             )
         } catch (_: Exception) { null }
     }
@@ -259,6 +261,7 @@ object WatchStateStore {
             .put("items", items)
             .put("restEndAtMs", session.restEndAtMs ?: JSONObject.NULL)
             .put("restPaused", session.restPaused)
+            .put("remainingSeconds", session.restRemainingSeconds)
             .put("updatedAt", System.currentTimeMillis())
     }
 }

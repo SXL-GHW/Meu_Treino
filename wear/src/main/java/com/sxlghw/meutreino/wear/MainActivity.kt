@@ -93,7 +93,8 @@ private fun HomeScreen(snapshot: WatchSnapshot) {
                         exerciseIndex = 0,
                         items = selectedWorkout.items,
                         restEndAtMs = null,
-                        restPaused = false
+                        restPaused = false,
+                        restRemainingSeconds = 0
                     )
                     WatchStateStore.setLocalWorkout(context, session)
                     WearCommandSender.send(
@@ -144,7 +145,7 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
         val latest = WatchStateStore.state.value.workout
         if (latest?.restEndAtMs == restEnd) {
             vibrate(context)
-            WatchStateStore.updateLocalWorkout(context) { it.copy(restEndAtMs = null, restPaused = false) }
+            WatchStateStore.updateLocalWorkout(context) { it.copy(restEndAtMs = null, restPaused = false, restRemainingSeconds = 0) }
         }
     }
 
@@ -180,7 +181,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
     val item = session.items.getOrNull(index) ?: return
     val verticalState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val elapsed = ((now - session.startedAtMs).coerceAtLeast(0L) / 1000L).toInt()
-    val restRemaining = session.restEndAtMs?.let { ((it - now).coerceAtLeast(0L) / 1000L).toInt() } ?: 0
+    val restRemaining = session.restEndAtMs?.let { ((it - now).coerceAtLeast(0L) / 1000L).toInt() } ?: if (session.restPaused) session.restRemainingSeconds else 0
     val nextSet = (0 until item.series).firstOrNull { it !in item.doneSets }
 
     VerticalPager(state = verticalState, modifier = Modifier.fillMaxSize()) { page ->
@@ -194,8 +195,18 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                 Text(item.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(formatClock(elapsed), fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 if (restRemaining > 0) {
-                    Text("DESCANSO", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (session.restPaused) "DESCANSO PAUSADO" else "DESCANSO", fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(formatClock(restRemaining), fontSize = 19.sp)
+                    Button(
+                        onClick = {
+                            WearCommandSender.send(context, JSONObject().put("action", if (session.restPaused) "resume_rest" else "pause_rest"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (session.restPaused) "Retomar descanso" else "Pausar descanso", fontSize = 10.sp) }
+                    Button(
+                        onClick = { WearCommandSender.send(context, JSONObject().put("action", "skip_rest")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Pular descanso", fontSize = 9.sp) }
                 } else {
                     Text("${item.doneSets.size}/${item.series} séries · ${item.reps}", fontSize = 11.sp)
                     if (item.load.isNotBlank()) Text("Carga: ${item.load}", fontSize = 10.sp)
@@ -205,7 +216,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                         onClick = {
                             val done = (item.doneSets + nextSet).distinct().sorted()
                             val updatedItems = session.items.toMutableList().also { it[index] = item.copy(doneSets = done) }
-                            val restEnd = if (item.restSeconds > 0 && done.size < item.series) System.currentTimeMillis() + item.restSeconds * 1000L else null
+                            val restEnd = if (item.restSeconds > 0 && (done.size < item.series || index < session.items.lastIndex)) System.currentTimeMillis() + item.restSeconds * 1000L else null
                             WatchStateStore.setLocalWorkout(context, session.copy(items = updatedItems, restEndAtMs = restEnd))
                             WearCommandSender.send(context, JSONObject().put("action", "complete_set").put("exerciseIndex", index).put("setIndex", nextSet))
                         },
@@ -246,7 +257,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                         onClick = {
                             val done = (item.doneSets + nextSet).distinct().sorted()
                             val updatedItems = session.items.toMutableList().also { it[index] = item.copy(doneSets = done) }
-                            val restEnd = if (item.restSeconds > 0 && done.size < item.series) System.currentTimeMillis() + item.restSeconds * 1000L else null
+                            val restEnd = if (item.restSeconds > 0 && (done.size < item.series || index < session.items.lastIndex)) System.currentTimeMillis() + item.restSeconds * 1000L else null
                             WatchStateStore.setLocalWorkout(context, session.copy(items = updatedItems, restEndAtMs = restEnd))
                             WearCommandSender.send(context, JSONObject().put("action", "complete_set").put("exerciseIndex", index).put("setIndex", nextSet))
                         },
