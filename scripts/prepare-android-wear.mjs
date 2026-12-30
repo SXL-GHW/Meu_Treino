@@ -1,0 +1,72 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const android = resolve(root, 'android');
+const wearSource = resolve(root, 'wear');
+const nativeSource = resolve(root, 'native/android/app/src/main/java/com/sxlghw/meutreino');
+const wearTarget = resolve(android, 'wear');
+const javaTarget = resolve(android, 'app/src/main/java/com/sxlghw/meutreino');
+
+for (const required of [resolve(android, 'settings.gradle'), resolve(android, 'build.gradle'), resolve(android, 'app/build.gradle'), resolve(android, 'app/src/main/AndroidManifest.xml')]) {
+  if (!existsSync(required)) throw new Error(`Projeto Android gerado incompleto: ${required}`);
+}
+for (const required of ['build.gradle', 'src/main/AndroidManifest.xml', 'src/main/java/com/sxlghw/meutreino/wear/MainActivity.kt']) {
+  if (!existsSync(resolve(wearSource, required))) throw new Error(`Fonte Wear OS ausente: wear/${required}`);
+}
+for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java']) {
+  if (!existsSync(resolve(nativeSource, file))) throw new Error(`Integração nativa ausente: native/android/app/src/main/java/com/sxlghw/meutreino/${file}`);
+}
+
+cpSync(wearSource, wearTarget, { recursive: true });
+mkdirSync(javaTarget, { recursive: true });
+for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java']) {
+  cpSync(resolve(nativeSource, file), resolve(javaTarget, file));
+}
+
+const settingsPath = resolve(android, 'settings.gradle');
+let settings = readFileSync(settingsPath, 'utf8');
+if (!settings.includes("include ':wear'")) settings += "\ninclude ':wear'\n";
+writeFileSync(settingsPath, settings, 'utf8');
+
+const rootGradlePath = resolve(android, 'build.gradle');
+let rootGradle = readFileSync(rootGradlePath, 'utf8');
+const composePluginClasspath = "classpath 'org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.4.10'";
+if (!rootGradle.includes(composePluginClasspath)) {
+  const marker = "classpath 'com.android.tools.build:gradle:9.4.1'";
+  if (!rootGradle.includes(marker)) throw new Error('Versão do Android Gradle Plugin não reconhecida; não foi alterado o build.');
+  rootGradle = rootGradle.replace(marker, marker + "\n        " + composePluginClasspath);
+}
+writeFileSync(rootGradlePath, rootGradle, 'utf8');
+
+const appGradlePath = resolve(android, 'app/build.gradle');
+let appGradle = readFileSync(appGradlePath, 'utf8');
+const wearableDependency = 'implementation "com.google.android.gms:play-services-wearable:20.0.1"';
+if (!appGradle.includes(wearableDependency)) {
+  const marker = "implementation project(':capacitor-android')";
+  if (!appGradle.includes(marker)) throw new Error('Dependência capacitor-android não encontrada no app/build.gradle.');
+  appGradle = appGradle.replace(marker, marker + "\n    " + wearableDependency);
+}
+writeFileSync(appGradlePath, appGradle, 'utf8');
+
+const manifestPath = resolve(android, 'app/src/main/AndroidManifest.xml');
+let manifest = readFileSync(manifestPath, 'utf8');
+if (!manifest.includes('WearCommandListenerService')) {
+  const service = `
+        <service
+            android:name=".WearCommandListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/meutreino/commands/" />
+            </intent-filter>
+        </service>
+`;
+  manifest = manifest.replace('</application>', service + '    </application>');
+}
+writeFileSync(manifestPath, manifest, 'utf8');
+
+console.log('Módulo Meu Treino Watch adicionado em :wear.');
+console.log('Data Layer configurada no celular e no relógio.');
+console.log('Os dois APKs usam o mesmo applicationId e a mesma assinatura de depuração.');
