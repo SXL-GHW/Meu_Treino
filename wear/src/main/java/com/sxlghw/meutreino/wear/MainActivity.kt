@@ -51,12 +51,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MeuTreinoWatchApp() {
     val snapshot by WatchStateStore.state.collectAsState()
+    val activeWorkout = snapshot.workout
+    val activeActivity = snapshot.activity
     MaterialTheme {
         when {
-            snapshot.workout?.active == true && snapshot.workout.items.isNotEmpty() ->
-                WorkoutPager(snapshot.workout)
-            snapshot.activity != null ->
-                ActivityScreen(snapshot.activity)
+            activeWorkout?.active == true && activeWorkout.items.isNotEmpty() ->
+                WorkoutPager(activeWorkout)
+            activeActivity != null ->
+                ActivityScreen(activeActivity)
             else ->
                 HomeScreen(snapshot)
         }
