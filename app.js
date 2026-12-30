@@ -3227,19 +3227,24 @@ function openDietOutsideMealModal(){
   if(!draft.length){foodList.innerHTML='<p class=\"note\">Adicione os alimentos e informe a quantidade consumida.</p>';updateTotals();return;}
   foodList.innerHTML=draft.map((item,index)=>{
    const food=dietFoodForCalculation(item.foodId);if(!food)return '';
-   const unit=food.measureUnit==='ml'?'ml':'g',factor=dietFoodAmountFactor(food,item.grams),kcal=(Number(food.kcal)||0)*factor;
-   return `<article class=\"diet-outside-food-row\" data-outside-food-row=\"${index}\"><div class=\"diet-outside-food-info\"><strong>${escapeHtml(food.name)}</strong><small>${dietRound(kcal)} kcal · P ${dietRound((Number(food.p)||0)*factor,1)} g · C ${dietRound((Number(food.c)||0)*factor,1)} g · G ${dietRound((Number(food.f)||0)*factor,1)} g</small></div><div class=\"diet-outside-food-controls\"><label>Quantidade (${unit})<input type=\"number\" min=\"0.1\" max=\"10000\" step=\"1\" inputmode=\"decimal\" value=\"${escapeHtml(String(item.grams))}\" data-outside-food-quantity=\"${index}\"></label><button type=\"button\" class=\"diet-outside-food-remove\" data-outside-food-remove=\"${index}\" aria-label=\"Remover ${escapeHtml(food.name)}\">Remover</button></div></article>`;
+   const unit=food.measureUnit==='ml'?'ml':'g',factor=dietFoodAmountFactor(food,item.grams),kcal=(Number(food.kcal)||0)*factor,step=[5,25,50].includes(Number(item.stepGrams))?Number(item.stepGrams):dietSuggestedStep(food);
+   return `<article class=\"diet-outside-food-row\" data-outside-food-row=\"${index}\"><div class=\"diet-editor-food-head diet-outside-food-info\"><div><strong>${escapeHtml(food.name)}</strong><small>${dietRound(kcal)} kcal · P ${dietRound((Number(food.p)||0)*factor,1)} g · C ${dietRound((Number(food.c)||0)*factor,1)} g · G ${dietRound((Number(food.f)||0)*factor,1)} g</small></div><button type=\"button\" class=\"danger-btn diet-outside-food-remove\" data-outside-food-remove=\"${index}\" aria-label=\"Remover ${escapeHtml(food.name)}\">Remover</button></div><div class=\"diet-editor-food-controls\"><label class=\"diet-editor-quantity-label\">Quantidade (${unit})<span class=\"diet-grams-stepper\"><button type=\"button\" data-outside-food-adjust=\"-1\" data-outside-food-index=\"${index}\" aria-label=\"Diminuir ${step} ${unit}\">−</button><input data-outside-food-quantity=\"${index}\" type=\"number\" min=\"1\" max=\"10000\" step=\"1\" inputmode=\"decimal\" value=\"${escapeHtml(String(item.grams))}\"><button type=\"button\" data-outside-food-adjust=\"1\" data-outside-food-index=\"${index}\" aria-label=\"Aumentar ${step} ${unit}\">＋</button></span></label><label class=\"diet-editor-step-label\">Incremento<select data-outside-food-step=\"${index}\"><option value=\"5\" ${step===5?'selected':''}>5 ${unit}</option><option value=\"25\" ${step===25?'selected':''}>25 ${unit}</option><option value=\"50\" ${step===50?'selected':''}>50 ${unit}</option></select></label></div></article>`;
   }).join('');
-  foodList.querySelectorAll('[data-outside-food-quantity]').forEach(input=>{
-   input.addEventListener('input',()=>{
-    const index=Number(input.dataset.outsideFoodQuantity),amount=Number(input.value);
-    if(!draft[index])return;
-    draft[index].grams=Number.isFinite(amount)&&amount>=0?Math.min(10000,amount):0;
-    const row=input.closest('[data-outside-food-row]'),food=dietFoodForCalculation(draft[index].foodId),factor=food?dietFoodAmountFactor(food,draft[index].grams):0;
-    const label=row?.querySelector('.diet-outside-food-info small');
-    if(label&&food)label.textContent=`${dietRound((Number(food.kcal)||0)*factor)} kcal · P ${dietRound((Number(food.p)||0)*factor,1)} g · C ${dietRound((Number(food.c)||0)*factor,1)} g · G ${dietRound((Number(food.f)||0)*factor,1)} g`;
-    updateTotals();
-   });
+  const updateFoodRow=index=>{
+   const item=draft[index],row=foodList.querySelector(`[data-outside-food-row=\"${index}\"]`),food=item&&dietFoodForCalculation(item.foodId);if(!item||!row||!food)return;
+   const factor=dietFoodAmountFactor(food,item.grams),label=row.querySelector('.diet-outside-food-info small');
+   if(label)label.textContent=`${dietRound((Number(food.kcal)||0)*factor)} kcal · P ${dietRound((Number(food.p)||0)*factor,1)} g · C ${dietRound((Number(food.c)||0)*factor,1)} g · G ${dietRound((Number(food.f)||0)*factor,1)} g`;
+   updateTotals();
+  };
+  foodList.querySelectorAll('[data-outside-food-quantity]').forEach(input=>input.addEventListener('input',()=>{
+   const index=Number(input.dataset.outsideFoodQuantity),amount=Number(input.value);if(!draft[index])return;
+   draft[index].grams=Number.isFinite(amount)&&amount>=0?Math.min(10000,amount):0;updateFoodRow(index);
+  }));
+  foodList.querySelectorAll('[data-outside-food-step]').forEach(select=>select.onchange=()=>{const index=Number(select.dataset.outsideFoodStep);if(draft[index])draft[index].stepGrams=Number(select.value)||25;});
+  foodList.querySelectorAll('[data-outside-food-adjust]').forEach(button=>button.onclick=()=>{
+   const index=Number(button.dataset.outsideFoodIndex),item=draft[index];if(!item)return;
+   const row=button.closest('[data-outside-food-row]'),input=row?.querySelector('[data-outside-food-quantity]'),step=[5,25,50].includes(Number(item.stepGrams))?Number(item.stepGrams):25;
+   const next=Math.min(10000,Math.max(1,(Number(item.grams)||1)+Number(button.dataset.outsideFoodAdjust)*step));item.grams=next;if(input)input.value=String(next);updateFoodRow(index);
   });
   foodList.querySelectorAll('[data-outside-food-remove]').forEach(button=>button.onclick=()=>{draft.splice(Number(button.dataset.outsideFoodRemove),1);renderFoods();});
   updateTotals();
@@ -3248,7 +3253,7 @@ function openDietOutsideMealModal(){
  modal.querySelector('#dietOutsideAddFood').onclick=()=>openDietFoodPickerModal(food=>{
   if(!food?.id)return;
   const defaultAmount=Math.max(1,Number(food.servingAmount)||Number(food.unitGrams)||100);
-  draft.push({foodId:food.id,grams:defaultAmount});renderFoods();
+  draft.push({foodId:food.id,grams:defaultAmount,stepGrams:Number(food.incrementGrams)||dietSuggestedStep(food)});renderFoods();
  });
  saveButton.onclick=()=>{
   const selected=DIET_MEALS.find(meal=>meal.id===modal.querySelector('#dietOutsideMealSlot').value);
@@ -3546,7 +3551,7 @@ async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=
    if(typeof onProgress==='function')onProgress({status:'download',found:0});
    // The repository workflow downloads and validates the shared catalog server-side,
    // where the Open Food Facts custom User-Agent can be sent correctly.
-   const response=await fetch('./data/industrial-products.json?v=1.37.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   const response=await fetch('./data/industrial-products.json?v=1.39.1',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
    if(response.ok){
     const payload=await response.json();
     const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
@@ -5241,6 +5246,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.37.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.39.1',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

@@ -7249,7 +7249,7 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 @media(max-width:380px){.activity-history-week-controls>.energy-date-trigger,.workout-history-card .energy-date-trigger,.diet-history-week-controls>.energy-date-trigger{width:100%!important;flex-basis:auto!important;}}
 
 
-/* v1.36.0 — corrigir contraste dos detalhes nutricionais no tema claro. */
+/* v1.39.1 — padronizar a cor dos valores de todos os detalhes nutricionais conforme o tema. */
 :root[data-theme="light"] .diet-nutrient-detail-row{
   background:var(--panel2)!important;
   border:1px solid var(--line)!important;
@@ -7258,9 +7258,20 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
   color:var(--muted)!important;
   line-height:1.25!important;
 }
-:root[data-theme="light"] .diet-nutrient-detail-row>b{
+.diet-nutrient-detail-row>b{
   color:var(--accent)!important;
   font-size:calc(13px * var(--font-scale,1))!important;
   font-weight:850!important;
   line-height:1.25!important;
 }
+
+/* v1.39.1 — controles de quantidade da refeição fora da dieta no mesmo padrão do editor da dieta. */
+.diet-outside-food-row{gap:10px!important;padding:11px!important;}
+.diet-outside-food-row .diet-editor-food-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:9px!important;}
+.diet-outside-food-row .diet-editor-food-head>div{display:grid;gap:3px;min-width:0;}
+.diet-outside-food-row .diet-editor-food-head .diet-outside-food-remove{flex:0 0 auto;min-height:38px;padding:7px 11px;}
+.diet-outside-food-row .diet-editor-food-controls{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(108px,.9fr)!important;gap:10px!important;align-items:end!important;}
+.diet-outside-food-row .diet-editor-quantity-label,.diet-outside-food-row .diet-editor-step-label{min-width:0!important;width:100%!important;}
+.diet-outside-food-row .diet-grams-stepper{display:grid!important;grid-template-columns:32px minmax(0,1fr) 32px!important;gap:5px!important;width:100%!important;}
+.diet-outside-food-row .diet-grams-stepper button,.diet-outside-food-row .diet-grams-stepper input,.diet-outside-food-row .diet-editor-step-label select{min-width:0!important;width:100%!important;min-height:42px!important;height:42px!important;box-sizing:border-box!important;}
+@media(max-width:390px){.diet-outside-food-row .diet-editor-food-controls{grid-template-columns:minmax(0,1.2fr) minmax(102px,.9fr)!important;gap:8px!important;}.diet-outside-food-row .diet-grams-stepper{grid-template-columns:29px minmax(0,1fr) 29px!important;gap:4px!important;}}
