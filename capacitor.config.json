@@ -1,0 +1,8 @@
+{
+  "appId": "com.sxlghw.meutreino",
+  "appName": "Meu Treino",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
