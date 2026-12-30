@@ -1082,6 +1082,15 @@ function runDurationLabel(secondsValue){
 
 
 
+window.handleWearConnectionStatus=window.handleWearConnectionStatus||function(raw){
+ let result;try{result=typeof raw==='string'?JSON.parse(raw):raw;}catch{return;}
+ const status=document.querySelector('#watchConnectionStatus'),title=document.querySelector('#watchConnectionTitle');
+ if(!status)return;
+ if(result?.error){status.textContent='Não foi possível consultar o relógio.';return;}
+ const devices=Array.isArray(result?.devices)?result.devices:[];
+ if(devices.length){status.textContent=devices.map(item=>String(item.name||'Galaxy Watch')).join(', ')+' · conectado';if(title)title.textContent='Galaxy Watch conectado';}
+ else{status.textContent='Nenhum relógio Wear OS conectado no momento.';if(title)title.textContent='Relógio não conectado';}
+};
 /* Sincronização com o complemento Meu Treino Watch (Android nativo). */
 let watchExerciseIndex=0;
 function watchExerciseSnapshotForDevice(item){
@@ -4987,7 +4996,10 @@ function renderSettings(){
  const dataContent=`<div class="setting-row"><div><strong>Redefinir progresso</strong><p>Apaga treinos concluídos, séries, cargas, peso, medidas e histórico de atividades.</p></div><button class="danger-btn" id="resetProgress">Zerar</button></div><div class="backup-actions"><button class="setting-btn" type="button" id="exportLocalBackup">Exportar backup</button><button class="setting-btn" type="button" id="importLocalBackup">Importar backup</button></div><input id="localBackupFile" type="file" accept=".json,application/json" class="visually-hidden"><p class="note">O backup local inclui os dados e registros armazenados neste aparelho.</p>`;
  const footerOrder=[...footerMenus,...FOOTER_MODULES.map(item=>item.view).filter(view=>!footerMenus.includes(view))];
  const footerNavigationContent=`<p class="note">Escolha quais módulos aparecem nos atalhos rápidos. Use as setas para definir a ordem de exibição. Os demais continuam disponíveis no Menu Principal.</p><div class="footer-menu-options">${footerOrder.map(view=>{const item=FOOTER_MODULES.find(entry=>entry.view===view);const selectedIndex=footerMenus.indexOf(view);return `<div class="footer-menu-row"><label class="footer-menu-option"><input type="checkbox" data-footer-view="${item.view}" ${selectedIndex>=0?'checked':''}><span>${item.label}</span></label><div class="footer-menu-reorder"><button type="button" data-footer-move="${item.view}" data-delta="-1" ${selectedIndex<=0?'disabled':''} aria-label="Mover ${item.label} para cima" title="Mover para cima">↑</button><button type="button" data-footer-move="${item.view}" data-delta="1" ${selectedIndex<0||selectedIndex===footerMenus.length-1?'disabled':''} aria-label="Mover ${item.label} para baixo" title="Mover para baixo">↓</button></div></div>`;}).join('')}</div><p class="note">A foto do cabeçalho permanece como acesso direto ao Perfil.</p>`;
- extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${settingsPanel('data','Dados e backup',dataContent)}`;
+ const watchPanel=window.NativeBridge&&typeof window.NativeBridge.checkConnectedWearables==='function'
+  ?settingsPanel('watch','Meu Treino Watch',`<div class="setting-row"><div><strong id="watchConnectionTitle">Galaxy Watch</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div><p class="note">A extensão permite iniciar treinos e atividades, acompanhar o cronômetro, concluir séries e receber avisos de descanso no pulso.</p><div class="backup-actions"><button class="setting-btn" type="button" id="watchInstallGuide">Como instalar no relógio</button></div><p class="note">Nesta versão de testes, a instalação do APK do relógio é manual. O app do celular e a extensão precisam estar instalados e pareados.</p>`)
+  :'';
+ extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${watchPanel}${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${settingsPanel('data','Dados e backup',dataContent)}`;
  updateDriveAccountUI();
  bindAppSelects();
  document.querySelectorAll('[data-footer-view]').forEach(input=>input.addEventListener('change',()=>{
@@ -5003,6 +5015,31 @@ function renderSettings(){
   saveFooterMenus();renderSettings();
  });
  const bindProfileClick=(selector,handler)=>{const element=$(selector);if(element)element.onclick=handler;};
+ window.handleWearConnectionStatus=raw=>{
+  let result;try{result=typeof raw==='string'?JSON.parse(raw):raw;}catch{return;}
+  const status=$('#watchConnectionStatus'),title=$('#watchConnectionTitle');
+  if(!status)return;
+  if(result?.error){status.textContent='Não foi possível consultar o relógio. Confira se o Google Play Services está atualizado.';title&&(title.textContent='Conexão indisponível');return;}
+  const devices=Array.isArray(result?.devices)?result.devices:[];
+  if(!devices.length){
+   status.textContent='Nenhum relógio Wear OS conectado no momento. Confira se o Galaxy Watch está ligado, pareado e com Bluetooth/Wi-Fi ativos.';
+   if(title)title.textContent='Relógio não conectado';
+   return;
+  }
+  status.textContent=devices.map(device=>String(device.name||'Galaxy Watch')).join(', ')+' · conectado';
+  if(title)title.textContent='Galaxy Watch conectado';
+ };
+ bindProfileClick('#checkWatchConnection',()=>{
+  const status=$('#watchConnectionStatus');
+  if(status)status.textContent='Procurando relógios conectados…';
+  try{window.NativeBridge.checkConnectedWearables();}
+  catch(error){if(status)status.textContent='Não foi possível consultar o relógio agora.';}
+ });
+ bindProfileClick('#watchInstallGuide',()=>showAppDialog({
+  title:'Instalar Meu Treino Watch',
+  message:'Nesta versão de testes, a instalação é manual. Precisaremos instalar o APK do celular no telefone e o APK wear-debug.apk no Galaxy Watch Ultra. No relógio, ative as Opções do desenvolvedor, habilite Depuração ADB e Depuração sem fio. Depois faremos o pareamento ADB pelo código exibido no relógio e instalaremos o APK Wear OS. Mantenha o celular e o relógio pareados pelo Galaxy Wearable. Quando a instalação estiver concluída, toque em Verificar para confirmar a conexão.',
+  confirmLabel:'Entendi'
+ }));
  bindProfileClick('#saveDisplayName',()=>{const input=$('#displayNameInput');if(!input)return;const name=input.value.trim().slice(0,32);if(!name){showAppToast('Informe como gostaria de ser chamado.','error');input.focus();return;}prefs.displayName=name;localStorage.removeItem('displayNameEditingV1');savePrefs();renderSettings();renderHome();showAppToast('Nome de preferência salvo.','success');});
  bindProfileClick('#editDisplayName',()=>{localStorage.setItem('displayNameEditingV1','true');renderSettings();$('#displayNameInput')?.focus();});
  bindDateTextInput(extraView,'birthDateInputText','birthDateInput');
