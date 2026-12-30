@@ -40,7 +40,7 @@ O APK de depuração fica em `android/app/build/outputs/apk/debug/app-debug.apk`
 
 ## Build automatizado
 
-O workflow `.github/workflows/build-android-debug.yml` gera o APK de depuração quando há alterações nos arquivos da aplicação na branch `android-native-bootstrap`, ou quando acionado manualmente em GitHub Actions. Antes de compilar, aplica os ícones oficiais, o ícone adaptativo monocromático e as telas de abertura do Meu Treino. O APK e o projeto Android são publicados como artefatos por 14 dias.
+O workflow `.github/workflows/build-android-debug.yml` gera o APK de depuração quando há alterações nos arquivos da aplicação na branch `android-native-bootstrap`, ou quando acionado manualmente em GitHub Actions. Antes de compilar, aplica os ícones oficiais, o ícone adaptativo monocromático e as telas de abertura do Meu Treino. O Capacitor SystemBars também é configurado para disponibilizar as áreas seguras CSS no Android. O bundle nativo acrescenta o recuo superior correspondente dentro do cabeçalho fixo, preservando o espaço de conteúdo original; essa alteração é feita somente em `www/styles.css` e não muda o PWA. O APK e o projeto Android são publicados como artefatos por 14 dias.
 
 O APK desta etapa é para testes. Ainda não é uma versão assinada para distribuição pela Play Store.
 
