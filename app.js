@@ -359,6 +359,39 @@ function startActivityStopwatchTicker(){
  const update=()=>{const display=document.querySelector('#activityStopwatchDisplay');if(display)display.textContent=activityStopwatchDisplay(activityStopwatchElapsedSeconds());};
  update();activityStopwatchInterval=setInterval(update,1000);
 }
+let workoutStopwatchSession=safeRead('workoutStopwatchV1',null),workoutStopwatchInterval=null;
+if(!workoutStopwatchSession||typeof workoutStopwatchSession!=='object'||!Number.isFinite(Number(workoutStopwatchSession.startedAtMs))||!workoutStopwatchSession.workoutId)workoutStopwatchSession=null;
+let cardioStopwatchSession=safeRead('cardioStopwatchV1',null),cardioStopwatchInterval=null;
+if(!cardioStopwatchSession||typeof cardioStopwatchSession!=='object'||!Number.isFinite(Number(cardioStopwatchSession.startedAtMs))||!cardioStopwatchSession.exerciseKey)cardioStopwatchSession=null;
+function stopwatchElapsedSeconds(session){
+ if(!session)return 0;
+ if(session.finishedAtMs&&Number.isFinite(Number(session.elapsedSeconds)))return Math.max(0,Math.floor(Number(session.elapsedSeconds)));
+ return Math.max(0,Math.floor((Date.now()-Number(session.startedAtMs||Date.now()))/1000));
+}
+function persistWorkoutStopwatch(){try{if(workoutStopwatchSession)localStorage.setItem('workoutStopwatchV1',JSON.stringify(workoutStopwatchSession));else localStorage.removeItem('workoutStopwatchV1');}catch(error){console.error('Não foi possível salvar o cronômetro do treino:',error);}}
+function persistCardioStopwatch(){try{if(cardioStopwatchSession)localStorage.setItem('cardioStopwatchV1',JSON.stringify(cardioStopwatchSession));else localStorage.removeItem('cardioStopwatchV1');}catch(error){console.error('Não foi possível salvar o cronômetro do cardio:',error);}}
+function stopWorkoutStopwatchTicker(){if(workoutStopwatchInterval){clearInterval(workoutStopwatchInterval);workoutStopwatchInterval=null;}}
+function stopCardioStopwatchTicker(){if(cardioStopwatchInterval){clearInterval(cardioStopwatchInterval);cardioStopwatchInterval=null;}}
+function startWorkoutStopwatchTicker(){
+ stopWorkoutStopwatchTicker();if(!workoutStopwatchSession||workoutStopwatchSession.finishedAtMs)return;
+ const update=()=>{const display=document.querySelector('#workoutStopwatchDisplay');if(display)display.textContent=activityStopwatchDisplay(stopwatchElapsedSeconds(workoutStopwatchSession));};
+ update();workoutStopwatchInterval=setInterval(update,1000);
+}
+function startCardioStopwatchTicker(){
+ stopCardioStopwatchTicker();if(!cardioStopwatchSession||cardioStopwatchSession.finishedAtMs)return;
+ const update=()=>{const display=document.querySelector('#cardioStopwatchDisplay');if(display)display.textContent=activityStopwatchDisplay(stopwatchElapsedSeconds(cardioStopwatchSession));};
+ update();cardioStopwatchInterval=setInterval(update,1000);
+}
+function applyNumericInputModes(root=document){
+ if(!root)return;
+ const fields=[];if(root.matches?.('input[type="number"]'))fields.push(root);
+ if(root.querySelectorAll)fields.push(...root.querySelectorAll('input[type="number"]'));
+ fields.forEach(field=>{const step=String(field.getAttribute('step')||'1').toLowerCase();field.setAttribute('inputmode',step==='1'?'numeric':'decimal');});
+}
+if(typeof MutationObserver!=='undefined'){
+ const numericInputObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType!==1)return;applyNumericInputModes(node);} )));
+ numericInputObserver.observe(document.body,{childList:true,subtree:true});
+}
 let dietPlan=safeRead('dietPlanV1',null);
 let dietOriginalPlan=safeRead('dietPlanOriginalV1',null);
 // Migração aditiva: planos antigos passam a ter visibilidade explícita sem alterar refeições ou nutrientes.
@@ -2271,11 +2304,11 @@ function cardioProfile(item){
  // Normalização local: não depender da função normalize que existe apenas dentro de renderLibrary.
  const name=String(`${item.name||''} ${item.equipment||''}`).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(name.includes('esteira')||name.includes('treadmill'))return {title:'Esteira',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade (km/h)','number','0.1'],['incline','Inclinação (%)','number','0.5']]};
- if(name.includes('bicicleta')||name.includes('bike'))return {title:'Bicicleta',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade (km/h)','number','0.1'],['resistance','Resistência / nível','text',null]]};
- if(name.includes('escada')||name.includes('stair'))return {title:'Escada',fields:[['durationMinutes','Duração (min)','number','0.1'],['floors','Andares','number','1'],['level','Nível','text',null]]};
- if(name.includes('elíptico')||name.includes('eliptico')||name.includes('elliptical'))return {title:'Elíptico',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade (km/h)','number','0.1'],['resistance','Resistência / nível','text',null]]};
- if(name.includes('remo')||name.includes('rowing'))return {title:'Remo ergométrico',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade média (km/h)','number','0.1'],['resistance','Resistência / nível','text',null]]};
- return {title:'Cardio',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade (km/h)','number','0.1'],['resistance','Intensidade / nível','text',null]]};
+ if(name.includes('bicicleta')||name.includes('bike'))return {title:'Bicicleta',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade (km/h)','number','0.1'],['resistance','Resistência / nível','number','1']]};
+ if(name.includes('escada')||name.includes('stair'))return {title:'Escada',fields:[['durationMinutes','Duração (min)','number','0.1'],['floors','Andares','number','1'],['level','Nível','number','1']]};
+ if(name.includes('elíptico')||name.includes('eliptico')||name.includes('elliptical'))return {title:'Elíptico',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade (km/h)','number','0.1'],['resistance','Resistência / nível','number','1']]};
+ if(name.includes('remo')||name.includes('rowing'))return {title:'Remo ergométrico',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade média (km/h)','number','0.1'],['resistance','Resistência / nível','number','1']]};
+ return {title:'Cardio',fields:[['durationMinutes','Duração (min)','number','0.1'],['distanceKm','Distância (km)','number','0.01'],['speedKmh','Velocidade (km/h)','number','0.1'],['resistance','Intensidade / nível','number','1']]};
 }
 function cardioActivityType(item){
  const name=String(`${item?.name||''} ${item?.equipment||''}`).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -2326,6 +2359,16 @@ function estimateCardioSession(item,durationMinutes,speedKmh,effortValue=''){
  const factorLabel=adjustment.label;
  return {...base,met:adjustedMet,caloriesActive:calories?.active??null,weightKg:weight||null,caloriesEstimateBasis:'effort-adjusted',effortAdjustment:adjustment.multiplier,assumption:`estimativa ajustada por ${factorLabel}`};
 }
+function estimateStairFloors(durationMinutes,levelValue=''){
+ const duration=Number(durationMinutes)||0;
+ if(duration<=0)return 0;
+ const parsed=String(levelValue??'').trim().match(/\d+(?:[.,]\d+)?/);
+ const level=parsed?Math.max(1,Math.min(20,Number(parsed[0].replace(',','.')))):6;
+ // Estimativa média: 2,4 andares/min no nível 6, ajustada suavemente pelo nível.
+ // O valor é apenas uma referência e permanece editável pelo usuário.
+ const floorsPerMinute=2.4*Math.max(0.75,1+((level-6)*0.025));
+ return Math.max(0,Math.round(duration*floorsPerMinute));
+}
 function cardioSummaryMarkup(data){
  if(!data)return '<p class="cardio-summary-empty">Registre duração e os dados da atividade.</p>';
  const parts=[];
@@ -2334,28 +2377,29 @@ function cardioSummaryMarkup(data){
  if(data.speedKmh)parts.push(`${escapeHtml(data.speedKmh)} km/h`);
  if(data.incline)parts.push(`Inclinação ${escapeHtml(data.incline)}%`);
  if(data.resistance)parts.push(`Resistência ${escapeHtml(data.resistance)}`);
- if(data.floors)parts.push(`${escapeHtml(data.floors)} andares`);
+ if(data.floors)parts.push(`${data.floorsEstimated?'≈ ':''}${escapeHtml(data.floors)} andares${data.floorsEstimated?' estimados':''}`);
  if(data.level)parts.push(`Nível ${escapeHtml(data.level)}`);
  if(data.caloriesActive!==undefined&&data.caloriesActive!==null)parts.push(`${formatKcal(data.caloriesActive)} ${data.caloriesEstimated?'estimadas':'registradas'}`);
  return `<p class="cardio-summary-values">${parts.join(' · ')||'Detalhes registrados'}</p>${data.notes?`<p class="cardio-summary-notes">${escapeHtml(data.notes)}</p>`:''}`;
 }
-function openCardioDetailsDialog(key){
+function openCardioDetailsDialog(key,timerDurationMinutes=null){
  const item=current?.items.find(entry=>entry.uid===key);if(!item||item.kind!=='cardio'){showAppToast('Não foi possível identificar esta atividade de cardio.');return;}
+ if(timerDurationMinutes===null&&cardioStopwatchSession?.exerciseKey===key&&cardioStopwatchSession.finishedAtMs)timerDurationMinutes=Math.max(0.1,Math.round(stopwatchElapsedSeconds(cardioStopwatchSession)/6)/10);
  const profile=cardioProfile(item),saved=setDetails[key]?.[0]||{};
  const effortField=profile.fields.find(([id])=>id==='resistance'||id==='level');
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet cardio-entry-sheet" role="dialog" aria-modal="true" aria-label="Registrar atividade cardiovascular">
   <div class="modal-head"><div><small>REGISTRO CARDIOVASCULAR</small><h2>${escapeHtml(item.name)}</h2><span class="set-entry-badge">${profile.title}</span></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
-  <p class="cardio-entry-intro">Informe a duração e os dados disponíveis no equipamento.</p>
-  <div class="cardio-entry-fields">${profile.fields.map(([id,label,type,step])=>`<label>${label}<input id="cardio-${id}" type="${type}" ${step?`step="${step}"`:''} ${id==='resistance'||id==='level'?'inputmode="decimal"':''} min="0" value="${escapeHtml(saved[id]??'')}" placeholder="${id==='resistance'||id==='level'?'Ex.: 6 ou 6/10':type==='number'?'0':'Opcional'}"></label>`).join('')}</div>
+  <p class="cardio-entry-intro">${timerDurationMinutes!==null?'Sessão finalizada. A duração foi preenchida pelo cronômetro; você pode ajustá-la.':'Informe a duração e os dados disponíveis no equipamento.'}</p>
+  <div class="cardio-entry-fields">${profile.fields.map(([id,label,type,step])=>{const initial=id==='durationMinutes'&&timerDurationMinutes!==null?timerDurationMinutes:(saved[id]??'');const fieldLabel=id==='floors'?'Andares (estimativa · editável)':label;return `<label>${fieldLabel}<input id="cardio-${id}" type="${type}" ${step?`step="${step}"`:''} ${type==='number'?`inputmode="${step&&step!=='1'?'decimal':'numeric'}"`:''} min="0" value="${escapeHtml(initial)}" placeholder="${id==='resistance'||id==='level'?'Ex.: 6':type==='number'?'0':'Opcional'}"></label>`;}).join('')}</div>
   <label class="cardio-calorie-field">Calorias gastas (kcal)<input id="cardio-calories" type="number" inputmode="numeric" min="0" max="10000" value="${escapeHtml(saved.caloriesActive??'')}" placeholder="Estimativa automática"></label>
-  ${effortField?'<p class="cardio-level-hint">O nível/resistência ajusta a estimativa de forma aproximada. Informe, por exemplo, 6 ou 6/20 conforme a escala do equipamento.</p>':''}
+  ${effortField?'<p class="cardio-level-hint">O nível/resistência ajusta a estimativa de forma aproximada. Informe o nível numérico do equipamento.</p>':''}${profile.title==='Escada'?'<p class="cardio-level-hint">Os andares são uma estimativa média calculada pela duração e pelo nível. Você pode substituir pelo valor exibido no equipamento.</p>':''}
   <p id="cardio-estimate-preview" class="note cardio-estimate-preview">Informe a duração para visualizar a estimativa.</p>
   <details class="cardio-notes-details" ${(saved.notes||'')?'open':''}><summary>Observações (opcional)</summary><textarea id="cardio-notes" rows="2" placeholder="Como foi a atividade?">${escapeHtml(saved.notes||'')}</textarea></details>
   ${(checks[key]||[]).includes(0)?'<button type="button" class="set-entry-unmark">Desmarcar atividade</button>':''}
   <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">${(checks[key]||[]).includes(0)?'Salvar alterações':'Concluir atividade'}</button></div>
  </section>`;
- document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
+ document.body.append(modal);applyNumericInputModes(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;
  modal.addEventListener('click',event=>{if(event.target===modal)close();});
  const cardioField=id=>modal.querySelector(`#cardio-${id}`);
@@ -2372,6 +2416,11 @@ function openCardioDetailsDialog(key){
   if(changed==='distance'&&!distanceInput?.value.trim()){if(speedInput)speedInput.value='';cardioCalcMode='';}
   if(duration>0&&cardioCalcMode==='speed'&&speedInput?.value.trim()&&distanceInput){const speed=parsePtNumber(speedInput.value);if(Number.isFinite(speed)&&speed>0)distanceInput.value=String(Math.round(speed*duration/60*100)/100);}
   else if(duration>0&&cardioCalcMode==='distance'&&distanceInput?.value.trim()&&speedInput){const distance=parsePtNumber(distanceInput.value);if(Number.isFinite(distance)&&distance>0)speedInput.value=String(Math.round(distance/(duration/60)*100)/100);}
+  const floorsInput=cardioField('floors');
+  if(profile.title==='Escada'&&floorsInput&&changed!=='floors'&&floorsInput.dataset.userEdited!=='true'){
+   const estimated=estimateStairFloors(duration,cardioField('level')?.value||'');
+   floorsInput.value=estimated?String(estimated):'';floorsInput.dataset.estimated='true';
+  }
   updateCardioEstimatePreview();
  };
  const updateCardioEstimatePreview=()=>{
@@ -2385,9 +2434,12 @@ function openCardioDetailsDialog(key){
   else parts.push('Informe o peso no Perfil ou ajuste as calorias manualmente.');
   const preview=modal.querySelector('#cardio-estimate-preview');preview.textContent=duration>0?parts.join(' · '):'Informe a duração para visualizar a estimativa.';
  };
- profile.fields.forEach(([id])=>{const field=cardioField(id);if(!field)return;field.addEventListener('input',()=>updateCardioMetrics(id==='speedKmh'?'speed':id==='distanceKm'?'distance':id==='durationMinutes'?'duration':''));});
+ const floorsField=cardioField('floors');
+ if(floorsField){floorsField.dataset.userEdited=saved.floorsEstimated===true?'false':(saved.floors!==undefined?'true':'false');floorsField.addEventListener('input',()=>{floorsField.dataset.userEdited='true';floorsField.dataset.estimated='false';});}
+ profile.fields.forEach(([id])=>{const field=cardioField(id);if(!field)return;field.addEventListener('input',()=>updateCardioMetrics(id==='speedKmh'?'speed':id==='distanceKm'?'distance':id==='durationMinutes'?'duration':id==='floors'?'floors':id));});
  caloriesInput.addEventListener('input',()=>{caloriesInput.dataset.userEdited='true';updateCardioEstimatePreview();});
  updateCardioMetrics();
+ if(floorsField&&saved.floors!==undefined&&saved.floorsEstimated===true){floorsField.dataset.userEdited='false';updateCardioMetrics();}
  modal.querySelector('.app-dialog-confirm').onclick=()=>{
   const data={type:'cardio',notes:modal.querySelector('#cardio-notes').value.trim().slice(0,240),calculationMode:cardioCalcMode||''};
   profile.fields.forEach(([id])=>{const value=cardioField(id)?.value.trim();if(value)data[id]=value;});
@@ -2402,6 +2454,7 @@ function openCardioDetailsDialog(key){
   const effortAdjustment=cardioEffortAdjustment(effortValue);
   if(effortAdjustment?.invalid){showAppToast('Informe um nível entre 1 e 20, ou deixe o campo em branco.');cardioField(data.resistance?'resistance':'level')?.focus();return;}
   const estimate=estimateCardioSession(item,duration,speed,effortValue);
+  if(profile.title==='Escada'&&data.floors!==undefined){data.floorsEstimated=floorsField?.dataset.userEdited!=='true';data.floorsManual=!data.floorsEstimated;}
   const calorieRaw=caloriesInput.value.trim(),calorieManual=caloriesInput.dataset.userEdited==='true'&&calorieRaw!==''?Number(calorieRaw):null;
   if(calorieManual!==null&&(!Number.isFinite(calorieManual)||calorieManual<0||calorieManual>10000)){showAppToast('Informe calorias entre 0 e 10.000.');caloriesInput.focus();return;}
   if(distance===null&&estimate.distanceKm!==null)data.distanceKm=String(estimate.distanceKm);
@@ -2412,7 +2465,7 @@ function openCardioDetailsDialog(key){
   data.caloriesEstimateBasis=calorieManual===null?estimate.caloriesEstimateBasis:'user-entered';
   data.weightAtEstimate=estimate.weightKg||null;
   data.calorieIntensityAdjustment=calorieManual===null?(estimate.effortAdjustment||1):null;
-  setDetails[key]??={};setDetails[key][0]=data;checks[key]=[0];saveSetDetails();saveChecks();renderWorkout();syncWorkoutStateToWatch();close();showAppToast('Detalhes do cardio registrados.','success');promptFinishWhenComplete();
+  setDetails[key]??={};setDetails[key][0]=data;checks[key]=[0];saveSetDetails();saveChecks();if(cardioStopwatchSession?.exerciseKey===key){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}renderWorkout();syncWorkoutStateToWatch();close();showAppToast('Detalhes do cardio registrados.','success');promptFinishWhenComplete();
  };
  const unmark=modal.querySelector('.set-entry-unmark');if(unmark)unmark.onclick=()=>{checks[key]=(checks[key]||[]).filter(value=>value!==0);saveChecks();renderWorkout();close();showAppToast('Registro desmarcado.');};
 }
@@ -2481,6 +2534,7 @@ function renderWorkout(){
    <button type="button" id="toggleWorkoutEdit" class="workout-mode-toggle ${workoutEditMode?'editing':''}">${workoutEditMode?'Concluir edição':'Editar treino'}</button>
   </div>
   <p><b>Grupos musculares:</b> ${escapeHtml(workoutMuscleSummary(current))}<br><br><b>Foco:</b> ${escapeHtml(current.focus)}</p>
+  ${!workoutEditMode&&workoutStopwatchSession?.workoutId===String(current.id)?`<section class="view-card activity-stopwatch-card workout-stopwatch-card is-running"><span class="eyebrow">TREINO EM ANDAMENTO</span><strong id="workoutStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(workoutStopwatchSession))}</strong><small>O cronômetro continua contando mesmo com a tela bloqueada ou ao trocar de tela.</small></section>`:''}
   ${!workoutEditMode?`<div class="workout-progress"><div><span>Progresso desta sessão</span><b>${doneCount}/${totalSets} itens</b></div><div class="mini-track"><i style="width:${totalSets?Math.min(100,doneCount/totalSets*100):0}%"></i></div></div>`:''}
   ${workoutEditMode?'<div class="workout-edit-hint">Organize seus exercícios: use as setas para alterar a posição ou remova os que não deseja. Para adicionar, use o botão ao final da lista.</div>':''}
  </div>`;
@@ -2507,7 +2561,7 @@ function renderWorkout(){
      <p class="exercise-tip-v5">${escapeHtml(item.tip||'Execute o movimento com controle e amplitude confortável.')}</p>
      ${item.kind==='cardio'?`<div class="exercise-meta-v5 cardio-meta"><span>◷ Registro cardiovascular</span></div>
      <div class="cardio-entry-summary">${cardioSummaryMarkup(setDetails[key]?.[0])}</div>
-     <div class="cardio-entry-actions"><button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog"><span class="set-indicator">${count.includes(0)?'●':'＋'}</span><span>${count.includes(0)?'Editar detalhes da sessão':'Registrar detalhes da sessão'}</span></button>${count.includes(0)?'<span class="cardio-complete-label">Registrado</span>':''}</div>`:
+     <div class="cardio-entry-actions">${cardioStopwatchSession?.workoutId===String(current.id)&&cardioStopwatchSession?.exerciseKey===key? (cardioStopwatchSession.finishedAtMs?`<button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog">Completar registro · ${activityStopwatchDisplay(stopwatchElapsedSeconds(cardioStopwatchSession))}</button>`:`<span class="cardio-session-clock"><strong id="cardioStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(cardioStopwatchSession))}</strong><small>SESSÃO EM ANDAMENTO</small></span><button type="button" class="cardio-register-btn" data-cardio-finish="${key}">Finalizar sessão</button>`):cardioStopwatchSession?`<span class="cardio-session-pending">Conclua primeiro: ${escapeHtml(cardioStopwatchSession.exerciseName||'outra sessão de cardio')}</span>`:count.includes(0)?`<button type="button" class="cardio-register-btn" data-cardio-details="${key}" aria-haspopup="dialog">Editar detalhes da sessão</button><span class="cardio-complete-label">Registrado</span>`:`<button type="button" class="cardio-register-btn" data-cardio-start="${key}">Iniciar sessão</button>`}</div>`:
      `<div class="exercise-meta-v5"><span>◷ Descanso ${escapeHtml(item.rest||'60–90 s')}</span>${item.bodyweight?'<span class="bodyweight-status">Peso corporal</span>':''}</div>
      <div class="sets-v5" style="--set-count:${series}" aria-label="${series} séries">${Array.from({length:series},(_,n)=>`<button class="set ${count.includes(n)?'checked':''}" type="button" data-key="${key}" data-n="${n}" aria-label="Abrir registro da série ${n+1}" aria-pressed="${count.includes(n)}" title="Série ${n+1}"><span class="set-indicator">${count.includes(n)?'●':'○'}</span><span>Série ${n+1}</span></button>`).join('')}</div>
      <div class="exercise-actions"><span class="rest">${count.length===series?'Séries concluídas':`${count.length} de ${series} séries marcadas`}</span><div><button type="button" data-rest="${restSeconds(item.rest)}">Iniciar descanso</button></div></div>`}
@@ -2532,6 +2586,18 @@ function renderWorkout(){
    catch(error){console.error('Falha ao abrir registro de cardio:',error);showAppToast('Não foi possível abrir o registro. Tente novamente.');}
   };
  });
+ document.querySelectorAll('[data-cardio-start]').forEach(btn=>btn.onclick=()=>{
+  const key=btn.dataset.cardioStart,item=current?.items.find(entry=>entry.uid===key);if(!item)return;
+  if(cardioStopwatchSession&&(cardioStopwatchSession.workoutId!==String(current.id)||cardioStopwatchSession.exerciseKey!==key)){showAppToast('Finalize e registre a sessão de cardio que já está em andamento antes de iniciar outra.','error');return;}
+  if(cardioStopwatchSession?.finishedAtMs){showAppToast('Complete o registro da sessão de cardio já finalizada.','error');return;}
+  if(!cardioStopwatchSession){cardioStopwatchSession={workoutId:String(current.id),exerciseKey:key,exerciseName:item.name,startedAtMs:Date.now()};persistCardioStopwatch();}
+  startCardioStopwatchTicker();renderWorkout();showAppToast('Cronômetro do cardio iniciado.','success');
+ });
+ document.querySelectorAll('[data-cardio-finish]').forEach(btn=>btn.onclick=()=>{
+  const key=btn.dataset.cardioFinish;if(!cardioStopwatchSession||cardioStopwatchSession.exerciseKey!==key)return;
+  cardioStopwatchSession.elapsedSeconds=stopwatchElapsedSeconds(cardioStopwatchSession);cardioStopwatchSession.finishedAtMs=Date.now();persistCardioStopwatch();stopCardioStopwatchTicker();
+  const duration=Math.max(0.1,Math.round(cardioStopwatchSession.elapsedSeconds/6)/10);renderWorkout();openCardioDetailsDialog(key,duration);
+ });
  document.querySelectorAll('[data-rest]').forEach(btn=>btn.onclick=()=>startTimer(Number(btn.dataset.rest)));
  document.querySelectorAll('[data-remove-exercise]').forEach(btn=>btn.onclick=()=>removeExercise(btn.dataset.removeExercise));
  document.querySelectorAll('[data-move-exercise]').forEach(btn=>btn.onclick=()=>moveExercise(btn.dataset.key,btn.dataset.moveExercise));
@@ -2554,7 +2620,14 @@ function showExerciseDetail(item){
  const modal=document.createElement('div');modal.className='app-modal';modal.innerHTML=`<div class="modal-sheet exercise-detail-sheet"><div class="modal-head"><div><small>GUIA DO EXERCÍCIO</small><h2>${escapeHtml(detail.name)}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><img class="detail-image" data-image-key="${escapeHtml(detail.image)}" src="${imagePath(detail.image)}" alt="Imagem ilustrativa de ${escapeHtml(detail.name)}"><div class="detail-chips"><span>${escapeHtml(detail.muscle||'Exercício')}</span><span>${escapeHtml(detail.equipmentGroup||detail.equipment||'Equipamento a definir')}</span><span>${escapeHtml(detail.difficulty||'Intermediário')}</span><span>${effectiveSeries(detail)} séries</span>${isCardioExercise(detail)?'':`<span>Descanso ${escapeHtml(detail.rest||'1,5 min')}</span>`}</div>${visualNote}<div class="detail-muscle-panel"><div><small>MÚSCULO PRINCIPAL</small><strong>${escapeHtml(detail.muscle||'Não informado')}</strong></div><div><small>MÚSCULOS SECUNDÁRIOS</small><strong>${escapeHtml(detail.secondary||'Estabilizadores')}</strong></div><div><small>EQUIPAMENTO</small><strong>${escapeHtml(detail.equipment||'A definir')}</strong></div><div><small>NÍVEL SUGERIDO</small><strong>${escapeHtml(detail.difficulty||'Intermediário')}</strong></div></div><div class="detail-instructions"><h3>Como executar</h3><p>${escapeHtml(detail.tip||'Faça o movimento com controle, sem impulso e respeitando sua amplitude confortável.')}</p><p>Use uma carga que permita manter a técnica durante todas as repetições. Interrompa se sentir dor aguda ou desconforto incomum.</p></div>${alternatives.length?`<div class="detail-alternatives"><h3>Exercícios equivalentes</h3><div>${alternatives.map(a=>`<span>${escapeHtml(a.name)}</span>`).join('')}</div></div>`:''}<a class="primary-btn video-open-btn" href="${videoSearchUrl(detail.name)}" target="_self" rel="noopener noreferrer">▶ Pesquisar vídeo</a><p class="note">A pesquisa abre vídeos publicados por terceiros. Confira a técnica e adapte o exercício à sua condição e orientação profissional.</p></div>`;
  document.body.append(modal);modal.querySelector('.modal-close').onclick=()=>modal.remove();modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
 }
-function openWorkout(id,{planSlotIndex=null}={}){current=getWorkout(id);if(!current)return;const inferred=weekSchedule.findIndex(value=>String(value)===String(id));currentPlanSlotIndex=Number.isInteger(planSlotIndex)&&planSlotIndex>=0&&planSlotIndex<7?planSlotIndex:(inferred>=0?inferred:null);workoutStartedAt=Date.now();finishPromptShown=false;workoutEditMode=false;watchExerciseIndex=0;pushAppRoute({view:'workout',id});homeView.classList.add('hidden');$('#days').classList.add('hidden');$('#workoutListHead').classList.add('hidden');$('#workoutHistory')?.classList.add('hidden');extraView.classList.add('hidden');$('#workout').classList.remove('hidden');setActiveNav('treinos');renderWorkout();}
+function openWorkout(id,{planSlotIndex=null}={}){
+ const target=getWorkout(id);if(!target)return;
+ if(workoutStopwatchSession&&workoutStopwatchSession.workoutId!==String(target.id)){
+  showAppDialog({title:'Outro treino ainda está em andamento',message:`O cronômetro de “${workoutStopwatchSession.workoutName||'outro treino'}” ainda está ativo. Para iniciar este treino, será necessário descartar somente o cronômetro anterior; os exercícios e registros já salvos serão preservados. Deseja continuar?`,confirmLabel:'Iniciar este treino',cancelLabel:'Manter sessão anterior',onConfirm:()=>{workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();openWorkout(id,{planSlotIndex});}});
+  return;
+ }
+ current=target;const inferred=weekSchedule.findIndex(value=>String(value)===String(id));currentPlanSlotIndex=Number.isInteger(planSlotIndex)&&planSlotIndex>=0&&planSlotIndex<7?planSlotIndex:(inferred>=0?inferred:null);if(!workoutStopwatchSession){workoutStopwatchSession={workoutId:String(current.id),workoutName:current.name,startedAtMs:Date.now()};persistWorkoutStopwatch();}workoutStartedAt=Number(workoutStopwatchSession.startedAtMs)||Date.now();finishPromptShown=false;workoutEditMode=false;watchExerciseIndex=0;pushAppRoute({view:'workout',id});homeView.classList.add('hidden');$('#days').classList.add('hidden');$('#workoutListHead').classList.add('hidden');$('#workoutHistory')?.classList.add('hidden');extraView.classList.add('hidden');$('#workout').classList.remove('hidden');setActiveNav('treinos');renderWorkout();startWorkoutStopwatchTicker();if(cardioStopwatchSession?.workoutId===String(current.id))startCardioStopwatchTicker();
+}
 function saveIndividualExercise(key){
  const item=current?.items.find(e=>e.uid===key);if(!item)return;
  const s=$(`[data-edit-field="series"][data-uid="${key}"]`),r=$(`[data-edit-field="reps"][data-uid="${key}"]`);
@@ -2577,7 +2650,7 @@ function removeExercise(key){
  const name=current.items[index].name;
  showAppDialog({title:'Remover exercício?',message:`Deseja remover “${name}” deste treino? Os registros individuais das séries e a carga deste exercício também serão removidos.`,confirmLabel:'Remover exercício',cancelLabel:'Manter',onConfirm:()=>{
   const currentIndex=current.items.findIndex(e=>e.uid===key);if(currentIndex<0)return;
-  current.items.splice(currentIndex,1);delete checks[key];delete exerciseLoads[key];delete setDetails[key];refreshWorkoutDuration(current);saveWorkouts();saveChecks();saveLoads();saveSetDetails();renderWorkout();renderDays();showAppToast(`${name} foi removido do treino.`,'success');
+  current.items.splice(currentIndex,1);if(cardioStopwatchSession?.exerciseKey===key){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}delete checks[key];delete exerciseLoads[key];delete setDetails[key];refreshWorkoutDuration(current);saveWorkouts();saveChecks();saveLoads();saveSetDetails();renderWorkout();renderDays();showAppToast(`${name} foi removido do treino.`,'success');
  }});
 }
 function showAddExerciseModal(dayId){
@@ -2610,13 +2683,13 @@ function openWorkoutFinishDialog(){
  const hasCardioItems=current.items.some(item=>isCardioExercise(item));
  const allBodyweight=strengthItems.length>0&&!hasCardioItems&&strengthItems.every(item=>item.bodyweight===true);
  const defaultFinishMet=allBodyweight?'3':'3.5';
- const elapsed=workoutStartedAt?Math.max(1,Math.round((Date.now()-workoutStartedAt)/60000)):Number(prefs.sessionMinutes)||60;
+ const elapsed=workoutStopwatchSession?.workoutId===String(current.id)?Math.max(1,Math.round(stopwatchElapsedSeconds(workoutStopwatchSession)/60)):(workoutStartedAt?Math.max(1,Math.round((Date.now()-workoutStartedAt)/60000)):Number(prefs.sessionMinutes)||60);
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet workout-finish-sheet" role="dialog" aria-modal="true" aria-label="Concluir treino">
   <div class="modal-head"><div><small>SESSÃO CONCLUÍDA</small><h2>Registrar resultado</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <p class="app-dialog-message">Você concluiu as atividades do treino. Deseja finalizar a sessão? A duração já foi calculada desde o início do treino; ajuste apenas se necessário. Informe também a intensidade aproximada para estimarmos o gasto energético. O cálculo usa o peso corporal salvo no perfil e valores MET de referência.</p>
   <div class="finish-fields">
-   <label>Duração (min)<input id="finishDuration" type="number" min="1" max="600" step="1" value="${Math.min(600,elapsed)}"></label>
+   <label>Duração (min)<input id="finishDuration" type="number" inputmode="numeric" min="1" max="600" step="1" value="${Math.min(600,elapsed)}"></label>
    <label>Calorias estimadas<input id="finishCalories" type="text" value="" placeholder="—" readonly aria-live="polite"></label>
    <label class="finish-intensity-field">Tipo / intensidade<select id="finishMet"><option value="3.5" ${defaultFinishMet==='3.5'?'selected':''}>Musculação geral (MET 3,5)</option><option value="6">Musculação vigorosa (MET 6,0)</option><option value="5.8">Circuito / superséries (MET 5,8)</option><option value="7.3">Aeróbico geral (MET 7,3)</option><option value="3" ${defaultFinishMet==='3'?'selected':''}>Peso corporal (MET 3,0)</option></select></label>
   </div>
@@ -2624,7 +2697,7 @@ function openWorkoutFinishDialog(){
   <label class="finish-extra-session"><input type="checkbox" id="finishAsExtra"> Registrar como sessão extra, sem atualizar o treino planejado existente.</label>
   <div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Continuar no treino</button><button type="button" class="primary-btn app-dialog-confirm">Sim, concluir treino</button></div>
  </section>`;
- document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
+ document.body.append(modal);applyNumericInputModes(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));
  const finishDurationInput=modal.querySelector('#finishDuration');
  const finishMetInput=modal.querySelector('#finishMet');
  const finishCaloriesInput=modal.querySelector('#finishCalories');
@@ -2655,7 +2728,7 @@ function openWorkoutFinishDialog(){
   if(saveResult.updated)showAppToast('Registro do treino planejado atualizado, sem criar duplicata.','success');
   localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
   if(!completed.includes(current.id))completed.push(current.id);
-  localStorage.setItem('doneDays',JSON.stringify(completed));workoutStartedAt=null;close();
+  localStorage.setItem('doneDays',JSON.stringify(completed));workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();close();
   const message=estimate?`Treino salvo. Gasto ativo estimado: ${formatKcal(estimate.active)}.`:'Treino salvo. Cadastre seu peso para habilitar a estimativa de calorias.';
   currentPlanSlotIndex=null;showMain('treinos');showAppToast(message,'success');
  };
@@ -3551,7 +3624,7 @@ async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=
    if(typeof onProgress==='function')onProgress({status:'download',found:0});
    // The repository workflow downloads and validates the shared catalog server-side,
    // where the Open Food Facts custom User-Agent can be sent correctly.
-   const response=await fetch('./data/industrial-products.json?v=1.39.2',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   const response=await fetch('./data/industrial-products.json?v=1.40.0',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
    if(response.ok){
     const payload=await response.json();
     const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
@@ -4754,7 +4827,7 @@ function renderSettings(){
  bindProfileClick('#disconnectGoogleDrive',()=>showAppDialog({title:'Desconectar conta Google?',message:'A conta será desvinculada deste aparelho e, quando houver um token ativo, a permissão do aplicativo será revogada. A cópia privada já armazenada no Google Drive não será apagada.',confirmLabel:'Desconectar',cancelLabel:'Cancelar',onConfirm:async()=>{try{const result=await disconnectGoogleDrive();renderSettings();showAppToast(result.revoked?'Conta desconectada e permissão revogada.':'Conta desvinculada neste aparelho. Para confirmar a revogação, remova o Meu Treino em Segurança > Conexões de terceiros. ',result.revoked?'success':'info');}catch(error){driveSetStatus(error.message,'error');showAppToast(error.message,'error');}}}));
  bindProfileClick('#driveBackupNow',async()=>{try{driveSetStatus('Preparando e criptografando seus dados…');await requestDriveAccessToken();await performDriveBackup();}catch(error){driveSetStatus(error.message,'error');showAppToast(error.message,'error');}});
  bindProfileClick('#driveRestoreNow',async()=>{try{driveSetStatus('Buscando a cópia privada…');await requestDriveAccessToken();await restoreGoogleDriveBackup();}catch(error){driveSetStatus(error.message,'error');showAppToast(error.message,'error');}});
- bindProfileClick('#resetProgress',()=>showAppDialog({title:'Apagar dados de progresso?',message:'Esta ação remove treinos concluídos, registros individuais das séries, cargas, peso, medidas e dados corporais salvos neste aparelho. Essa operação não pode ser desfeita.',confirmLabel:'Apagar dados',cancelLabel:'Cancelar',onConfirm:()=>{completed=[];checks={};exerciseLoads={};setDetails={};activityStopwatchSession=null;persistActivityStopwatch();stopActivityStopwatchTicker();weightLog=[];measureLog=[];activityLog=[];runLog=[];freeActivityLog=[];dietConsumptionLog={};bodyProfile={height:0,weight:0};bodyMeasures={};bodyProfileEditing=true;localStorage.setItem('bodyProfileEditV1','true');localStorage.removeItem('initialBodyBaselineV1');localStorage.removeItem('dietConsumptionLogV1');localStorage.removeItem('bodyMeasuresV1');localStorage.removeItem('doneDays');localStorage.removeItem('sets');localStorage.removeItem('exerciseLoadsV3');localStorage.removeItem('measureLogV1');localStorage.removeItem('bodyProgressCloseLedgerV1');localStorage.removeItem('setDetailsV1');saveChecks();saveLoads();saveSetDetails();saveBody();localStorage.setItem('weightLogV3','[]');localStorage.setItem('activityLogV1','[]');localStorage.setItem('runLogV1','[]');localStorage.setItem('freeActivityLogV1','[]');renderSettings();showAppToast('Dados de progresso apagados.','success');}}));
+ bindProfileClick('#resetProgress',()=>showAppDialog({title:'Apagar dados de progresso?',message:'Esta ação remove treinos concluídos, registros individuais das séries, cargas, peso, medidas e dados corporais salvos neste aparelho. Essa operação não pode ser desfeita.',confirmLabel:'Apagar dados',cancelLabel:'Cancelar',onConfirm:()=>{completed=[];checks={};exerciseLoads={};setDetails={};activityStopwatchSession=null;persistActivityStopwatch();stopActivityStopwatchTicker();workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();weightLog=[];measureLog=[];activityLog=[];runLog=[];freeActivityLog=[];dietConsumptionLog={};bodyProfile={height:0,weight:0};bodyMeasures={};bodyProfileEditing=true;localStorage.setItem('bodyProfileEditV1','true');localStorage.removeItem('initialBodyBaselineV1');localStorage.removeItem('dietConsumptionLogV1');localStorage.removeItem('bodyMeasuresV1');localStorage.removeItem('doneDays');localStorage.removeItem('sets');localStorage.removeItem('exerciseLoadsV3');localStorage.removeItem('measureLogV1');localStorage.removeItem('bodyProgressCloseLedgerV1');localStorage.removeItem('setDetailsV1');saveChecks();saveLoads();saveSetDetails();saveBody();localStorage.setItem('weightLogV3','[]');localStorage.setItem('activityLogV1','[]');localStorage.setItem('runLogV1','[]');localStorage.setItem('freeActivityLogV1','[]');renderSettings();showAppToast('Dados de progresso apagados.','success');}}));
  enhanceNativeSelects(extraView);
 }
 
@@ -5246,6 +5319,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.39.2',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.40.0',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

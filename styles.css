@@ -7276,7 +7276,7 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .diet-outside-food-row .diet-grams-stepper button,.diet-outside-food-row .diet-grams-stepper input,.diet-outside-food-row .diet-editor-step-label select{min-width:0!important;width:100%!important;min-height:42px!important;height:42px!important;box-sizing:border-box!important;}
 @media(max-width:390px){.diet-outside-food-row .diet-editor-food-controls{grid-template-columns:minmax(0,1.2fr) minmax(102px,.9fr)!important;gap:8px!important;}.diet-outside-food-row .diet-grams-stepper{grid-template-columns:29px minmax(0,1fr) 29px!important;gap:4px!important;}}
 
-/* v1.39.2 — correções visuais dos dados nutricionais, pesquisa externa e remoção de alimentos. */
+/* v1.40.0 — preservação das correções visuais dos dados nutricionais, pesquisa externa e remoção de alimentos. */
 .diet-nutrient-detail-row>b,
 .diet-product-nutrition-grid input,
 .diet-manual-food-grid input{
@@ -7306,3 +7306,14 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
     max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
   }
 }
+
+/* v1.40.0 — cronômetros persistentes de treino e sessões individuais de cardio */
+.workout-stopwatch-card{margin:12px 0 14px!important;padding:14px!important;}
+.workout-stopwatch-card>strong{font-size:clamp(30px,8vw,42px)!important;}
+.cardio-session-clock{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;margin-right:auto;padding:4px 8px;}
+.cardio-session-clock strong{font-size:calc(20px * var(--font-scale,1));font-variant-numeric:tabular-nums;letter-spacing:.03em;color:var(--accent);}
+.cardio-session-clock small{font-size:calc(9px * var(--font-scale,1));font-weight:850;letter-spacing:.06em;color:var(--muted);}
+.cardio-entry-actions:has(.cardio-session-clock){align-items:center;flex-wrap:wrap;}
+.cardio-entry-actions [data-cardio-start],.cardio-entry-actions [data-cardio-finish]{min-width:145px;}
+
+.cardio-session-pending{display:block;flex:1 1 100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:calc(11px * var(--font-scale,1));font-weight:800;}
