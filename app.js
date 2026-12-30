@@ -3551,7 +3551,7 @@ async function loadDietIndustrialProductDatabase({forceRefresh=false,onProgress=
    if(typeof onProgress==='function')onProgress({status:'download',found:0});
    // The repository workflow downloads and validates the shared catalog server-side,
    // where the Open Food Facts custom User-Agent can be sent correctly.
-   const response=await fetch('./data/industrial-products.json?v=1.39.1',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
+   const response=await fetch('./data/industrial-products.json?v=1.39.2',{method:'GET',headers:{Accept:'application/json'},cache:'no-store'});
    if(response.ok){
     const payload=await response.json();
     const sourceFoods=Array.isArray(payload?.products)?payload.products:[];
@@ -5246,6 +5246,6 @@ history.replaceState({myTreinoBase:true},'',location.href);history.pushState({my
 if('serviceWorker' in navigator){
  let serviceWorkerReloading=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(serviceWorkerReloading)return;serviceWorkerReloading=true;window.location.reload();});
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.39.1',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=1.39.2',{updateViaCache:'none'}).then(registration=>registration.update()).catch(error=>console.error('Não foi possível atualizar o cache do Meu Treino:',error)));
 }
 

@@ -7275,3 +7275,34 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .diet-outside-food-row .diet-grams-stepper{display:grid!important;grid-template-columns:32px minmax(0,1fr) 32px!important;gap:5px!important;width:100%!important;}
 .diet-outside-food-row .diet-grams-stepper button,.diet-outside-food-row .diet-grams-stepper input,.diet-outside-food-row .diet-editor-step-label select{min-width:0!important;width:100%!important;min-height:42px!important;height:42px!important;box-sizing:border-box!important;}
 @media(max-width:390px){.diet-outside-food-row .diet-editor-food-controls{grid-template-columns:minmax(0,1.2fr) minmax(102px,.9fr)!important;gap:8px!important;}.diet-outside-food-row .diet-grams-stepper{grid-template-columns:29px minmax(0,1fr) 29px!important;gap:4px!important;}}
+
+/* v1.39.2 — correções visuais dos dados nutricionais, pesquisa externa e remoção de alimentos. */
+.diet-nutrient-detail-row>b,
+.diet-product-nutrition-grid input,
+.diet-manual-food-grid input{
+  color:var(--accent)!important;
+  font-weight:850!important;
+}
+.diet-web-search-modal>.diet-web-search-sheet{
+  width:min(100%,980px)!important;
+  height:min(94dvh,1100px)!important;
+  min-height:min(620px,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+}
+.diet-outside-food-row .diet-outside-food-remove{
+  background:#45232b!important;
+  color:#ffdadd!important;
+  border-color:#8d4148!important;
+}
+:root[data-theme="light"] .diet-outside-food-row .diet-outside-food-remove{
+  background:#fff0f0!important;
+  color:#9a3038!important;
+  border-color:#e9b9bd!important;
+}
+@media(max-width:420px){
+  .diet-web-search-modal>.diet-web-search-sheet{
+    height:min(94dvh,1100px)!important;
+    min-height:min(580px,calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+  }
+}
