@@ -5,8 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -126,12 +128,16 @@ class TrainingSessionService : Service() {
         val ongoingStatus = Status.Builder()
             .addTemplate(if (workout != null) "Treino em andamento" else "Atividade em andamento")
             .build()
-        OngoingActivity.Builder(applicationContext, NOTIFICATION_ID, builder)
-            .setStaticIcon(android.R.drawable.ic_media_play)
-            .setTouchIntent(openPendingIntent)
-            .setStatus(ongoingStatus)
-            .build()
-            .apply(applicationContext)
+        val notificationsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (notificationsAllowed) {
+            OngoingActivity.Builder(applicationContext, NOTIFICATION_ID, builder)
+                .setStaticIcon(android.R.drawable.ic_media_play)
+                .setTouchIntent(openPendingIntent)
+                .setStatus(ongoingStatus)
+                .build()
+                .apply(applicationContext)
+        }
 
         val notification = builder.build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

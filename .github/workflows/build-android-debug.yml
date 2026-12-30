@@ -58,7 +58,8 @@ jobs:
           packages: platform-tools platforms;android-37.0 platforms;android-37.2 build-tools;37.0.0
 
       - name: Restore persistent debug signing key
-        uses: actions/cache@v4
+        id: debug-key-cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
           key: meu-treino-debug-signing-v1-${{ github.ref_name }}
@@ -88,6 +89,14 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Save generated debug signing key
+        if: steps.debug-key-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: meu-treino-debug-signing-v1-${{ github.ref_name }}
+
+
       - name: Verify APK package versions and signatures
         run: |
           PHONE_APK="android/app/build/outputs/apk/debug/app-debug.apk"
@@ -96,12 +105,22 @@ jobs:
           WATCH_META="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$WATCH_APK" | head -n 1)"
           echo "$PHONE_META"
           echo "$WATCH_META"
-          PHONE_CERT="$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$PHONE_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
-          WATCH_CERT="$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$WATCH_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $2; exit}')"
+          [[ "$PHONE_META" == *"name='com.sxlghw.meutreino'"* ]]
+          [[ "$WATCH_META" == *"name='com.sxlghw.meutreino'"* ]]
+          PHONE_VERSION_CODE="$(printf '%s\n' "$PHONE_META" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+          WATCH_VERSION_CODE="$(printf '%s\n' "$WATCH_META" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
+          test "$PHONE_VERSION_CODE" = "$GITHUB_RUN_NUMBER"
+          test "$WATCH_VERSION_CODE" = "$GITHUB_RUN_NUMBER"
+          PHONE_CERT_OUTPUT="$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$PHONE_APK" 2>&1)"
+          WATCH_CERT_OUTPUT="$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$WATCH_APK" 2>&1)"
+          echo "$PHONE_CERT_OUTPUT"
+          echo "$WATCH_CERT_OUTPUT"
+          PHONE_CERT="$(printf '%s\n' "$PHONE_CERT_OUTPUT" | awk -F': ' '/SHA-256 digest/ {print $NF; exit}')"
+          WATCH_CERT="$(printf '%s\n' "$WATCH_CERT_OUTPUT" | awk -F': ' '/SHA-256 digest/ {print $NF; exit}')"
           test -n "$PHONE_CERT"
           test "$PHONE_CERT" = "$WATCH_CERT"
           echo "Certificado comum confirmado: $PHONE_CERT"
-          test -f "$HOME/.android/debug.keystore"
+          test -s "$HOME/.android/debug.keystore"
 
       - name: Package Android Studio project
         run: |
