@@ -72,13 +72,14 @@ Com Android Platform Tools instaladas em um computador e os dois APKs baixados:
 ```bash
 adb pair IP_DO_RELOGIO:PORTA_DE_PAREAMENTO
 adb connect IP_DO_RELOGIO:PORTA_ADB
-adb install -r app-debug.apk
+adb devices -l
+adb -s SERIAL_DO_CELULAR install -r app-debug.apk
 adb -s IP_DO_RELOGIO:PORTA_ADB install -r wear-debug.apk
 ```
 
-O APK `app-debug.apk` deve ser instalado no celular; o comando `adb install` padrão direciona para o dispositivo ADB selecionado. Para evitar ambiguidades quando o celular também estiver conectado por USB, selecione explicitamente o serial de cada dispositivo usando `adb devices` e `adb -s SERIAL install -r ARQUIVO.apk`.
+O primeiro APK deve ser instalado no celular e o segundo no relógio. O comando `adb devices -l` mostra os seriais disponíveis; use o serial USB ou Wi-Fi exibido para o celular no lugar de `SERIAL_DO_CELULAR` e o serial `IP:PORTA` do relógio para instalar o APK Wear OS. Execute os comandos separadamente e confira a mensagem `Success` após cada instalação.
 
-Na primeira tentativa, vamos confirmar os seriais que o ADB mostra e executar a instalação um dispositivo por vez. A depuração sem fio pode exigir que o computador e o relógio estejam na mesma rede Wi-Fi.
+Na primeira tentativa, vamos conferir juntos os seriais exibidos pelo ADB e instalar um APK por vez. A depuração sem fio pode exigir que o computador e o relógio estejam na mesma rede Wi-Fi.
 
 Depois, abra o Meu Treino no celular e o Meu Treino Watch no relógio. Em **Perfil e ajustes → Meu Treino Watch**, toque em **Verificar** para confirmar a conexão.
 
