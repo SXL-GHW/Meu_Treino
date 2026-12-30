@@ -6970,7 +6970,7 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .diet-outside-meal-foods-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;padding-top:9px;border-top:1px solid var(--line);}
 .diet-outside-meal-foods-head>strong{color:var(--txt);font-size:calc(13px * var(--font-scale,1));font-weight:850;}
 .diet-outside-meal-foods-head>span{color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:700;text-align:right;}
-.diet-outside-meal-food-list{display:grid;gap:8px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;padding:1px 2px 4px;}
+.diet-outside-meal-food-list{display:grid;gap:8px;flex:0 0 auto;min-height:76px;max-height:30dvh;overflow-y:auto;overscroll-behavior:contain;padding:1px 2px 4px;}
 .diet-outside-meal-food-list>.note{margin:5px 0;}
 .diet-outside-food-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);}
 .diet-outside-food-info{display:grid;gap:3px;min-width:0;}
@@ -6993,7 +6993,7 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .diet-intake-history-meal-main .diet-outside-meal-badge{font-size:calc(8px * var(--font-scale,1));}
 @media(max-width:390px){
  .diet-outside-meal-sheet{gap:8px!important;}
- .diet-outside-meal-food-list{max-height:30dvh;}
+ .diet-outside-meal-food-list{min-height:76px;max-height:28dvh;}
  .diet-outside-meal-totals{gap:6px;}
  .diet-outside-meal-totals>div{padding:8px;}
 }
@@ -7247,3 +7247,20 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .home-evolution-combined-card .home-evolution-subhead{margin:0 0 7px;}
 .activity-history-week-controls>.energy-date-trigger,.workout-history-card .energy-date-trigger,.diet-history-week-controls>.energy-date-trigger{flex:1 1 190px!important;min-width:0!important;width:100%!important;max-width:none!important;white-space:normal!important;}
 @media(max-width:380px){.activity-history-week-controls>.energy-date-trigger,.workout-history-card .energy-date-trigger,.diet-history-week-controls>.energy-date-trigger{width:100%!important;flex-basis:auto!important;}}
+
+
+/* v1.36.0 — corrigir contraste dos detalhes nutricionais no tema claro. */
+:root[data-theme="light"] .diet-nutrient-detail-row{
+  background:var(--panel2)!important;
+  border:1px solid var(--line)!important;
+}
+:root[data-theme="light"] .diet-nutrient-detail-row>span{
+  color:var(--muted)!important;
+  line-height:1.25!important;
+}
+:root[data-theme="light"] .diet-nutrient-detail-row>b{
+  color:var(--accent)!important;
+  font-size:calc(13px * var(--font-scale,1))!important;
+  font-weight:850!important;
+  line-height:1.25!important;
+}

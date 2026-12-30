@@ -9,29 +9,29 @@
   "theme_color": "#080808",
   "icons": [
     {
-      "src": "assets/icon-192.png?v=1.35.0",
+      "src": "assets/icon-192.png?v=1.37.0",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-512.png?v=1.35.0",
+      "src": "assets/icon-512.png?v=1.37.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-maskable-512.png?v=1.35.0",
+      "src": "assets/icon-maskable-512.png?v=1.37.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "assets/icon-monochrome-512.png?v=1.35.0",
+      "src": "assets/icon-monochrome-512.png?v=1.37.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "monochrome"
     }
   ],
-  "id": "./?app-version=62"
+  "id": "./?app-version=64"
 }
