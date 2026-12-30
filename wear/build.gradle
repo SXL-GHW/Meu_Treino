@@ -3,7 +3,11 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
     namespace = "com.sxlghw.meutreino.wear"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         // Same app ID and debug signing key as the phone app: required by Data Layer.
