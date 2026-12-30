@@ -4,11 +4,11 @@
   "license": "ODbL 1.0 / DbCL 1.0",
   "countryFilter": "Brazil",
   "generatedAt": "2026-12-30T16:12:00.860Z",
-  "pagesLoaded": 5,
-  "recordsScanned": 500,
+  "pagesLoaded": 1,
+  "recordsScanned": 100,
   "totalAvailable": 39300,
   "importedProductCount": 341,
-  "latestRunPartial": false,
+  "latestRunPartial": true,
   "products": [
     {
       "id": "off-7891000053508",
