@@ -481,14 +481,6 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
     val nextSet = session.activeSetIndex
         ?.takeIf { it in 0 until item.series && it !in item.doneSets }
         ?: firstPendingSet
-    val preferenceKey = "started_" + session.workoutId + "_" + session.startedAtMs + "_" + index
-    val exerciseStarted = remember(session.workoutId, session.startedAtMs, index) {
-        mutableStateOf(
-            context.getSharedPreferences("meu_treino_watch_ui", Context.MODE_PRIVATE)
-                .getBoolean(preferenceKey, false)
-        )
-    }
-
     val adjustRest: (Int) -> Unit = { deltaSeconds ->
         val current = WatchStateStore.state.value.workout ?: session
         val nowMs = System.currentTimeMillis()
@@ -563,29 +555,6 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                     onTogglePause = toggleRestPause,
                     onSkip = skipRest
                 )
-            } else if (!exerciseStarted.value) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically)
-                ) {
-                    Text("EXERCÍCIO " + (index + 1).toString() + " DE " + session.items.size.toString(),
-                        fontSize = 9.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text(item.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text(item.series.toString() + " séries × " + item.reps, fontSize = 12.sp, textAlign = TextAlign.Center)
-                    if (item.load.isNotBlank()) Text("Carga: " + item.load, fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(
-                        onClick = {
-                            context.getSharedPreferences("meu_treino_watch_ui", Context.MODE_PRIVATE)
-                                .edit().putBoolean(preferenceKey, true).apply()
-                            exerciseStarted.value = true
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Iniciar exercício", fontSize = 12.sp) }
-                    Text("Séries para cima · lista para a direita", fontSize = 8.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
             } else {
                 ExerciseSetScreen(
                     item = item,
@@ -616,12 +585,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                                 .put("load", if (loadValue.isBlank()) JSONObject.NULL else loadValue)
                         )
                     },
-                    onCompleteSet = { if (nextSet != null) completeSeries(context, session, index, nextSet) },
-                    onFinishWorkout = {
-                        WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
-                        TrainingSessionService.stop(context)
-                        WatchStateStore.clearLocalWorkout(context)
-                    }
+                    onCompleteSet = { if (nextSet != null) completeSeries(context, session, index, nextSet) }
                 )
             }
         } else {
@@ -696,36 +660,37 @@ private fun ExerciseSetScreen(
     initialReps: String,
     initialLoad: String,
     onSaveValues: (String, String) -> Unit,
-    onCompleteSet: () -> Unit,
-    onFinishWorkout: () -> Unit
+    onCompleteSet: () -> Unit
 ) {
-    var showEditor by remember(item.uid, nextSet) { mutableStateOf(false) }
-    val initialRepsNumber = initialReps.filter { it.isDigit() }.toIntOrNull()?.coerceIn(1, 100) ?: 10
-    val initialLoadNumber = initialLoad.filter { it.isDigit() || it == '.' || it == ',' }
-        .replace(',', '.').toDoubleOrNull()?.coerceIn(0.0, 250.0) ?: 0.0
-    var selectedRepsIndex by remember(item.uid, nextSet, initialReps) {
-        mutableStateOf(initialRepsNumber - 1)
+    var selectedField by remember(item.uid, nextSet) { mutableStateOf<String?>(null) }
+    var currentReps by remember(item.uid, nextSet, initialReps) {
+        mutableStateOf(initialReps.filter { it.isDigit() }.ifBlank { "10" })
     }
-    var selectedLoadIndex by remember(item.uid, nextSet, initialLoad) {
-        mutableStateOf((initialLoadNumber * 2.0).roundToInt().coerceIn(0, 500))
+    var currentLoad by remember(item.uid, nextSet, initialLoad) {
+        mutableStateOf(initialLoad.filter { it.isDigit() || it == '.' || it == ',' }.replace('.', ','))
     }
 
     val repsOptions = remember { (1..100).map { it.toString() } }
     val loadOptions = remember {
         (0..500).map { halfSteps ->
             when {
-                halfSteps == 0 -> "—"
+                halfSteps == 0 -> "Sem carga"
                 halfSteps % 2 == 0 -> (halfSteps / 2).toString() + " kg"
                 else -> (halfSteps / 2).toString() + ",5 kg"
             }
         }
     }
+    val repsIndex = ((currentReps.toIntOrNull() ?: 10) - 1).coerceIn(0, 99)
+    val loadNumber = currentLoad.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val loadIndex = (loadNumber * 2.0).roundToInt().coerceIn(0, 500)
 
     Box(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(bottom = 76.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.SpaceEvenly
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -742,109 +707,94 @@ private fun ExerciseSetScreen(
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 245.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 250.dp)
             ) {
                 WatchMetricCard(
                     "CARGA",
-                    initialLoad.ifBlank { if (item.bodyweight) "Corporal" else "—" },
-                    Modifier.weight(1f)
+                    currentLoad.ifBlank { if (item.bodyweight) "Corporal" else "—" },
+                    Modifier.weight(1f).clickable(enabled = nextSet != null) { selectedField = "load" }
                 )
-                WatchMetricCard("REPS", initialReps, Modifier.weight(1f))
+                WatchMetricCard(
+                    "REPS",
+                    currentReps,
+                    Modifier.weight(1f).clickable(enabled = nextSet != null) { selectedField = "reps" }
+                )
             }
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 17.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Deslize para ver a lista.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (nextSet != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 238.dp),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Button(
-                            onClick = { showEditor = true },
-                            modifier = Modifier.weight(1f).heightIn(min = 42.dp)
-                        ) { Text("Editar série", fontSize = 8.sp) }
-                        Button(
-                            onClick = onCompleteSet,
-                            modifier = Modifier.weight(1f).heightIn(min = 42.dp)
-                        ) { Text(if (item.kind == "cardio") "Concluir cardio" else "Concluir série", fontSize = 8.sp) }
-                    }
-                } else if (index == totalExercises - 1) {
-                    Button(
-                        onClick = onFinishWorkout,
-                        modifier = Modifier.fillMaxWidth(0.72f).widthIn(max = 205.dp).heightIn(min = 42.dp)
-                    ) { Text("Concluir treino", fontSize = 9.sp) }
-                } else {
-                    Text("Próximo exercício em preparação…", fontSize = 8.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text("Toque em CARGA ou REPS para alterar.", fontSize = 7.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
 
-        if (showEditor && nextSet != null) {
+        // One single action, permanently anchored to the bottom safe area.
+        if (nextSet != null) {
+            Button(
+                onClick = onCompleteSet,
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth(0.82f).widthIn(max = 250.dp)
+                    .padding(bottom = 17.dp)
+                    .heightIn(min = 48.dp)
+            ) {
+                Text("Concluir série", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // Tapping CARGA or REPS opens only that field's wheel.
+        // Scrolling moves through the options; tapping a value applies it immediately.
+        val field = selectedField
+        if (field != null && nextSet != null) {
+            val values = if (field == "reps") repsOptions else loadOptions
+            val selectedIndex = if (field == "reps") repsIndex else loadIndex
             Box(
-                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)),
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.86f)),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(0.90f).widthIn(max = 280.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                    modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 260.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 9.dp, vertical = 9.dp),
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), RoundedCornerShape(18.dp))
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Text("EDITAR SÉRIE " + (nextSet + 1).toString(), fontSize = 9.sp,
-                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Row(
+                    Text(
+                        if (field == "reps") "REPETIÇÕES" else "CARGA",
+                        fontSize = 9.sp, color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (field == "reps") currentReps + " reps"
+                        else currentLoad.ifBlank { "Sem carga" } + if (currentLoad.isBlank()) "" else " kg",
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold
+                    )
+                    WatchValueWheel(
+                        label = if (field == "reps") "1 a 100" else "Passos de 0,5 kg",
+                        values = values,
+                        selectedIndex = selectedIndex,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        WatchValueWheel(
-                            label = "REPS",
-                            values = repsOptions,
-                            selectedIndex = selectedRepsIndex,
-                            modifier = Modifier.weight(1f),
-                            onSelect = { selectedRepsIndex = it }
-                        )
-                        WatchValueWheel(
-                            label = "CARGA",
-                            values = loadOptions,
-                            selectedIndex = selectedLoadIndex,
-                            modifier = Modifier.weight(1f),
-                            onSelect = { selectedLoadIndex = it }
-                        )
-                    }
-                    Text("Role a lista e toque no valor desejado.", fontSize = 7.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Button(
-                            onClick = { showEditor = false },
-                            modifier = Modifier.weight(1f).heightIn(min = 36.dp)
-                        ) { Text("Cancelar", fontSize = 8.sp) }
-                        Button(
-                            onClick = {
-                                val repsValue = (selectedRepsIndex + 1).toString()
-                                val loadValue = when {
-                                    selectedLoadIndex == 0 -> ""
-                                    selectedLoadIndex % 2 == 0 -> (selectedLoadIndex / 2).toString()
-                                    else -> (selectedLoadIndex / 2).toString() + ",5"
+                        onSelect = { optionIndex ->
+                            if (field == "reps") {
+                                currentReps = (optionIndex + 1).toString()
+                            } else {
+                                currentLoad = when {
+                                    optionIndex == 0 -> ""
+                                    optionIndex % 2 == 0 -> (optionIndex / 2).toString()
+                                    else -> (optionIndex / 2).toString() + ",5"
                                 }
-                                onSaveValues(repsValue, loadValue)
-                                showEditor = false
-                            },
-                            modifier = Modifier.weight(1f).heightIn(min = 36.dp)
-                        ) { Text("Salvar", fontSize = 8.sp) }
-                    }
+                            }
+                            onSaveValues(currentReps, currentLoad)
+                            selectedField = null
+                        }
+                    )
+                    Text("Deslize a lista e toque no valor desejado.", fontSize = 7.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -861,26 +811,25 @@ private fun WatchValueWheel(
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(selectedIndex) {
-        listState.scrollToItem((selectedIndex - 1).coerceAtLeast(0))
+        listState.scrollToItem((selectedIndex - 2).coerceAtLeast(0))
     }
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 7.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().height(102.dp),
+            modifier = Modifier.fillMaxWidth().height(174.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             items(values.size) { optionIndex ->
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(27.dp)
+                    modifier = Modifier.fillMaxWidth().height(31.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(
-                            if (optionIndex == selectedIndex) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                            if (optionIndex == selectedIndex) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
                             else MaterialTheme.colorScheme.surfaceContainerHigh
                         )
                         .clickable { onSelect(optionIndex) },
