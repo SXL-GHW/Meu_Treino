@@ -63,6 +63,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
+          # Preserve the existing release-line key: changing this branch/key breaks Android updates.
           key: meu-treino-debug-signing-v1-${{ github.ref_name }}
 
 
@@ -120,7 +121,9 @@ jobs:
           WATCH_CERT="$(printf '%s\n' "$WATCH_CERT_OUTPUT" | awk -F': ' '/SHA-256 digest/ {print $NF; exit}')"
           test -n "$PHONE_CERT"
           test "$PHONE_CERT" = "$WATCH_CERT"
-          echo "Certificado comum confirmado: $PHONE_CERT"
+          EXPECTED_CERT="c89de503a0220949a6219a969e14abd2845cf2a40e6f9491d49043a5065095cf"
+          test "$PHONE_CERT" = "$EXPECTED_CERT" || { echo "Assinatura incompatível com a linha de instalação anterior: $PHONE_CERT"; exit 1; }
+          echo "Certificado comum e compatível confirmado: $PHONE_CERT"
           test -s "$HOME/.android/debug.keystore"
 
       - name: Package Android Studio project
