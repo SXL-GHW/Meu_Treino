@@ -2911,7 +2911,7 @@ function openWorkout(id,{planSlotIndex=null,startTimer=false,startedAtMs=null,ex
  const savedPosition=safeRead('watchWorkoutPositionV1',null);
  const sameSessionPosition=savedPosition&&String(savedPosition.workoutId)===String(current.id)&&
   Number(savedPosition.startedAtMs)===Number(workoutStopwatchSession?.workoutId===String(current.id)?workoutStopwatchSession.startedAtMs:0);
- const requestedIndex=Number.isInteger(Number(exerciseIndex))?Number(exerciseIndex):null;
+ const requestedIndex=exerciseIndex!==null&&exerciseIndex!==undefined&&Number.isInteger(Number(exerciseIndex))?Number(exerciseIndex):null;
  watchExerciseIndex=requestedIndex!==null?Math.max(0,Math.min(current.items.length-1,requestedIndex)):
   (sameSessionPosition?Math.max(0,Math.min(current.items.length-1,Number(savedPosition.exerciseIndex)||0)):0);
  pushAppRoute({view:'workout',id});homeView.classList.add('hidden');$('#days').classList.add('hidden');$('#workoutListHead').classList.add('hidden');$('#workoutHistory')?.classList.add('hidden');extraView.classList.add('hidden');$('#workout').classList.remove('hidden');setActiveNav('treinos');renderWorkout();if(workoutStopwatchSession?.workoutId===String(current.id))startWorkoutStopwatchTicker();if(cardioStopwatchSession?.workoutId===String(current.id))startCardioStopwatchTicker();

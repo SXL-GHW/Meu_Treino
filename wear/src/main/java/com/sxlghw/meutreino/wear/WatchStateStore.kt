@@ -177,7 +177,7 @@ object WatchStateStore {
         incoming: WatchWorkoutSession
     ): WatchWorkoutSession {
         // A catalog/session refresh must never rewind a workout already in progress on the watch.
-        // The start timestamp distinguishes a resumed session from a genuinely new workout.
+        // Progress is merged only while the workout ID is unchanged; a cleared session starts fresh.
         if (local.workoutId != incoming.workoutId) return incoming
 
         val localByUid = local.items.associateBy { it.uid }
@@ -194,6 +194,7 @@ object WatchStateStore {
         val exerciseIndex = maxOf(local.exerciseIndex, incoming.exerciseIndex)
             .coerceIn(0, (mergedItems.size - 1).coerceAtLeast(0))
         val preserveLocalPosition = local.exerciseIndex >= incoming.exerciseIndex
+        val localIsAhead = local.exerciseIndex > incoming.exerciseIndex
         val currentItem = mergedItems.getOrNull(exerciseIndex)
         val localSelectedSet = local.activeSetIndex?.takeIf { setIndex ->
             preserveLocalPosition &&
@@ -201,19 +202,27 @@ object WatchStateStore {
                 setIndex in 0 until currentItem.series &&
                 setIndex !in currentItem.doneSets
         }
-        val preserveLocalRest = preserveLocalPosition && (local.restEndAtMs != null || local.restPaused)
+        val preserveLocalRest = localIsAhead || (preserveLocalPosition && (local.restEndAtMs != null || local.restPaused))
 
         return incoming.copy(
             startedAtMs = local.startedAtMs,
             exerciseIndex = exerciseIndex,
             items = mergedItems,
-            restEndAtMs = if (preserveLocalRest) local.restEndAtMs else incoming.restEndAtMs,
-            restPaused = if (preserveLocalRest) local.restPaused else incoming.restPaused,
-            restRemainingSeconds = if (preserveLocalRest && local.restPaused) local.restRemainingSeconds
+            restEndAtMs = when {
+                localIsAhead -> null
+                preserveLocalRest -> local.restEndAtMs
+                else -> incoming.restEndAtMs
+            },
+            restPaused = if (localIsAhead) false else if (preserveLocalRest) local.restPaused else incoming.restPaused,
+            restRemainingSeconds = if (localIsAhead) 0 else if (preserveLocalRest && local.restPaused) local.restRemainingSeconds
                 else incoming.restRemainingSeconds,
-            activeSetIndex = localSelectedSet ?: incoming.activeSetIndex,
-            activeSetReps = if (localSelectedSet != null) local.activeSetReps else incoming.activeSetReps,
-            activeSetLoad = if (localSelectedSet != null) local.activeSetLoad else incoming.activeSetLoad
+            activeSetIndex = when {
+                localIsAhead -> local.activeSetIndex
+                localSelectedSet != null -> localSelectedSet
+                else -> incoming.activeSetIndex
+            },
+            activeSetReps = if (localIsAhead || localSelectedSet != null) local.activeSetReps else incoming.activeSetReps,
+            activeSetLoad = if (localIsAhead || localSelectedSet != null) local.activeSetLoad else incoming.activeSetLoad
         )
     }
 
