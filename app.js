@@ -2560,27 +2560,51 @@ function getWorkout(id){return workouts.find(w=>w.id===id);}
 function workoutCompletedToday(id,date=localDateValue()){
  return activityLog.some(row=>row.kind==='workout'&&String(row.workoutId)===String(id)&&activityDateKey(row.date)===date&&row.isExtraSession!==true);
 }
+function resetWorkoutProgress(id,{removeCompletedRecord=true}={}){
+ const target=getWorkout(id);if(!target)return false;
+ target.items.forEach(item=>{checks[item.uid]=[];delete setDetails[item.uid];});
+ saveChecks();saveSetDetails();
+ if(removeCompletedRecord){
+  activityLog=activityLog.filter(row=>!(row.kind==='workout'&&String(row.workoutId)===String(id)&&activityDateKey(row.date)===localDateValue()&&row.isExtraSession!==true));
+  localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+  completed=completed.filter(value=>String(value)!==String(id));
+  localStorage.setItem('doneDays',JSON.stringify(completed));
+ }
+ if(workoutStopwatchSession?.workoutId===String(id)){workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();}
+ if(cardioStopwatchSession?.workoutId===String(id)){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}
+ workoutStartedAt=null;
+ if(!$('#timer').classList.contains('hidden'))skipTimer();
+ try{localStorage.removeItem('watchWorkoutPositionV1');}catch{}
+ finishPromptShown=false;
+ return true;
+}
 function restartCompletedWorkout(id){
  const target=getWorkout(id);if(!target)return;
  showAppDialog({
   title:'Reiniciar treino?',
-  message:'O registro planejado de hoje será retirado do histórico, as séries concluídas serão desmarcadas e o treino voltará ao estado inicial. As cargas e repetições configuradas para os exercícios serão preservadas.',
+  message:'O registro concluído de hoje será removido do histórico e todo o progresso desta sessão será apagado. Cargas, séries e repetições configuradas para os exercícios serão preservadas.',
   confirmLabel:'Reiniciar treino',
   cancelLabel:'Manter concluído',
   onConfirm:()=>{
-   target.items.forEach(item=>{checks[item.uid]=[];delete setDetails[item.uid];});
-   saveChecks();saveSetDetails();
-   completed=completed.filter(value=>String(value)!==String(id));
-   localStorage.setItem('doneDays',JSON.stringify(completed));
-   activityLog=activityLog.filter(row=>!(row.kind==='workout'&&String(row.workoutId)===String(id)&&activityDateKey(row.date)===localDateValue()&&row.isExtraSession!==true));
-   localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
-   if(workoutStopwatchSession?.workoutId===String(id)){workoutStopwatchSession=null;workoutStartedAt=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();}
-   if(cardioStopwatchSession?.workoutId===String(id)){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}
-   if(!$('#timer').classList.contains('hidden'))skipTimer();
-   try{localStorage.removeItem('watchWorkoutPositionV1');}catch{}
-   current=null;currentPlanSlotIndex=null;finishPromptShown=false;
+   resetWorkoutProgress(id,{removeCompletedRecord:true});
+   current=null;currentPlanSlotIndex=null;
    showMain('inicio');renderHome();
    showAppToast('Treino reiniciado. Você já pode iniciar uma nova sessão.','success');
+  }
+ });
+}
+function discardWorkoutSession(id){
+ const target=getWorkout(id);if(!target)return;
+ showAppDialog({
+  title:'Descartar treino?',
+  message:'Nenhum progresso desta sessão será registrado. Todas as séries marcadas, os detalhes de execução e os cronômetros serão apagados. As configurações de exercícios, cargas, séries e repetições serão preservadas.',
+  confirmLabel:'Descartar treino',
+  cancelLabel:'Continuar treino',
+  onConfirm:()=>{
+   resetWorkoutProgress(id,{removeCompletedRecord:true});
+   current=null;currentPlanSlotIndex=null;
+   showMain('inicio');renderHome();
+   showAppToast('Treino descartado. O progresso desta sessão foi apagado.','success');
   }
  });
 }
@@ -2656,6 +2680,17 @@ function updateSetCompletionUI(key,n){
  }
  updateWorkoutProgress();
 }
+function refreshCompletedWorkoutSnapshot(){
+ if(!current||!workoutCompletedToday(current.id))return;
+ const date=localDateValue();
+ let changed=false;
+ activityLog=activityLog.map(row=>{
+  if(row.kind!=='workout'||String(row.workoutId)!==String(current.id)||activityDateKey(row.date)!==date||row.isExtraSession===true)return row;
+  changed=true;
+  return {...row,exerciseSnapshot:current.items.map(item=>workoutExerciseSnapshot(item))};
+ });
+ if(changed)localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+}
 function workoutIsFullyComplete(){
  if(!current||!current.items.length)return false;
  return current.items.every(item=>(checks[item.uid]||[]).length>=effectiveSeries(item));
@@ -2693,6 +2728,7 @@ function commitSetRecord(key,n,repsValue,loadValue,{startRest=true,bodyweight}={
  updateWorkoutExerciseFocus(key,{advanceAfterCompletion:!wasDone});
  if(parsedLoad!==null)exerciseLoads[key]=parsedLoad;else delete exerciseLoads[key];
  saveWorkouts();saveSetDetails();saveChecks();saveLoads();
+ refreshCompletedWorkoutSnapshot();
  updateSetCompletionUI(key,n);
  if(startRest&&!wasDone&&!isCardioExercise(item)&&!workoutIsFullyComplete())startTimer(restSeconds(item.rest));
  else syncWorkoutStateToWatch();
@@ -2864,7 +2900,7 @@ function openCardioDetailsDialog(key,timerDurationMinutes=null){
   data.caloriesEstimateBasis=calorieManual===null?estimate.caloriesEstimateBasis:'user-entered';
   data.weightAtEstimate=estimate.weightKg||null;
   data.calorieIntensityAdjustment=calorieManual===null?(estimate.effortAdjustment||1):null;
-  const cardioWasComplete=(checks[key]||[]).includes(0);setDetails[key]??={};setDetails[key][0]=data;checks[key]=[0];updateWorkoutExerciseFocus(key,{advanceAfterCompletion:!cardioWasComplete});saveSetDetails();saveChecks();if(cardioStopwatchSession?.exerciseKey===key){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}renderWorkout();syncWorkoutStateToWatch();close();showAppToast('Detalhes do cardio registrados.','success');promptFinishWhenComplete();
+  const cardioWasComplete=(checks[key]||[]).includes(0);setDetails[key]??={};setDetails[key][0]=data;checks[key]=[0];updateWorkoutExerciseFocus(key,{advanceAfterCompletion:!cardioWasComplete});saveSetDetails();saveChecks();refreshCompletedWorkoutSnapshot();if(cardioStopwatchSession?.exerciseKey===key){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}renderWorkout();syncWorkoutStateToWatch();close();showAppToast('Detalhes do cardio registrados.','success');promptFinishWhenComplete();
  };
  const unmark=modal.querySelector('.set-entry-unmark');if(unmark)unmark.onclick=()=>{checks[key]=(checks[key]||[]).filter(value=>value!==0);updateWorkoutExerciseFocus(key);saveChecks();renderWorkout();close();showAppToast('Registro desmarcado.');};
 }
@@ -2917,7 +2953,7 @@ function openSetCompletionDialog(key,n){
  if(unmark)unmark.onclick=()=>{
   checks[key]=(checks[key]||[]).filter(value=>value!==n);
   updateWorkoutExerciseFocus(key);
-  saveChecks();close();updateSetCompletionUI(key,n);syncWorkoutStateToWatch();
+  saveChecks();refreshCompletedWorkoutSnapshot();close();updateSetCompletionUI(key,n);syncWorkoutStateToWatch();
  };
 }
 
@@ -2928,7 +2964,7 @@ function renderWorkout(){
  const completedToday=workoutCompletedToday(current.id);
  $('#workout').classList.toggle('is-editing-workout',workoutEditMode);
  $('#workoutHead').innerHTML=`<div class="workout-title">
-  <small>${workoutWeekday(current.id)?`TREINO DE ${workoutWeekday(current.id).toUpperCase()} · `:''}${(current.duration||'~ 60 min').toUpperCase()}</small>
+  <small>${completedToday&&!workoutEditMode?'CONFERÊNCIA DO TREINO · CONCLUÍDO':workoutWeekday(current.id)?`TREINO DE ${workoutWeekday(current.id).toUpperCase()} · `:''}${(current.duration||'~ 60 min').toUpperCase()}</small>
   <div class="workout-name-row"><h2>${escapeHtml(workoutDisplayName(current))}</h2></div>
   <div class="workout-name-actions">
    ${completedToday&&!workoutEditMode?'<button type="button" id="restartCompletedWorkout" class="workout-mode-toggle">Reiniciar treino</button>':''}
@@ -2936,10 +2972,14 @@ function renderWorkout(){
    <button type="button" id="toggleWorkoutEdit" class="workout-mode-toggle ${workoutEditMode?'editing':''}">${workoutEditMode?'Concluir edição':'Editar treino'}</button>
   </div>
   <p><b>Grupos musculares:</b> ${escapeHtml(workoutMuscleSummary(current))}<br><br><b>Foco:</b> ${escapeHtml(current.focus)}</p>
-  ${!workoutEditMode&&workoutStopwatchSession?.workoutId===String(current.id)?`<section class="view-card activity-stopwatch-card workout-stopwatch-card is-running"><span class="eyebrow">TREINO EM ANDAMENTO</span><strong id="workoutStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(workoutStopwatchSession))}</strong><small>O cronômetro continua contando mesmo com a tela bloqueada ou ao trocar de tela.</small><button type="button" class="danger-btn workout-stopwatch-discard" id="workoutDiscardSession">Descartar cronômetro</button></section>`:''}
+  ${!workoutEditMode&&workoutStopwatchSession?.workoutId===String(current.id)?`<section class="view-card activity-stopwatch-card workout-stopwatch-card is-running"><span class="eyebrow">TREINO EM ANDAMENTO</span><strong id="workoutStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(workoutStopwatchSession))}</strong><small>O cronômetro continua contando mesmo com a tela bloqueada ou ao trocar de tela.</small><button type="button" class="danger-btn workout-stopwatch-discard" id="workoutDiscardSession">Descartar treino</button></section>`:''}
   ${!workoutEditMode?`<div class="workout-progress"><div><span>Progresso desta sessão</span><b>${doneCount}/${totalSets} itens</b></div><div class="mini-track"><i style="width:${totalSets?Math.min(100,doneCount/totalSets*100):0}%"></i></div></div>`:''}
   ${workoutEditMode?'<div class="workout-edit-hint">Organize seus exercícios: use as setas para alterar a posição ou remova os que não deseja. Para adicionar, use o botão ao final da lista.</div>':''}
  </div>`;
+ const finishWrap=$('#finishBtn')?.closest('.finish-wrap');
+ if(finishWrap)finishWrap.classList.toggle('hidden',completedToday&&!workoutEditMode);
+ if($('#finishBtn'))$('#finishBtn').textContent=completedToday?'Treino concluído':'Concluir treino';
+ if(workoutEditMode&&finishWrap)finishWrap.classList.remove('hidden');
  if(workoutEditMode){
   $('#exerciseList').innerHTML=`<div class="exercise-editor-list">${current.items.map((item,index)=>`<article class="exercise-editor-row" data-uid="${item.uid}">
    <span class="exercise-editor-position">${String(index+1).padStart(2,'0')}</span>
@@ -3006,7 +3046,7 @@ function renderWorkout(){
   showAppDialog({title:'Descartar sessão de cardio?',message:`O tempo e os detalhes ainda não salvos de “${sessionName}” serão descartados. Nenhum registro será adicionado ao histórico.`,confirmLabel:'Descartar sessão',cancelLabel:'Continuar sessão',onConfirm:()=>{cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();renderWorkout();showAppToast('Sessão de cardio descartada.','success');}});
  });
  const discardWorkoutStopwatch=$('#workoutDiscardSession');
- if(discardWorkoutStopwatch)discardWorkoutStopwatch.onclick=()=>showAppDialog({title:'Descartar cronômetro do treino?',message:'O tempo desta sessão não será registrado. As séries já marcadas e os registros individuais salvos serão preservados.',confirmLabel:'Descartar cronômetro',cancelLabel:'Continuar treino',onConfirm:()=>{workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();workoutStartedAt=null;renderWorkout();showAppToast('Cronômetro do treino descartado.','success');}});
+ if(discardWorkoutStopwatch)discardWorkoutStopwatch.onclick=()=>discardWorkoutSession(current.id);
  document.querySelectorAll('[data-rest]').forEach(btn=>btn.onclick=()=>startTimer(Number(btn.dataset.rest)));
  document.querySelectorAll('[data-remove-exercise]').forEach(btn=>btn.onclick=()=>removeExercise(btn.dataset.removeExercise));
  document.querySelectorAll('[data-move-exercise]').forEach(btn=>btn.onclick=()=>moveExercise(btn.dataset.key,btn.dataset.moveExercise));
