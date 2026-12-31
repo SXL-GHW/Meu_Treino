@@ -466,9 +466,6 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession) {
                 awaitingExerciseStart = false
             ))
             TrainingSessionService.sync(context)
-        } else if (!current.awaitingExerciseStart) {
-            WatchStateStore.setLocalWorkout(context, current.copy(awaitingExerciseStart = true))
-            TrainingSessionService.sync(context)
         }
     }
     val restRemaining = session.restEndAtMs
