@@ -54,6 +54,8 @@ data class WatchSnapshot(
     val todayWorkoutId: String? = null,
     val workout: WatchWorkoutSession? = null,
     val activity: WatchActivitySession? = null,
+    val accentColor: String = "#4F8CFF",
+    val themeMode: String = "dark",
     val updatedAtMs: Long = 0L
 )
 
@@ -75,6 +77,8 @@ object WatchStateStore {
             todayWorkoutId = catalog?.let(::parseTodayWorkoutId),
             workout = workout?.let(::parseWorkoutSession),
             activity = activity?.let(::parseActivitySession),
+            accentColor = catalog?.let(::parseAccentColor) ?: "#4F8CFF",
+            themeMode = catalog?.let(::parseThemeMode) ?: "dark",
             updatedAtMs = System.currentTimeMillis()
         )
     }
@@ -87,22 +91,38 @@ object WatchStateStore {
                 state.value = state.value.copy(
                     workouts = parseCatalogWorkouts(json),
                     todayWorkoutId = parseTodayWorkoutId(json),
+                    accentColor = parseAccentColor(json),
+                    themeMode = parseThemeMode(json),
                     updatedAtMs = System.currentTimeMillis()
                 )
             }
             "/meutreino/workout" -> {
-                prefs.edit().putString(KEY_WORKOUT, json).apply()
-                state.value = state.value.copy(
-                    workout = parseWorkoutSession(json),
-                    updatedAtMs = System.currentTimeMillis()
-                )
+                val incoming = parseWorkoutSession(json)
+                val explicitClear = try { JSONObject(json).optBoolean("clear", false) } catch (_: Exception) { false }
+                if (incoming != null || explicitClear || state.value.workout?.active != true) {
+                    prefs.edit().apply {
+                        if (incoming == null && explicitClear) remove(KEY_WORKOUT) else putString(KEY_WORKOUT, json)
+                    }.apply()
+                    state.value = state.value.copy(
+                        workout = incoming,
+                        updatedAtMs = System.currentTimeMillis()
+                    )
+                }
             }
             "/meutreino/activity" -> {
-                prefs.edit().putString(KEY_ACTIVITY, json).apply()
-                state.value = state.value.copy(
-                    activity = parseActivitySession(json),
-                    updatedAtMs = System.currentTimeMillis()
-                )
+                val incoming = parseActivitySession(json)
+                val explicitClear = try { JSONObject(json).optBoolean("clear", false) } catch (_: Exception) { false }
+                // Ignore empty phone snapshots while a watch-started activity is active.
+                // A deliberate discard carries clear=true; a completed activity carries finishedAtMs.
+                if (incoming != null || explicitClear || state.value.activity?.active != true) {
+                    prefs.edit().apply {
+                        if (incoming == null && explicitClear) remove(KEY_ACTIVITY) else putString(KEY_ACTIVITY, json)
+                    }.apply()
+                    state.value = state.value.copy(
+                        activity = incoming,
+                        updatedAtMs = System.currentTimeMillis()
+                    )
+                }
             }
         }
     }
@@ -157,6 +177,15 @@ object WatchStateStore {
     private fun parseTodayWorkoutId(raw: String): String? = try {
         JSONObject(raw).optString("todayWorkoutId").takeIf { it.isNotBlank() && it != "null" }
     } catch (_: Exception) { null }
+
+    private fun parseAccentColor(raw: String): String = try {
+        val value = JSONObject(raw).optString("accentColor", "#4F8CFF")
+        if (Regex("^#[0-9A-Fa-f]{6}$").matches(value)) value else "#4F8CFF"
+    } catch (_: Exception) { "#4F8CFF" }
+
+    private fun parseThemeMode(raw: String): String = try {
+        if (JSONObject(raw).optString("themeMode").equals("light", true)) "light" else "dark"
+    } catch (_: Exception) { "dark" }
 
     private fun parseWorkout(item: JSONObject): WatchWorkout {
         val items = item.optJSONArray("items") ?: JSONArray()
