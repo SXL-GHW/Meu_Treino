@@ -21,7 +21,7 @@ for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandIn
 
 cpSync(wearSource, wearTarget, { recursive: true });
 
-// O APK Wear OS usa a mesma arte oficial do aplicativo do celular.
+// O ícone copiado é um fallback; PrepareAndroidIcons.java aplica a marca monocromática específica do Wear OS.
 const watchIconBase64 = resolve(wearTarget, 'icons/ic_launcher.png.b64');
 if (!existsSync(watchIconBase64)) throw new Error('Ícone oficial do Meu Treino ausente em wear/icons/.');
 const watchIconDir = resolve(wearTarget, 'src/main/res/mipmap-nodpi');

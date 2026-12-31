@@ -1,4 +1,5 @@
 import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -71,9 +72,47 @@ public final class PrepareAndroidIcons {
             }
         }
 
+        Path wearIconDir = root.resolve("android/wear/src/main/res/mipmap-nodpi");
+        Files.createDirectories(wearIconDir);
+        BufferedImage wearIcon = renderWearLauncherIcon(512);
+        writePng(wearIconDir.resolve("ic_launcher.png"), wearIcon);
+        writePng(wearIconDir.resolve("ic_launcher_round.png"), wearIcon);
+
         System.out.println("Ícones Meu Treino aplicados nas densidades Android.");
         System.out.println("Ícone adaptativo e monocromático Android 13+ configurados.");
         System.out.println("Telas de abertura atualizadas: " + splashCount);
+    }
+
+    private static BufferedImage renderWearLauncherIcon(int size) {
+        BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = qualityGraphics(out);
+        g.setComposite(AlphaComposite.Src);
+        g.setColor(new Color(0, 0, 0, 0));
+        g.fillRect(0, 0, size, size);
+        g.setComposite(AlphaComposite.SrcOver);
+        g.setColor(BRAND_BACKGROUND);
+        g.fill(new Ellipse2D.Double(size * 0.035, size * 0.035, size * 0.93, size * 0.93));
+        g.setColor(new Color(255, 255, 255, 52));
+        g.setStroke(new BasicStroke(size * 0.012f));
+        g.draw(new Ellipse2D.Double(size * 0.065, size * 0.065, size * 0.87, size * 0.87));
+
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(size * 0.055f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine((int)(size * 0.20), (int)(size * 0.50), (int)(size * 0.80), (int)(size * 0.50));
+        int plateWidth = (int)(size * 0.045);
+        g.fillRoundRect((int)(size * 0.13), (int)(size * 0.31), plateWidth, (int)(size * 0.38), plateWidth, plateWidth);
+        g.fillRoundRect((int)(size * 0.19), (int)(size * 0.37), plateWidth, (int)(size * 0.26), plateWidth, plateWidth);
+        g.fillRoundRect((int)(size * 0.80), (int)(size * 0.37), plateWidth, (int)(size * 0.26), plateWidth, plateWidth);
+        g.fillRoundRect((int)(size * 0.86), (int)(size * 0.31), plateWidth, (int)(size * 0.38), plateWidth, plateWidth);
+
+        g.setStroke(new BasicStroke(size * 0.052f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int[] xs = {(int)(size * 0.31), (int)(size * 0.405), (int)(size * 0.465),
+            (int)(size * 0.515), (int)(size * 0.565), (int)(size * 0.625), (int)(size * 0.70)};
+        int[] ys = {(int)(size * 0.50), (int)(size * 0.50), (int)(size * 0.34),
+            (int)(size * 0.68), (int)(size * 0.42), (int)(size * 0.50), (int)(size * 0.50)};
+        for (int i = 0; i < xs.length - 1; i++) g.drawLine(xs[i], ys[i], xs[i + 1], ys[i + 1]);
+        g.dispose();
+        return out;
     }
 
     private static BufferedImage renderSquareIcon(BufferedImage source, int size) {

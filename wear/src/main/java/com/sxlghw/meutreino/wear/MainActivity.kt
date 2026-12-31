@@ -14,9 +14,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,8 +31,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.VerticalPager
@@ -81,17 +92,18 @@ private fun MeuTreinoWatchApp() {
     val activeActivity = snapshot.activity
     val accent = parseWatchColor(snapshot.accentColor)
     val light = snapshot.themeMode == "light"
-    val background = if (light) Color(0xFFF1F4F8) else Color(0xFF05070B)
+    val background = if (light) Color(0xFFF1F4F8) else Color.Black
     val surface = if (light) Color.White else Color(0xFF171C25)
     val foreground = if (light) Color(0xFF111827) else Color(0xFFF4F6FA)
     val muted = if (light) Color(0xFF5D6675) else Color(0xFFAAB3C2)
+    val accentOn = contrastOn(accent)
     val colors = MaterialTheme.colorScheme.copy(
         primary = accent,
-        onPrimary = Color.White,
+        onPrimary = accentOn,
         primaryContainer = accent.copy(alpha = 0.18f),
         onPrimaryContainer = accent,
         secondary = accent,
-        onSecondary = Color.White,
+        onSecondary = accentOn,
         background = background,
         onBackground = foreground,
         surfaceContainer = surface,
@@ -169,7 +181,10 @@ private fun HomePager(snapshot: WatchSnapshot) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("MEU TREINO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WatchBrandMark(Modifier.size(22.dp, 14.dp))
+                    Text("MEU TREINO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                }
                 Text("Treino de hoje", fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Button(
                     onClick = {
@@ -300,18 +315,72 @@ private fun WatchInfoCard(content: @Composable ColumnScope.() -> Unit) {
 
 
 @Composable
+private fun WorkoutOverview(session: WatchWorkoutSession) {
+    val totalSets = session.items.sumOf { it.series }
+    val completedSets = session.items.sumOf { it.doneSets.distinct().size }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 13.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            WatchBrandMark(Modifier.size(22.dp, 14.dp))
+            Text("MEU TREINO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        }
+        Text(session.workoutName, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(session.items.size.toString() + " exercícios · " + totalSets.toString() + " séries",
+            fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        session.items.forEachIndexed { index, item ->
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(horizontal = 9.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Box(
+                    modifier = Modifier.size(24.dp).clip(RoundedCornerShape(9.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text((index + 1).toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(item.name, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Start)
+                    Text(item.series.toString() + "×" + item.reps +
+                        (if (item.load.isNotBlank()) " · " + item.load else ""),
+                        fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(item.doneSets.distinct().size.toString() + "/" + item.series.toString(),
+                    fontSize = 9.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(completedSets.toString() + "/" + totalSets.toString() + " séries concluídas",
+            fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Deslize para a esquerda para executar.",
+            fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
 private fun WorkoutPager(workout: WatchWorkoutSession) {
     val context = LocalContext.current
     val snapshot by WatchStateStore.state.collectAsState()
     val session = snapshot.workout ?: workout
 
-    val horizontalState = rememberPagerState(initialPage = 1, pageCount = { 3 })
+    val horizontalState = rememberPagerState(initialPage = 1, pageCount = { 4 })
     LaunchedEffect(session.exerciseIndex) {
         horizontalState.animateScrollToPage(1)
     }
     HorizontalPager(state = horizontalState, modifier = Modifier.fillMaxSize()) { page ->
         when (page) {
-            0 -> WorkoutFinishOptions(
+            0 -> WorkoutOverview(session)
+            1 -> WorkoutVerticalPages(session)
+            2 -> ExerciseDetails(session)
+            else -> WorkoutFinishOptions(
                 onFinish = {
                     WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
                     TrainingSessionService.stop(context)
@@ -323,8 +392,6 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                     WatchStateStore.clearLocalWorkout(context)
                 }
             )
-            1 -> WorkoutVerticalPages(session)
-            else -> ExerciseDetails(session)
         }
     }
 }
@@ -393,7 +460,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
         ?.let { ((it - now).coerceAtLeast(0L) / 1000L).toInt() }
         ?: if (session.restPaused) session.restRemainingSeconds else 0
     val nextSet = (0 until item.series).firstOrNull { it !in item.doneSets }
-    val preferenceKey = "started_${session.workoutId}_${session.startedAtMs}_$index"
+    val preferenceKey = "started_" + session.workoutId + "_" + session.startedAtMs + "_" + index
     val exerciseStarted = remember(session.workoutId, session.startedAtMs, index) {
         mutableStateOf(
             context.getSharedPreferences("meu_treino_watch_ui", Context.MODE_PRIVATE)
@@ -401,18 +468,92 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
         )
     }
 
+    val adjustRest: (Int) -> Unit = { deltaSeconds ->
+        val current = WatchStateStore.state.value.workout ?: session
+        val nowMs = System.currentTimeMillis()
+        if (current.restPaused) {
+            WatchStateStore.setLocalWorkout(
+                context,
+                current.copy(restRemainingSeconds = (current.restRemainingSeconds + deltaSeconds).coerceAtLeast(0))
+            )
+        } else {
+            val target = ((current.restEndAtMs ?: nowMs) + deltaSeconds * 1000L).coerceAtLeast(nowMs)
+            WatchStateStore.setLocalWorkout(
+                context,
+                current.copy(restEndAtMs = target, restPaused = false, restRemainingSeconds = 0)
+            )
+        }
+        TrainingSessionService.sync(context)
+    }
+
+    val toggleRestPause: () -> Unit = {
+        val current = WatchStateStore.state.value.workout ?: session
+        val nowMs = System.currentTimeMillis()
+        if (current.restPaused) {
+            val remaining = current.restRemainingSeconds.coerceAtLeast(0)
+            WatchStateStore.setLocalWorkout(
+                context,
+                current.copy(restEndAtMs = nowMs + remaining * 1000L, restPaused = false, restRemainingSeconds = 0)
+            )
+            WearCommandSender.send(context, JSONObject().put("action", "resume_rest"))
+        } else {
+            val remaining = (((current.restEndAtMs ?: nowMs) - nowMs).coerceAtLeast(0L) / 1000L).toInt()
+            WatchStateStore.setLocalWorkout(
+                context,
+                current.copy(restEndAtMs = null, restPaused = true, restRemainingSeconds = remaining)
+            )
+            WearCommandSender.send(context, JSONObject().put("action", "pause_rest"))
+        }
+        TrainingSessionService.sync(context)
+    }
+
+    val skipRest: () -> Unit = {
+        val current = WatchStateStore.state.value.workout ?: session
+        val currentItem = current.items.getOrNull(current.exerciseIndex)
+        val exerciseCompleted = currentItem != null &&
+            currentItem.doneSets.distinct().size >= currentItem.series
+        val shouldAdvance = exerciseCompleted && current.exerciseIndex < current.items.lastIndex
+        WatchStateStore.setLocalWorkout(
+            context,
+            current.copy(
+                exerciseIndex = if (shouldAdvance) current.exerciseIndex + 1 else current.exerciseIndex,
+                restEndAtMs = null,
+                restPaused = false,
+                restRemainingSeconds = 0
+            )
+        )
+        TrainingSessionService.sync(context)
+        WearCommandSender.send(context, JSONObject().put("action", "skip_rest"))
+        if (shouldAdvance) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                WearCommandSender.send(context, JSONObject().put("action", "next_exercise"))
+            }, 450L)
+        }
+    }
+
     VerticalPager(state = verticalState, modifier = Modifier.fillMaxSize()) { page ->
         if (page == 0) {
-            if (!exerciseStarted.value) {
+            if (isResting) {
+                RestTimerScreen(
+                    item = item,
+                    session = session,
+                    remainingSeconds = restRemaining,
+                    onAdjust = adjustRest,
+                    onTogglePause = toggleRestPause,
+                    onSkip = skipRest
+                )
+            } else if (!exerciseStarted.value) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically)
                 ) {
-                    Text("EXERCÍCIO ${index + 1} DE ${session.items.size}", fontSize = 9.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("EXERCÍCIO " + (index + 1).toString() + " DE " + session.items.size.toString(),
+                        fontSize = 9.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text(item.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text("${item.series} séries × ${item.reps}", fontSize = 13.sp, textAlign = TextAlign.Center)
-                    if (item.load.isNotBlank()) Text("Carga: ${item.load}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(item.series.toString() + " séries × " + item.reps, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    if (item.load.isNotBlank()) Text("Carga: " + item.load, fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(
                         onClick = {
                             context.getSharedPreferences("meu_treino_watch_ui", Context.MODE_PRIVATE)
@@ -421,103 +562,28 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Iniciar exercício", fontSize = 12.sp) }
-                    Text("Deslize para os detalhes", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Séries para cima · lista para a direita", fontSize = 8.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
-                ) {
-                    Text(formatClock(elapsed), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("${index + 1}/${session.items.size} · ${session.workoutName}", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-
-                    if (nextSet != null) {
-                        Text("SÉRIE ${nextSet + 1}/${item.series}", fontSize = 22.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("${item.reps} repetições", fontSize = 10.sp)
-                        if (item.load.isNotBlank()) Text("Carga: ${item.load}", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        Text("EXERCÍCIO CONCLUÍDO", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                ExerciseSetScreen(
+                    item = item,
+                    index = index,
+                    totalExercises = session.items.size,
+                    elapsedSeconds = elapsed,
+                    nextSet = nextSet,
+                    onCompleteSet = { if (nextSet != null) completeSeries(context, session, index, nextSet) },
+                    onFinishWorkout = {
+                        WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
+                        TrainingSessionService.stop(context)
+                        WatchStateStore.clearLocalWorkout(context)
                     }
-
-                    if (isResting) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(if (session.restPaused) "DESCANSO PAUSADO" else "DESCANSO", fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Text(formatClock(restRemaining), fontSize = 16.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                        Button(
-                            onClick = {
-                                val current = WatchStateStore.state.value.workout ?: session
-                                val nowMs = System.currentTimeMillis()
-                                if (current.restPaused) {
-                                    val remaining = current.restRemainingSeconds.coerceAtLeast(0)
-                                    WatchStateStore.setLocalWorkout(context, current.copy(
-                                        restEndAtMs = nowMs + remaining * 1000L,
-                                        restPaused = false,
-                                        restRemainingSeconds = 0
-                                    ))
-                                    WearCommandSender.send(context, JSONObject().put("action", "resume_rest"))
-                                } else {
-                                    val remaining = (((current.restEndAtMs ?: nowMs) - nowMs).coerceAtLeast(0L) / 1000L).toInt()
-                                    WatchStateStore.setLocalWorkout(context, current.copy(
-                                        restEndAtMs = null,
-                                        restPaused = true,
-                                        restRemainingSeconds = remaining
-                                    ))
-                                    WearCommandSender.send(context, JSONObject().put("action", "pause_rest"))
-                                }
-                                TrainingSessionService.sync(context)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (session.restPaused) "Retomar descanso" else "Pausar descanso", fontSize = 9.sp) }
-                        Button(
-                            onClick = {
-                                val current = WatchStateStore.state.value.workout ?: session
-                                val currentItem = current.items.getOrNull(current.exerciseIndex)
-                                val exerciseCompleted = currentItem != null &&
-                                    currentItem.doneSets.distinct().size >= currentItem.series
-                                val shouldAdvance = exerciseCompleted && current.exerciseIndex < current.items.lastIndex
-                                WatchStateStore.setLocalWorkout(context, current.copy(
-                                    exerciseIndex = if (shouldAdvance) current.exerciseIndex + 1 else current.exerciseIndex,
-                                    restEndAtMs = null,
-                                    restPaused = false,
-                                    restRemainingSeconds = 0
-                                ))
-                                TrainingSessionService.sync(context)
-                                WearCommandSender.send(context, JSONObject().put("action", "skip_rest"))
-                                if (shouldAdvance) {
-                                    Handler(Looper.getMainLooper()).postDelayed({
-                                        WearCommandSender.send(context, JSONObject().put("action", "next_exercise"))
-                                    }, 450L)
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Pular descanso", fontSize = 9.sp) }
-                    } else if (nextSet != null) {
-                        Spacer(Modifier.height(4.dp))
-                        Button(
-                            onClick = { completeSeries(context, session, index, nextSet) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(if (item.kind == "cardio") "Concluir cardio" else "Concluir série ${nextSet + 1}", fontSize = 12.sp)
-                        }
-                    } else if (index == session.items.lastIndex) {
-                        Button(
-                            onClick = {
-                                WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
-                                TrainingSessionService.stop(context)
-                                WatchStateStore.clearLocalWorkout(context)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Concluir treino", fontSize = 12.sp) }
-                    } else {
-                        Text("Próximo exercício em preparação…", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text("↑ Séries · ← Detalhes", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                )
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 13.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 13.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -526,16 +592,164 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                 repeat(item.series) { seriesIndex ->
                     val done = seriesIndex in item.doneSets
                     Text(
-                        "${if (done) "✓" else "○"} Série ${seriesIndex + 1} · ${item.reps}${if (item.load.isNotBlank()) " · ${item.load}" else ""}",
-                        fontSize = 10.sp,
-                        textAlign = TextAlign.Center
+                        (if (done) "✓" else "○") + " Série " + (seriesIndex + 1).toString() + " · " + item.reps +
+                            (if (item.load.isNotBlank()) " · " + item.load else ""),
+                        fontSize = 10.sp, textAlign = TextAlign.Center
                     )
                 }
-                Text("Deslize para baixo para voltar.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Deslize para baixo para voltar.", fontSize = 8.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
+
+@Composable
+private fun ExerciseSetScreen(
+    item: WatchExercise,
+    index: Int,
+    totalExercises: Int,
+    elapsedSeconds: Int,
+    nextSet: Int?,
+    onCompleteSet: () -> Unit,
+    onFinishWorkout: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+    ) {
+        Text((index + 1).toString() + "/" + totalExercises.toString(), fontSize = 9.sp,
+            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text(item.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(
+            if (nextSet != null) "Série " + (nextSet + 1).toString() + " de " + item.series.toString() else "Exercício concluído",
+            fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            WatchMetricCard("CARGA", item.load.ifBlank { if (item.bodyweight) "Corporal" else "—" }, Modifier.weight(1f))
+            WatchMetricCard("REPS", item.reps, Modifier.weight(1f))
+        }
+        if (nextSet != null) {
+            Button(onClick = onCompleteSet, modifier = Modifier.fillMaxWidth()) {
+                Text(if (item.kind == "cardio") "Concluir cardio" else "Concluir série", fontSize = 11.sp)
+            }
+        } else if (index == totalExercises - 1) {
+            Button(onClick = onFinishWorkout, modifier = Modifier.fillMaxWidth()) {
+                Text("Concluir treino", fontSize = 11.sp)
+            }
+        } else {
+            Text("Próximo exercício em preparação…", fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Lista · deslize para a direita", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WatchMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(17.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = 7.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(label, fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+        Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+private fun RestTimerScreen(
+    item: WatchExercise,
+    session: WatchWorkoutSession,
+    remainingSeconds: Int,
+    onAdjust: (Int) -> Unit,
+    onTogglePause: () -> Unit,
+    onSkip: () -> Unit
+) {
+    val nextSet = (0 until item.series).firstOrNull { it !in item.doneSets }
+    val nextExercise = session.items.getOrNull(session.exerciseIndex + 1)
+    val progress = if (item.restSeconds > 0) {
+        (remainingSeconds.toFloat() / item.restSeconds.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)
+    ) {
+        Text("DESCANSO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RestAdjustButton("−15 s") { onAdjust(-15) }
+            Box(modifier = Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+                    val stroke = 8.dp.toPx()
+                    val diameter = minOf(size.width, size.height) - stroke
+                    val origin = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                    val ringSize = Size(diameter, diameter)
+                    drawArc(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                        startAngle = -90f, sweepAngle = 360f, useCenter = false,
+                        topLeft = origin, size = ringSize, style = Stroke(width = stroke)
+                    )
+                    if (progress > 0f) {
+                        drawArc(
+                            color = MaterialTheme.colorScheme.primary,
+                            startAngle = -90f, sweepAngle = 360f * progress, useCenter = false,
+                            topLeft = origin, size = ringSize,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text(remainingSeconds.toString(), fontSize = 29.sp, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface)
+                    Text("seg", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            RestAdjustButton("+15 s") { onAdjust(15) }
+        }
+        Text(
+            if (nextSet != null) "Próxima série " + (nextSet + 1).toString()
+            else if (nextExercise != null) "Próximo: " + nextExercise.name
+            else "Último exercício",
+            fontSize = 9.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+        )
+        Text(
+            if (session.restPaused) "Descanso pausado" else "Prepare-se para continuar",
+            fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Button(onClick = onTogglePause, modifier = Modifier.weight(1f)) {
+                Text(if (session.restPaused) "Retomar" else "Pausar", fontSize = 9.sp)
+            }
+            Button(onClick = onSkip, modifier = Modifier.weight(1f)) {
+                Text("Pular", fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestAdjustButton(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(34.dp).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, fontSize = 7.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    }
+}
+
 
 
 @Composable
@@ -625,6 +839,32 @@ private fun ActivityScreen(activity: WatchActivitySession) {
             }
         }
     }
+}
+
+
+@Composable
+private fun WatchBrandMark(modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(modifier = modifier) {
+        val stroke = 2.5.dp.toPx()
+        val midY = size.height / 2f
+        val cap = StrokeCap.Round
+        drawLine(accent, Offset(size.width * 0.13f, midY), Offset(size.width * 0.87f, midY), stroke, cap)
+        drawLine(accent, Offset(size.width * 0.16f, size.height * 0.18f), Offset(size.width * 0.16f, size.height * 0.82f), stroke * 1.7f, cap)
+        drawLine(accent, Offset(size.width * 0.24f, size.height * 0.27f), Offset(size.width * 0.24f, size.height * 0.73f), stroke * 1.5f, cap)
+        drawLine(accent, Offset(size.width * 0.76f, size.height * 0.27f), Offset(size.width * 0.76f, size.height * 0.73f), stroke * 1.5f, cap)
+        drawLine(accent, Offset(size.width * 0.84f, size.height * 0.18f), Offset(size.width * 0.84f, size.height * 0.82f), stroke * 1.7f, cap)
+        drawLine(accent, Offset(size.width * 0.34f, midY), Offset(size.width * 0.43f, midY), stroke, cap)
+        drawLine(accent, Offset(size.width * 0.43f, midY), Offset(size.width * 0.49f, size.height * 0.08f), stroke, cap)
+        drawLine(accent, Offset(size.width * 0.49f, size.height * 0.08f), Offset(size.width * 0.55f, size.height * 0.92f), stroke, cap)
+        drawLine(accent, Offset(size.width * 0.55f, size.height * 0.92f), Offset(size.width * 0.61f, midY), stroke, cap)
+        drawLine(accent, Offset(size.width * 0.61f, midY), Offset(size.width * 0.70f, midY), stroke, cap)
+    }
+}
+
+private fun contrastOn(color: Color): Color {
+    val luminance = 0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
+    return if (luminance >= 0.58f) Color(0xFF10151D) else Color.White
 }
 
 private fun parseWatchColor(value: String): Color = try {
