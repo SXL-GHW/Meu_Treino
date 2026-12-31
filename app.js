@@ -1277,6 +1277,17 @@ function finishWorkoutFromWatch(command){
  });
  activityLog=saveResult.records;
  localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+ exerciseSnapshot.forEach(item=>{
+  const series=Array.isArray(item.sets)?item.sets:[];
+  checks[item.uid]=series.map(row=>Number(row.series)-1).filter(index=>Number.isInteger(index)&&index>=0);
+  setDetails[item.uid]=Object.fromEntries(series.map(row=>[Number(row.series)-1,{
+   reps:String(row.reps||item.reps||''),
+   load:row.load===null||row.load===undefined?null:Number(row.load),
+   bodyweight:row.bodyweight===true,
+   updatedAt:new Date(finishedAtMs).toISOString()
+  }]).filter(([index])=>Number.isInteger(index)&&index>=0));
+ });
+ saveChecks();saveSetDetails();
  if(!completed.includes(workoutId))completed.push(workoutId);
  localStorage.setItem('doneDays',JSON.stringify(completed));
  const updatedSessions=[...new Set([...importedSessions,sessionId])].slice(-120);
@@ -2284,6 +2295,7 @@ function renderHome(){
  const done=completed.filter(id=>workouts.some(w=>w.id===id)).length;
  const planContext=planDayContext(now);
  const todayWorkout=planContext.active?getWorkout(weekSchedule[planContext.weekdayIndex]):null;
+ const todayWorkoutCompleted=!!todayWorkout&&activityLog.some(row=>row.kind==='workout'&&String(row.workoutId)===String(todayWorkout.id)&&activityDateKey(row.date)===localDateValue(now)&&row.isExtraSession!==true);
  const todayIsRest=planContext.active&&!todayWorkout;
  const percent=workouts.length?Math.round(done/workouts.length*100):0;
  const weightPoints=weightLog.slice(-12).map(item=>({x:`S${item.week}`,y:item.weight}));
@@ -2502,7 +2514,7 @@ function renderHome(){
    <div class="home-today-head"><span class="home-today-icon">${tileIcon.treino}</span><small>${todayWorkout?(completed.includes(todayWorkout.id)?'TREINO DE HOJE · CONCLUÍDO':'TREINO DE HOJE'):todayIsRest?'DIA DE RECUPERAÇÃO':planContext.finished?'PLANO CONCLUÍDO':planContext.started?'PLANO':'PLANO A INICIAR'}</small><span class="home-today-day">${planContext.active?`DIA ${planContext.dayNumber} · ${planContext.weekday.toUpperCase()}`:planContext.finished?'PERÍODO FINALIZADO':`INÍCIO ${dateLabel(planContext.startDate)}`}</span></div><h2 class="home-today-name">${escapeHtml(todayWorkout?workoutDisplayName(todayWorkout):todayIsRest?'Dia de descanso':planContext.finished?'Seu período de treino foi concluído':'Seu plano ainda não começou')}</h2>
    ${todayWorkout?`<div class="home-today-muscles"><strong>GRUPOS MUSCULARES</strong><span>${escapeHtml(workoutMuscleSummary(todayWorkout))}</span></div>`:''}
    <div class="home-today-meta"><span><b>${todayWorkout?.items.length||0}</b> exercícios</span><span><b>◷</b> ${escapeHtml(todayWorkout?.duration||'Recuperação / planejamento')}</span></div>
-   <button class="home-today-cta" type="button" data-home-start>${todayWorkout?'Iniciar treino':todayIsRest?'Ver programação':workouts.length?'Ver programação':'Gerar treino'}</button>
+   <button class="home-today-cta" type="button" data-home-start>${todayWorkout?(todayWorkoutCompleted?'Conferir treino':'Iniciar treino'):todayIsRest?'Ver programação':workouts.length?'Ver programação':'Gerar treino'}</button>
   </section>
   ${homeEnergyCard}
   <section class="home-section home-week-summary">
@@ -2521,7 +2533,7 @@ function renderHome(){
    <div class="home-period-energy"><span><b>${formatKcal(monthIntake)}</b><small>Calorias ingeridas</small></span><span><b>${formatKcal(monthTotalBurn)}</b><small>Gasto energético total</small></span></div><p class="note">Meta mensal estimada a partir dos ${prefs.days||4} dias de treino por semana configurados.</p>
   </section>
   <section class="home-section home-evolution-card home-evolution-combined-card"><div class="home-section-head"><div><span class="eyebrow">EVOLUÇÃO CORPORAL</span><h2>Peso e medidas</h2></div></div><div class="home-evolution-metric-block"><h3>Peso</h3><div class="home-evolution-summary"><div><span>Último registro</span><strong>${lastWeight?fmtKg(lastWeight):'—'}</strong></div><div><span>Variação total</span><strong>${weightLog.length>1?(weightDelta>0?'+':'')+weightDelta.toFixed(1).replace('.',',')+' kg':'—'}</strong></div></div>${trendChart(weightPoints,'home-weight-chart','Registre seu peso semanal para visualizar o gráfico de evolução.')}</div><div class="home-evolution-metric-block home-evolution-measures"><div class="home-section-head home-evolution-subhead"><h3>Medidas corporais</h3></div><div class="home-measure-select-block">${appSelectMarkup('homeMeasureMetric','Medida exibida',selectedMeasure,measureOptions.map(([value,label])=>({value,label})))}</div><div class="home-evolution-summary" id="homeMeasureSummary"><div><span>Último registro</span><strong>${lastMeasure?lastMeasure.toLocaleString('pt-BR',{maximumFractionDigits:1})+' cm':'—'}</strong></div><div><span>Variação total</span><strong>${measurePoints.length>1?(measureDelta>0?'+':'')+measureDelta.toFixed(1).replace('.',',')+' cm':'—'}</strong></div></div><div id="homeMeasureChart">${trendChart(measurePoints,'home-measure-chart',`Registre ${measureOptions.find(([key])=>key===selectedMeasure)?.[1].toLowerCase()||'medidas'} em semanas diferentes para visualizar a evolução.`)}</div></div></section>`;
- document.querySelectorAll('[data-home-start]').forEach(btn=>btn.onclick=()=>todayWorkout?openWorkout(todayWorkout.id,{planSlotIndex:planContext.weekdayIndex,startTimer:true}):todayIsRest||planContext.finished||!planContext.started?showMain('treinos'):openGeneratorFromHome);
+ document.querySelectorAll('[data-home-start]').forEach(btn=>btn.onclick=()=>todayWorkout?openWorkout(todayWorkout.id,{planSlotIndex:planContext.weekdayIndex,startTimer:!todayWorkoutCompleted}):todayIsRest||planContext.finished||!planContext.started?showMain('treinos'):openGeneratorFromHome);
  document.querySelectorAll('[data-generate-plan]').forEach(btn=>btn.onclick=openGeneratorFromHome);
  bindAppSelects();
  const measureSelect=$('#homeMeasureMetric');
@@ -2539,6 +2551,33 @@ function openGeneratorFromHome(){
  requestAnimationFrame(()=>openWorkoutGeneratorModal());
 }
 function getWorkout(id){return workouts.find(w=>w.id===id);}
+function workoutCompletedToday(id,date=localDateValue()){
+ return activityLog.some(row=>row.kind==='workout'&&String(row.workoutId)===String(id)&&activityDateKey(row.date)===date&&row.isExtraSession!==true);
+}
+function restartCompletedWorkout(id){
+ const target=getWorkout(id);if(!target)return;
+ showAppDialog({
+  title:'Reiniciar treino?',
+  message:'O registro planejado de hoje será retirado do histórico, as séries concluídas serão desmarcadas e o treino voltará ao estado inicial. As cargas e repetições configuradas para os exercícios serão preservadas.',
+  confirmLabel:'Reiniciar treino',
+  cancelLabel:'Manter concluído',
+  onConfirm:()=>{
+   target.items.forEach(item=>{checks[item.uid]=[];delete setDetails[item.uid];});
+   saveChecks();saveSetDetails();
+   completed=completed.filter(value=>String(value)!==String(id));
+   localStorage.setItem('doneDays',JSON.stringify(completed));
+   activityLog=activityLog.filter(row=>!(row.kind==='workout'&&String(row.workoutId)===String(id)&&activityDateKey(row.date)===localDateValue()&&row.isExtraSession!==true));
+   localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+   if(workoutStopwatchSession?.workoutId===String(id)){workoutStopwatchSession=null;workoutStartedAt=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();}
+   if(cardioStopwatchSession?.workoutId===String(id)){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}
+   if(!$('#timer').classList.contains('hidden'))skipTimer();
+   try{localStorage.removeItem('watchWorkoutPositionV1');}catch{}
+   current=null;currentPlanSlotIndex=null;finishPromptShown=false;
+   showMain('inicio');renderHome();
+   showAppToast('Treino reiniciado. Você já pode iniciar uma nova sessão.','success');
+  }
+ });
+}
 function setExerciseSettings(item,seriesValue,repsValue){
  const sets=Math.max(1,Math.min(10,Math.round(Number(seriesValue)||1)));
  const reps=String(repsValue??'').trim().slice(0,24);
@@ -2868,11 +2907,13 @@ function renderWorkout(){
  if(!current)return;
  const doneCount=current.items.reduce((n,item)=>n+(checks[item.uid]||[]).length,0);
  const totalSets=current.items.reduce((n,item)=>n+effectiveSeries(item),0);
+ const completedToday=workoutCompletedToday(current.id);
  $('#workout').classList.toggle('is-editing-workout',workoutEditMode);
  $('#workoutHead').innerHTML=`<div class="workout-title">
   <small>${workoutWeekday(current.id)?`TREINO DE ${workoutWeekday(current.id).toUpperCase()} · `:''}${(current.duration||'~ 60 min').toUpperCase()}</small>
   <div class="workout-name-row"><h2>${escapeHtml(workoutDisplayName(current))}</h2></div>
   <div class="workout-name-actions">
+   ${completedToday&&!workoutEditMode?'<button type="button" id="restartCompletedWorkout" class="workout-mode-toggle">Reiniciar treino</button>':''}
    <button type="button" id="editWorkoutTitle" class="edit-title-btn" aria-label="Editar título do treino" title="Editar título">Editar título</button>
    <button type="button" id="toggleWorkoutEdit" class="workout-mode-toggle ${workoutEditMode?'editing':''}">${workoutEditMode?'Concluir edição':'Editar treino'}</button>
   </div>
@@ -2957,6 +2998,8 @@ function renderWorkout(){
  if(toggleEdit)toggleEdit.onclick=()=>{workoutEditMode=!workoutEditMode;renderWorkout();showAppToast(workoutEditMode?'Modo de edição ativado.':'Edição concluída.','success');};
  const editTitle=$('#editWorkoutTitle');
  if(editTitle)editTitle.onclick=()=>showTextInputDialog({title:'Editar nome do treino',message:'Digite o nome que deseja exibir na sua programação.',value:workoutDisplayName(current),placeholder:'Ex.: Superiores A',onSave:cleaned=>{current.name=cleaned;saveWorkouts();renderWorkout();renderDays();renderHome();showAppToast('Nome do treino atualizado.','success');}});
+ const restartButton=$('#restartCompletedWorkout');
+ if(restartButton)restartButton.onclick=()=>restartCompletedWorkout(current.id);
  syncWorkoutStateToWatch();window.scrollTo(0,0);
 }
 function updateWorkoutProgress(){
