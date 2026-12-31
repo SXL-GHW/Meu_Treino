@@ -144,6 +144,10 @@ private fun HomePager(snapshot: WatchSnapshot) {
     val context = LocalContext.current
     val selectedWorkout = snapshot.workouts.firstOrNull { it.id == snapshot.todayWorkoutId }
         ?: snapshot.workouts.firstOrNull()
+    val completedWorkoutId = try {
+        JSONObject(snapshot.lastCompletedWorkout ?: "{}").optString("workoutId")
+    } catch (_: Exception) { "" }
+    val workoutCompleted = selectedWorkout != null && completedWorkoutId == selectedWorkout.id
     val pendingStart = remember { mutableStateOf<(() -> Unit)?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -224,26 +228,32 @@ private fun HomePager(snapshot: WatchSnapshot) {
                             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Button(
                             onClick = {
-                                startAfterNotificationPermission {
-                                    val startedAt = System.currentTimeMillis()
-                                    val session = WatchWorkoutSession(
-                                        active = true,
-                                        workoutId = selectedWorkout.id,
-                                        workoutName = selectedWorkout.name,
-                                        startedAtMs = startedAt,
-                                        exerciseIndex = 0,
-                                        items = selectedWorkout.items,
-                                        restEndAtMs = null,
-                                        restPaused = false,
-                                        restRemainingSeconds = 0,
-                                        awaitingExerciseStart = true
-                                    )
-                                    WatchStateStore.setLocalWorkout(context, session)
-                                    TrainingSessionService.sync(context)
+                                if (!workoutCompleted) {
+                                    startAfterNotificationPermission {
+                                        val startedAt = System.currentTimeMillis()
+                                        val session = WatchWorkoutSession(
+                                            active = true,
+                                            workoutId = selectedWorkout.id,
+                                            workoutName = selectedWorkout.name,
+                                            startedAtMs = startedAt,
+                                            exerciseIndex = 0,
+                                            items = selectedWorkout.items,
+                                            restEndAtMs = null,
+                                            restPaused = false,
+                                            restRemainingSeconds = 0,
+                                            awaitingExerciseStart = true
+                                        )
+                                        WatchStateStore.setLocalWorkout(context, session)
+                                        TrainingSessionService.sync(context)
+                                    }
                                 }
                             },
+                            enabled = !workoutCompleted,
                             modifier = Modifier.fillMaxWidth().padding(top = 3.dp)
-                        ) { Text("Iniciar treino", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        ) {
+                            Text(if (workoutCompleted) "Treino concluído" else "Iniciar treino",
+                                fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -379,10 +389,11 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                 onFinish = {
                     val completedSession = WatchStateStore.state.value.workout ?: session
                     val completedAtMs = System.currentTimeMillis()
-                    WearCommandSender.send(context, completedWorkoutCommand(completedSession, completedAtMs))
+                    val completedCommand = completedWorkoutCommand(completedSession, completedAtMs)
+                    WearCommandSender.send(context, completedCommand)
                         .addOnSuccessListener {
                             TrainingSessionService.stop(context)
-                            WatchStateStore.clearLocalWorkout(context)
+                            WatchStateStore.markWorkoutCompleted(context, completedCommand.toString())
                             Toast.makeText(context, "Treino concluído e enviado ao celular.", Toast.LENGTH_SHORT).show()
                         }
                         .addOnFailureListener {
