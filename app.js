@@ -352,7 +352,7 @@ function activityStopwatchElapsedSeconds(session=activityStopwatchSession){
  return Math.max(0,Math.floor((Date.now()-Number(session.startedAtMs))/1000));
 }
 function activityStopwatchDisplay(seconds){const safe=Math.max(0,Math.floor(Number(seconds)||0)),hours=Math.floor(safe/3600),minutes=Math.floor((safe%3600)/60),secs=safe%60;return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;}
-function persistActivityStopwatch(){try{if(activityStopwatchSession)localStorage.setItem('activityStopwatchV1',JSON.stringify(activityStopwatchSession));else localStorage.removeItem('activityStopwatchV1');}catch(error){console.error('Não foi possível salvar a atividade em andamento:',error);}syncActivityStateToWatch();}
+function persistActivityStopwatch(clearOnWatch=false){try{if(activityStopwatchSession)localStorage.setItem('activityStopwatchV1',JSON.stringify(activityStopwatchSession));else localStorage.removeItem('activityStopwatchV1');}catch(error){console.error('Não foi possível salvar a atividade em andamento:',error);}syncActivityStateToWatch(clearOnWatch);}
 function stopActivityStopwatchTicker(){if(activityStopwatchInterval){clearInterval(activityStopwatchInterval);activityStopwatchInterval=null;}}
 function startActivityStopwatchTicker(){
  stopActivityStopwatchTicker();if(!activityStopwatchSession||activityStopwatchSession.finishedAtMs)return;
@@ -1088,7 +1088,7 @@ window.handleWearConnectionStatus=window.handleWearConnectionStatus||function(ra
  if(!status)return;
  if(result?.error){status.textContent='Não foi possível consultar o relógio.';return;}
  const devices=Array.isArray(result?.devices)?result.devices:[];
- if(devices.length){status.textContent=devices.map(item=>String(item.name||'Galaxy Watch')).join(', ')+' · conectado';if(title)title.textContent='Galaxy Watch conectado';}
+ if(devices.length){status.textContent=devices.map(item=>String(item.name||'Galaxy Watch')).join(', ')+' · disponível agora';if(title)title.textContent='Galaxy Watch disponível';}
  else{status.textContent='Nenhum relógio Wear OS conectado no momento.';if(title)title.textContent='Relógio não conectado';}
 };
 /* Sincronização com o complemento Meu Treino Watch (Android nativo). */
@@ -1130,7 +1130,7 @@ function syncWorkoutCatalogToWatch(){
    });
   });
   const todayId=String(weekSchedule?.[new Date().getDay()]??'');
-  const payload={schemaVersion:1,updatedAt:Date.now(),todayWorkoutId:todayId,workouts:planned};
+  const payload={schemaVersion:1,updatedAt:Date.now(),todayWorkoutId:todayId,accentColor:String(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#4f8cff'),themeMode:prefs.theme==='light'?'light':'dark',workouts:planned};
   const json=JSON.stringify(payload);
   if(json.length>90000){
    payload.workouts.forEach(workout=>workout.items.forEach(item=>{item.tip='';item.secondary='';}));
@@ -1138,11 +1138,13 @@ function syncWorkoutCatalogToWatch(){
   window.NativeBridge.updateWorkoutCatalog(JSON.stringify(payload));
  }catch(error){console.warn('Falha ao sincronizar a programação com o relógio.',error);}
 }
-function syncActivityStateToWatch(){
+function syncActivityStateToWatch(clearOnWatch=false){
  if(!window.NativeBridge||typeof window.NativeBridge.updateActivityState!=='function')return;
  const session=activityStopwatchSession;
+ if(!session&&!clearOnWatch)return;
  const draft=session?.draft&&typeof session.draft==='object'?session.draft:{};
  const payload={
+  clear:Boolean(!session&&clearOnWatch),
   active:Boolean(session&&!session.finishedAtMs),
   activityType:String(draft.activityType||'corrida'),
   startedAtMs:Number(session?.startedAtMs)||0,
@@ -1259,6 +1261,13 @@ window.handleWearCommand=function(raw){
  if(!command||!command.action)return;
  const action=String(command.action);
 
+ if(action==='sync_request'){
+  syncWorkoutCatalogToWatch();
+  if(current?.items?.length)syncWorkoutStateToWatch();
+  if(activityStopwatchSession)syncActivityStateToWatch();
+  showAppToast('Sincronização enviada para o relógio.','success');
+  return;
+ }
  if(action==='start_workout'){
   const target=workouts.find(item=>String(item.id)===String(command.workoutId));
   if(!target){showAppToast('Este treino não está mais na programação do celular.','error');syncWorkoutCatalogToWatch();return;}
@@ -1294,7 +1303,7 @@ window.handleWearCommand=function(raw){
   return;
  }
  if(action==='discard_activity'){
-  activityStopwatchSession=null;persistActivityStopwatch();stopActivityStopwatchTicker();
+  activityStopwatchSession=null;persistActivityStopwatch(true);stopActivityStopwatchTicker();
   showMain('atividades');showAppToast('Atividade descartada pelo relógio.');return;
  }
  if(!current){showAppToast('Abra um treino no celular ou inicie-o pelo relógio.');return;}
@@ -4997,7 +5006,7 @@ function renderSettings(){
  const footerOrder=[...footerMenus,...FOOTER_MODULES.map(item=>item.view).filter(view=>!footerMenus.includes(view))];
  const footerNavigationContent=`<p class="note">Escolha quais módulos aparecem nos atalhos rápidos. Use as setas para definir a ordem de exibição. Os demais continuam disponíveis no Menu Principal.</p><div class="footer-menu-options">${footerOrder.map(view=>{const item=FOOTER_MODULES.find(entry=>entry.view===view);const selectedIndex=footerMenus.indexOf(view);return `<div class="footer-menu-row"><label class="footer-menu-option"><input type="checkbox" data-footer-view="${item.view}" ${selectedIndex>=0?'checked':''}><span>${item.label}</span></label><div class="footer-menu-reorder"><button type="button" data-footer-move="${item.view}" data-delta="-1" ${selectedIndex<=0?'disabled':''} aria-label="Mover ${item.label} para cima" title="Mover para cima">↑</button><button type="button" data-footer-move="${item.view}" data-delta="1" ${selectedIndex<0||selectedIndex===footerMenus.length-1?'disabled':''} aria-label="Mover ${item.label} para baixo" title="Mover para baixo">↓</button></div></div>`;}).join('')}</div><p class="note">A foto do cabeçalho permanece como acesso direto ao Perfil.</p>`;
  const watchPanel=window.NativeBridge&&typeof window.NativeBridge.checkConnectedWearables==='function'
-  ?settingsPanel('watch','Meu Treino Watch',`<div class="setting-row"><div><strong id="watchConnectionTitle">Galaxy Watch</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div><p class="note">A extensão permite iniciar treinos e atividades, acompanhar o cronômetro, concluir séries e receber avisos de descanso no pulso.</p><div class="backup-actions"><button class="setting-btn" type="button" id="watchInstallGuide">Como instalar no relógio</button></div><p class="note">Nesta versão de testes, a instalação do APK do relógio é manual. O app do celular e a extensão precisam estar instalados e pareados.</p>`)
+  ?settingsPanel('watch','Meu Treino Watch',`<div class="setting-row"><div><strong id="watchConnectionTitle">Galaxy Watch</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div><p class="note">A extensão permite iniciar treinos e atividades, acompanhar o cronômetro, concluir séries e receber avisos de descanso no pulso. Não é necessário manter uma conexão contínua: os dados aguardam e sincronizam quando celular e relógio ficam disponíveis.</p><div class="backup-actions"><button class="setting-btn" type="button" id="watchInstallGuide">Como instalar no relógio</button></div><p class="note">Nesta versão de testes, a instalação do APK do relógio é manual. O app do celular e a extensão precisam estar instalados e pareados.</p>`)
   :'';
  extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${watchPanel}${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${settingsPanel('data','Dados e backup',dataContent)}`;
  updateDriveAccountUI();
@@ -5026,8 +5035,8 @@ function renderSettings(){
    if(title)title.textContent='Relógio não conectado';
    return;
   }
-  status.textContent=devices.map(device=>String(device.name||'Galaxy Watch')).join(', ')+' · conectado';
-  if(title)title.textContent='Galaxy Watch conectado';
+  status.textContent=devices.map(device=>String(device.name||'Galaxy Watch')).join(', ')+' · disponível agora';
+  if(title)title.textContent='Galaxy Watch disponível';
  };
  bindProfileClick('#checkWatchConnection',()=>{
   const status=$('#watchConnectionStatus');
