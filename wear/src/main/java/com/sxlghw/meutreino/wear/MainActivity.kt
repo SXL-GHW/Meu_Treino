@@ -192,26 +192,28 @@ private fun HomePager(snapshot: WatchSnapshot) {
                     Text("MEU TREINO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 }
                 Text("Treino de hoje", fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Button(
-                    onClick = {
-                        syncMessage = "Solicitando sincronização…"
-                        val baseline = snapshot.updatedAtMs
-                        syncBaseline = baseline
-                        WearCommandSender.send(context, JSONObject().put("action", "sync_request"))
-                            .addOnSuccessListener {
-                                if (syncBaseline == baseline) syncMessage = "Pedido enviado · aguardando dados"
-                            }
-                            .addOnFailureListener {
-                                if (syncBaseline == baseline) {
-                                    syncBaseline = null
-                                    syncMessage = "Falha no envio. Verifique o pareamento."
+                if (selectedWorkout == null) {
+                    Button(
+                        onClick = {
+                            syncMessage = "Solicitando sincronização…"
+                            val baseline = snapshot.updatedAtMs
+                            syncBaseline = baseline
+                            WearCommandSender.send(context, JSONObject().put("action", "sync_request"))
+                                .addOnSuccessListener {
+                                    if (syncBaseline == baseline) syncMessage = "Pedido enviado · aguardando dados"
                                 }
-                            }
-                    },
-                    enabled = syncBaseline == null,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(if (syncBaseline != null) "Sincronizando…" else "Sincronizar com celular", fontSize = 10.sp) }
-                Text(syncMessage, fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                .addOnFailureListener {
+                                    if (syncBaseline == baseline) {
+                                        syncBaseline = null
+                                        syncMessage = "Falha no envio. Verifique o pareamento."
+                                    }
+                                }
+                        },
+                        enabled = syncBaseline == null,
+                        modifier = Modifier.fillMaxWidth(0.78f).widthIn(max = 220.dp)
+                    ) { Text(if (syncBaseline != null) "Sincronizando…" else "Sincronizar com celular", fontSize = 9.sp) }
+                    Text(syncMessage, fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
 
                 if (selectedWorkout != null) {
                     WatchInfoCard {
@@ -693,31 +695,34 @@ private fun ExerciseSetScreen(
             }
 
             Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 17.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
+                Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (nextSet != null) {
-                    Button(
-                        onClick = { showEditor = true },
-                        modifier = Modifier.fillMaxWidth(0.64f).widthIn(max = 190.dp).heightIn(min = 38.dp)
-                    ) { Text("Editar série", fontSize = 9.sp) }
-                    Button(
-                        onClick = onCompleteSet,
-                        modifier = Modifier.fillMaxWidth(0.70f).widthIn(max = 198.dp).heightIn(min = 42.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 238.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Text(if (item.kind == "cardio") "Concluir cardio" else "Concluir série", fontSize = 10.sp)
+                        Button(
+                            onClick = { showEditor = true },
+                            modifier = Modifier.weight(1f).heightIn(min = 42.dp)
+                        ) { Text("Editar série", fontSize = 8.sp) }
+                        Button(
+                            onClick = onCompleteSet,
+                            modifier = Modifier.weight(1f).heightIn(min = 42.dp)
+                        ) { Text(if (item.kind == "cardio") "Concluir cardio" else "Concluir série", fontSize = 8.sp) }
                     }
                 } else if (index == totalExercises - 1) {
                     Button(
                         onClick = onFinishWorkout,
-                        modifier = Modifier.fillMaxWidth(0.70f).widthIn(max = 198.dp).heightIn(min = 42.dp)
-                    ) { Text("Concluir treino", fontSize = 10.sp) }
+                        modifier = Modifier.fillMaxWidth(0.72f).widthIn(max = 205.dp).heightIn(min = 42.dp)
+                    ) { Text("Concluir treino", fontSize = 9.sp) }
                 } else {
                     Text("Próximo exercício em preparação…", fontSize = 8.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Deslize para ver a lista.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -912,13 +917,13 @@ private fun RestTimerScreen(
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(0.76f).widthIn(max = 225.dp).padding(bottom = 25.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 238.dp).padding(bottom = 17.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Button(onClick = onTogglePause, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+            Button(onClick = onTogglePause, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
                 Text(if (session.restPaused) "Retomar" else "Pausar", fontSize = 8.sp)
             }
-            Button(onClick = onSkip, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+            Button(onClick = onSkip, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
                 Text("Pular", fontSize = 8.sp)
             }
         }
@@ -978,23 +983,22 @@ private fun WorkoutFinishOptions(onFinish: () -> Unit, onDiscard: () -> Unit) {
             Text("O que deseja fazer com a sessão atual?", fontSize = 9.sp,
                 textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 238.dp).padding(bottom = 17.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Button(
                 onClick = onFinish,
-                modifier = Modifier.fillMaxWidth(0.66f).widthIn(max = 190.dp).heightIn(min = 42.dp)
-            ) { Text("Concluir treino", fontSize = 9.sp) }
+                modifier = Modifier.weight(1f).heightIn(min = 42.dp)
+            ) { Text("Concluir", fontSize = 8.sp) }
             Button(
                 onClick = onDiscard,
-                modifier = Modifier.fillMaxWidth(0.66f).widthIn(max = 190.dp).heightIn(min = 42.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 42.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFFB3261E),
                     contentColor = Color.White
                 )
-            ) { Text("Descartar", fontSize = 9.sp) }
+            ) { Text("Descartar", fontSize = 8.sp) }
         }
     }
 }

@@ -74,7 +74,7 @@ public final class PrepareAndroidIcons {
 
         Path wearIconDir = root.resolve("android/wear/src/main/res/mipmap-nodpi");
         Files.createDirectories(wearIconDir);
-        BufferedImage wearIcon = renderWearLauncherIcon(512);
+        BufferedImage wearIcon = renderWearLauncherIcon(appIcon, 512);
         writePng(wearIconDir.resolve("ic_launcher.png"), wearIcon);
         writePng(wearIconDir.resolve("ic_launcher_round.png"), wearIcon);
 
@@ -83,34 +83,17 @@ public final class PrepareAndroidIcons {
         System.out.println("Telas de abertura atualizadas: " + splashCount);
     }
 
-    private static BufferedImage renderWearLauncherIcon(int size) {
+    private static BufferedImage renderWearLauncherIcon(BufferedImage phoneIcon, int size) {
+        // Use the exact phone-app artwork. Its built-in safe margin prevents clipping
+        // when Wear OS applies the circular launcher mask.
         BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = qualityGraphics(out);
         g.setComposite(AlphaComposite.Src);
         g.setColor(new Color(0, 0, 0, 0));
         g.fillRect(0, 0, size, size);
         g.setComposite(AlphaComposite.SrcOver);
-        g.setColor(BRAND_BACKGROUND);
-        g.fill(new Ellipse2D.Double(size * 0.015, size * 0.015, size * 0.97, size * 0.97));
-        g.setColor(new Color(255, 255, 255, 52));
-        g.setStroke(new BasicStroke(size * 0.012f));
-        g.draw(new Ellipse2D.Double(size * 0.035, size * 0.035, size * 0.93, size * 0.93));
-
-        g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke(size * 0.068f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine((int)(size * 0.12), (int)(size * 0.50), (int)(size * 0.88), (int)(size * 0.50));
-        int plateWidth = (int)(size * 0.055);
-        g.fillRoundRect((int)(size * 0.055), (int)(size * 0.21), plateWidth, (int)(size * 0.58), plateWidth, plateWidth);
-        g.fillRoundRect((int)(size * 0.135), (int)(size * 0.29), plateWidth, (int)(size * 0.42), plateWidth, plateWidth);
-        g.fillRoundRect((int)(size * 0.81), (int)(size * 0.29), plateWidth, (int)(size * 0.42), plateWidth, plateWidth);
-        g.fillRoundRect((int)(size * 0.89), (int)(size * 0.21), plateWidth, (int)(size * 0.58), plateWidth, plateWidth);
-
-        g.setStroke(new BasicStroke(size * 0.064f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        int[] xs = {(int)(size * 0.255), (int)(size * 0.39), (int)(size * 0.455),
-            (int)(size * 0.515), (int)(size * 0.575), (int)(size * 0.645), (int)(size * 0.745)};
-        int[] ys = {(int)(size * 0.50), (int)(size * 0.50), (int)(size * 0.27),
-            (int)(size * 0.74), (int)(size * 0.38), (int)(size * 0.50), (int)(size * 0.50)};
-        for (int i = 0; i < xs.length - 1; i++) g.drawLine(xs[i], ys[i], xs[i + 1], ys[i + 1]);
+        g.setClip(new Ellipse2D.Double(0, 0, size, size));
+        g.drawImage(phoneIcon, 0, 0, size, size, null);
         g.dispose();
         return out;
     }
