@@ -10,6 +10,7 @@ import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -194,6 +195,17 @@ private fun HomePager(snapshot: WatchSnapshot) {
     }
 
     val pager = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    var returnToWorkoutPage by remember { mutableStateOf(false) }
+    BackHandler {
+        if (pager.currentPage > 0) returnToWorkoutPage = true
+        else (context as? android.app.Activity)?.finish()
+    }
+    LaunchedEffect(returnToWorkoutPage) {
+        if (returnToWorkoutPage) {
+            pager.scrollToPage(0)
+            returnToWorkoutPage = false
+        }
+    }
     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
         if (page == 0) {
             Column(
@@ -386,6 +398,14 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
     val snapshot by WatchStateStore.state.collectAsState()
     val session = snapshot.workout ?: workout
     val horizontalState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    var returnToWorkout by remember { mutableStateOf(false) }
+    BackHandler(enabled = horizontalState.currentPage > 0) { returnToWorkout = true }
+    LaunchedEffect(returnToWorkout) {
+        if (returnToWorkout) {
+            horizontalState.scrollToPage(0)
+            returnToWorkout = false
+        }
+    }
     HorizontalPager(state = horizontalState, modifier = Modifier.fillMaxSize()) { page ->
         if (page == 0) {
             WorkoutMainScreen(session)
@@ -438,6 +458,19 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession) {
     val item = session.items.getOrNull(index) ?: return
     val elapsed = ((now - session.startedAtMs).coerceAtLeast(0L) / 1000L).toInt()
     val isResting = session.restEndAtMs != null || session.restPaused
+    BackHandler {
+        val current = WatchStateStore.state.value.workout ?: session
+        if (current.restEndAtMs != null || current.restPaused) {
+            WatchStateStore.setLocalWorkout(context, current.copy(
+                restEndAtMs = null, restPaused = false, restRemainingSeconds = 0,
+                awaitingExerciseStart = false
+            ))
+            TrainingSessionService.sync(context)
+        } else if (!current.awaitingExerciseStart) {
+            WatchStateStore.setLocalWorkout(context, current.copy(awaitingExerciseStart = true))
+            TrainingSessionService.sync(context)
+        }
+    }
     val restRemaining = session.restEndAtMs
         ?.let { ((it - now).coerceAtLeast(0L) / 1000L).toInt() }
         ?: if (session.restPaused) session.restRemainingSeconds else 0
