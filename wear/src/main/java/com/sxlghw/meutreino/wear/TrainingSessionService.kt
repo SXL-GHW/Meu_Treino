@@ -179,7 +179,8 @@ class TrainingSessionService : Service() {
                 exerciseIndex = nextIndex,
                 restEndAtMs = null,
                 restPaused = false,
-                restRemainingSeconds = 0
+                restRemainingSeconds = 0,
+                awaitingExerciseStart = shouldAdvance || current.awaitingExerciseStart
             )
             WatchStateStore.setLocalWorkout(this, updated)
             releaseRestWakeLock()

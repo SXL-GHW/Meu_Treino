@@ -1186,6 +1186,7 @@ function syncWorkoutStateToWatch(){
   active:true,workoutId:String(current.id),workoutName:current.name,
   startedAtMs:workoutStopwatchSession?.workoutId===String(current.id)?Number(workoutStopwatchSession.startedAtMs)||Date.now():Number(workoutStartedAt)||Date.now(),
   exerciseIndex:watchExerciseIndex,exerciseNumber:watchExerciseIndex+1,
+  awaitingExerciseStart:false,
   exerciseCount:current.items.length,exerciseName:item.name,muscle:item.muscle||'',
   reps:effectiveReps(item),series:effectiveSeries(item),seriesDone:done,
   load:formatLoad(exerciseLoads[item.uid]),bodyweight:Boolean(item.bodyweight),
@@ -1321,6 +1322,31 @@ window.handleWearCommand=function(raw){
   showMain('atividades');showAppToast('Atividade descartada pelo relógio.');return;
  }
  if(!current){showAppToast('Abra um treino no celular ou inicie-o pelo relógio.');return;}
+ if(action==='reorder_exercises'){
+  const order=Array.isArray(command.order)?command.order.map(value=>String(value)):[];
+  const byUid=new Map(current.items.map(item=>[String(item.uid),item]));
+  const uniqueOrder=new Set(order);
+  if(order.length!==current.items.length||uniqueOrder.size!==current.items.length||order.some(uid=>!byUid.has(uid))){
+   showAppToast('Não foi possível reorganizar os exercícios.','error');return;
+  }
+  const currentUid=String(command.currentExerciseUid||current.items[watchExerciseIndex]?.uid||'');
+  current.items=order.map(uid=>byUid.get(uid));
+  const newIndex=current.items.findIndex(item=>String(item.uid)===currentUid);
+  watchExerciseIndex=newIndex>=0?newIndex:Math.max(0,Math.min(watchExerciseIndex,current.items.length-1));
+  saveWorkouts();
+  renderWorkout();
+  focusWatchExercise();
+  showAppToast('Ordem dos exercícios atualizada.','success');
+  return;
+ }
+ if(action==='start_exercise'){
+  const requestedUid=String(command.exerciseUid||'');
+  const requestedIndex=current.items.findIndex(item=>String(item.uid)===requestedUid);
+  if(requestedIndex>=0)watchExerciseIndex=requestedIndex;
+  else if(Number.isInteger(Number(command.exerciseIndex)))watchExerciseIndex=Math.max(0,Math.min(current.items.length-1,Number(command.exerciseIndex)));
+  focusWatchExercise();
+  return;
+ }
  if(action==='update_set_values'){
   const exerciseIndex=Number.isInteger(Number(command.exerciseIndex))
    ?Math.max(0,Math.min(current.items.length-1,Number(command.exerciseIndex)))

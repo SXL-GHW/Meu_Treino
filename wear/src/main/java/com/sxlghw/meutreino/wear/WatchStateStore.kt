@@ -42,7 +42,9 @@ data class WatchWorkoutSession(
     val restRemainingSeconds: Int,
     val activeSetIndex: Int? = null,
     val activeSetReps: String? = null,
-    val activeSetLoad: String? = null
+    val activeSetLoad: String? = null,
+    val awaitingExerciseStart: Boolean = false,
+    val updatedAtMs: Long = 0L
 )
 
 data class WatchActivitySession(
@@ -137,10 +139,11 @@ object WatchStateStore {
     }
 
     fun setLocalWorkout(context: Context, workout: WatchWorkoutSession) {
-        val json = workoutToJson(workout).toString()
+        val updated = workout.copy(updatedAtMs = System.currentTimeMillis())
+        val json = workoutToJson(updated).toString()
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_WORKOUT, json).remove(KEY_ACTIVITY).apply()
-        state.value = state.value.copy(workout = workout, activity = null, updatedAtMs = System.currentTimeMillis())
+        state.value = state.value.copy(workout = updated, activity = null, updatedAtMs = System.currentTimeMillis())
     }
 
     fun updateLocalWorkout(context: Context, transform: (WatchWorkoutSession) -> WatchWorkoutSession) {
@@ -181,48 +184,56 @@ object WatchStateStore {
         if (local.workoutId != incoming.workoutId) return incoming
 
         val localByUid = local.items.associateBy { it.uid }
-        val mergedItems = incoming.items.map { remoteItem ->
+        val mergedByUid = incoming.items.associate { remoteItem ->
             val localItem = localByUid[remoteItem.uid]
-            if (localItem == null) remoteItem
-            else remoteItem.copy(
+            remoteItem.uid to if (localItem == null) remoteItem else remoteItem.copy(
                 doneSets = (remoteItem.doneSets + localItem.doneSets)
                     .distinct()
                     .filter { it in 0 until remoteItem.series }
                     .sorted()
             )
         }
-        val exerciseIndex = maxOf(local.exerciseIndex, incoming.exerciseIndex)
-            .coerceIn(0, (mergedItems.size - 1).coerceAtLeast(0))
-        val preserveLocalPosition = local.exerciseIndex >= incoming.exerciseIndex
-        val localIsAhead = local.exerciseIndex > incoming.exerciseIndex
+        // Keep the most recently updated list order, but always merge completion data by stable exercise UID.
+        val incomingIsNewer = incoming.updatedAtMs >= local.updatedAtMs
+        val preferredOrder = if (incomingIsNewer) incoming.items.map { it.uid } else local.items.map { it.uid }
+        val mergedItems = (preferredOrder.mapNotNull { mergedByUid[it] } +
+            incoming.items.filter { it.uid !in preferredOrder }.mapNotNull { mergedByUid[it.uid] })
+            .distinctBy { it.uid }
+        val localCurrentUid = local.items.getOrNull(local.exerciseIndex)?.uid
+        val incomingCurrentUid = incoming.items.getOrNull(incoming.exerciseIndex)?.uid
+        val localCurrentIndex = mergedItems.indexOfFirst { it.uid == localCurrentUid }
+        val incomingCurrentIndex = mergedItems.indexOfFirst { it.uid == incomingCurrentUid }
+        val preserveLocalPosition = !incomingIsNewer || local.awaitingExerciseStart
+        val exerciseIndex = when {
+            preserveLocalPosition && localCurrentIndex >= 0 -> localCurrentIndex
+            incomingCurrentIndex >= 0 -> incomingCurrentIndex
+            else -> local.exerciseIndex.coerceIn(0, (mergedItems.size - 1).coerceAtLeast(0))
+        }
         val currentItem = mergedItems.getOrNull(exerciseIndex)
         val localSelectedSet = local.activeSetIndex?.takeIf { setIndex ->
             preserveLocalPosition &&
+                localCurrentUid == currentItem?.uid &&
                 currentItem != null &&
                 setIndex in 0 until currentItem.series &&
                 setIndex !in currentItem.doneSets
         }
-        val preserveLocalRest = localIsAhead || (preserveLocalPosition && (local.restEndAtMs != null || local.restPaused))
+        val sameExercise = localCurrentUid != null && localCurrentUid == currentItem?.uid
+        val preserveLocalRest = sameExercise && (local.restEndAtMs != null || local.restPaused)
+        val preserveReadyStage = sameExercise && local.awaitingExerciseStart
 
         return incoming.copy(
             startedAtMs = local.startedAtMs,
             exerciseIndex = exerciseIndex,
             items = mergedItems,
-            restEndAtMs = when {
-                localIsAhead -> null
-                preserveLocalRest -> local.restEndAtMs
-                else -> incoming.restEndAtMs
-            },
-            restPaused = if (localIsAhead) false else if (preserveLocalRest) local.restPaused else incoming.restPaused,
-            restRemainingSeconds = if (localIsAhead) 0 else if (preserveLocalRest && local.restPaused) local.restRemainingSeconds
+            restEndAtMs = if (preserveLocalRest) local.restEndAtMs else incoming.restEndAtMs,
+            restPaused = if (preserveLocalRest) local.restPaused else incoming.restPaused,
+            restRemainingSeconds = if (preserveLocalRest && local.restPaused) local.restRemainingSeconds
                 else incoming.restRemainingSeconds,
-            activeSetIndex = when {
-                localIsAhead -> local.activeSetIndex
-                localSelectedSet != null -> localSelectedSet
-                else -> incoming.activeSetIndex
-            },
-            activeSetReps = if (localIsAhead || localSelectedSet != null) local.activeSetReps else incoming.activeSetReps,
-            activeSetLoad = if (localIsAhead || localSelectedSet != null) local.activeSetLoad else incoming.activeSetLoad
+            activeSetIndex = if (localSelectedSet != null) localSelectedSet else incoming.activeSetIndex,
+            activeSetReps = if (localSelectedSet != null) local.activeSetReps else incoming.activeSetReps,
+            activeSetLoad = if (localSelectedSet != null) local.activeSetLoad else incoming.activeSetLoad,
+            awaitingExerciseStart = preserveReadyStage || (sameExercise && incoming.awaitingExerciseStart),
+            updatedAtMs = maxOf(local.updatedAtMs, incoming.updatedAtMs)
         )
     }
 
@@ -304,7 +315,9 @@ object WatchStateStore {
                 restRemainingSeconds = root.optInt("remainingSeconds", 0).coerceAtLeast(0),
                 activeSetIndex = if (root.isNull("activeSetIndex")) null else root.optInt("activeSetIndex"),
                 activeSetReps = root.optString("activeSetReps").takeIf { it.isNotBlank() && it != "null" },
-                activeSetLoad = if (root.isNull("activeSetLoad")) null else root.optString("activeSetLoad")
+                activeSetLoad = if (root.isNull("activeSetLoad")) null else root.optString("activeSetLoad"),
+                awaitingExerciseStart = root.optBoolean("awaitingExerciseStart", false),
+                updatedAtMs = root.optLong("updatedAt", 0L)
             )
         } catch (_: Exception) { null }
     }
@@ -360,6 +373,7 @@ object WatchStateStore {
             .put("activeSetIndex", session.activeSetIndex ?: JSONObject.NULL)
             .put("activeSetReps", session.activeSetReps ?: JSONObject.NULL)
             .put("activeSetLoad", session.activeSetLoad ?: JSONObject.NULL)
-            .put("updatedAt", System.currentTimeMillis())
+            .put("awaitingExerciseStart", session.awaitingExerciseStart)
+            .put("updatedAt", if (session.updatedAtMs > 0L) session.updatedAtMs else System.currentTimeMillis())
     }
 }
