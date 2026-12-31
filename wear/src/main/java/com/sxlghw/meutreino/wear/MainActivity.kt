@@ -305,12 +305,6 @@ private fun WatchInfoCard(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun WorkoutOverview(session: WatchWorkoutSession) {
     val context = LocalContext.current
-    var detailsUid by remember { mutableStateOf<String?>(null) }
-    val detailsItem = session.items.firstOrNull { it.uid == detailsUid }
-    if (detailsItem != null) {
-        ExerciseDetails(detailsItem) { detailsUid = null }
-        return
-    }
     val pager = rememberPagerState(initialPage = session.exerciseIndex.coerceIn(0, (session.items.size - 1).coerceAtLeast(0)),
         pageCount = { session.items.size })
     LaunchedEffect(session.exerciseIndex) {
@@ -332,14 +326,18 @@ private fun WorkoutOverview(session: WatchWorkoutSession) {
             ) {
                 Text(item.name, modifier = Modifier.fillMaxWidth(), fontSize = 15.sp, lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 3)
-                Text(item.series.toString() + " × " + item.reps +
-                    if (item.load.isNotBlank()) " · " + item.load else "",
-                    fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     repeat(item.series) { setIndex ->
-                        Box(Modifier.size(8.dp).clip(CircleShape)
-                            .background(if (setIndex in item.doneSets) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceContainerHigh))
+                        Box(
+                            Modifier.size(11.dp).clip(CircleShape)
+                                .background(if (setIndex in item.doneSets) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                .border(
+                                    width = 1.5.dp,
+                                    color = if (setIndex in item.doneSets) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                    shape = CircleShape
+                                )
+                        )
                     }
                 }
                 Text(if (isComplete) "Concluído" else doneCount.toString() + "/" + item.series + " séries concluídas",
@@ -347,9 +345,7 @@ private fun WorkoutOverview(session: WatchWorkoutSession) {
                     else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
                 Button(
                     onClick = {
-                        if (isComplete) {
-                            detailsUid = item.uid
-                        } else {
+                        if (!isComplete) {
                             val current = WatchStateStore.state.value.workout ?: session
                             WatchStateStore.setLocalWorkout(context, current.copy(
                                 exerciseIndex = index, awaitingExerciseStart = false,
@@ -361,7 +357,7 @@ private fun WorkoutOverview(session: WatchWorkoutSession) {
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp)
                 ) {
-                    Text(if (isComplete) "Conferir exercício" else "Iniciar exercício",
+                    Text(if (isComplete) "Exercício concluído" else "Iniciar exercício",
                         fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -443,18 +439,6 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession) {
         }
         TrainingSessionService.sync(context)
     }
-    val togglePause: () -> Unit = {
-        val current = WatchStateStore.state.value.workout ?: session
-        val nowMs = System.currentTimeMillis()
-        if (current.restPaused) {
-            val remaining = current.restRemainingSeconds.coerceAtLeast(0)
-            WatchStateStore.setLocalWorkout(context, current.copy(restEndAtMs = nowMs + remaining * 1000L, restPaused = false, restRemainingSeconds = 0))
-        } else {
-            val remaining = (((current.restEndAtMs ?: nowMs) - nowMs).coerceAtLeast(0L) / 1000L).toInt()
-            WatchStateStore.setLocalWorkout(context, current.copy(restEndAtMs = null, restPaused = true, restRemainingSeconds = remaining))
-        }
-        TrainingSessionService.sync(context)
-    }
     val skipRest: () -> Unit = {
         val current = WatchStateStore.state.value.workout ?: session
         val selectedItem = current.items.getOrNull(current.exerciseIndex)
@@ -467,12 +451,15 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession) {
         }
         WatchStateStore.setLocalWorkout(context, current.copy(
             exerciseIndex = next, restEndAtMs = null, restPaused = false, restRemainingSeconds = 0,
-            awaitingExerciseStart = true, activeSetIndex = null, activeSetReps = null, activeSetLoad = null
+            awaitingExerciseStart = false,
+            activeSetIndex = selectedItem?.let { selected -> (0 until selected.series).firstOrNull { it !in selected.doneSets } },
+            activeSetReps = selectedItem?.reps,
+            activeSetLoad = selectedItem?.load
         ))
         TrainingSessionService.sync(context)
     }
     when {
-        isResting -> RestTimerScreen(item, session, restRemaining, adjustRest, togglePause, skipRest)
+        isResting -> RestTimerScreen(item, session, restRemaining, adjustRest, skipRest)
         session.awaitingExerciseStart -> WorkoutOverview(session)
         else -> ExerciseSetScreen(
             item = item, index = index, totalExercises = session.items.size, elapsedSeconds = elapsed,
@@ -811,8 +798,8 @@ private fun WatchMetricCard(label: String, value: String, modifier: Modifier = M
         )
         Text(
             value,
-            fontSize = 27.sp,
-            lineHeight = 30.sp,
+            fontSize = 23.sp,
+            lineHeight = 26.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
@@ -828,7 +815,6 @@ private fun RestTimerScreen(
     session: WatchWorkoutSession,
     remainingSeconds: Int,
     onAdjust: (Int) -> Unit,
-    onTogglePause: () -> Unit,
     onSkip: () -> Unit
 ) {
     val nextSet = (0 until item.series).firstOrNull { it !in item.doneSets }
@@ -889,20 +875,16 @@ private fun RestTimerScreen(
                 fontSize = 9.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
             )
             Text(
-                if (session.restPaused) "Descanso pausado" else "Prepare-se para continuar",
+                "Prepare-se para continuar",
                 fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 238.dp).padding(bottom = 17.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        Button(
+            onClick = onSkip,
+            modifier = Modifier.fillMaxWidth(0.90f).widthIn(max = 276.dp)
+                .padding(bottom = 9.dp).height(58.dp)
         ) {
-            Button(onClick = onTogglePause, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
-                Text(if (session.restPaused) "Retomar" else "Pausar", fontSize = 8.sp)
-            }
-            Button(onClick = onSkip, modifier = Modifier.weight(1f).heightIn(min = 42.dp)) {
-                Text("Pular", fontSize = 8.sp)
-            }
+            Text("Pular", fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -998,8 +980,6 @@ private fun WorkoutFinishOptions(
     ) {
         Text("ENCERRAR TREINO", fontSize = 11.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
-        Text("O que deseja fazer com a sessão atual?", fontSize = 9.sp,
-            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = onFinish, modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp)) {
             Text("Concluir treino", fontSize = 9.sp)
         }
