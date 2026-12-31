@@ -125,7 +125,11 @@ private fun MeuTreinoWatchApp() {
         onSurfaceVariant = muted
     )
     MaterialTheme(colorScheme = colors) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(background)) {
+        // Safe content area for the circular display: keep headings, labels and actions
+        // away from the upper/lower and lateral curved edges on all watch screens.
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().background(background).padding(horizontal = 8.dp, vertical = 10.dp)
+        ) {
             when {
                 activeWorkout?.active == true && activeWorkout.items.isNotEmpty() ->
                     WorkoutPager(activeWorkout)
