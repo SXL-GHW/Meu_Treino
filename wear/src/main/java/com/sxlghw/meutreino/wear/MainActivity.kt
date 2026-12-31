@@ -442,7 +442,9 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                         .put("workoutId", session.workoutId).put("startedAtMs", session.startedAtMs))
                         .addOnSuccessListener {
                             TrainingSessionService.stop(context)
-                            WatchStateStore.clearLocalWorkout(context)
+                            // A reset must also clear a stale completion marker; otherwise HomePager
+                            // can keep "Iniciar treino" disabled for this same workout.
+                            WatchStateStore.clearLocalWorkout(context, clearCompleted = true)
                             Toast.makeText(context, "Sessão reiniciada. Toque em Iniciar treino para começar novamente.", Toast.LENGTH_SHORT).show()
                         }
                         .addOnFailureListener {
