@@ -77,6 +77,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MeuTreinoWatchApp() {
     val snapshot by WatchStateStore.state.collectAsState()
+    val activeWorkout = snapshot.workout
+    val activeActivity = snapshot.activity
     val accent = parseWatchColor(snapshot.accentColor)
     val light = snapshot.themeMode == "light"
     val background = if (light) Color(0xFFF1F4F8) else Color(0xFF05070B)
@@ -101,10 +103,10 @@ private fun MeuTreinoWatchApp() {
     MaterialTheme(colorScheme = colors) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(background)) {
             when {
-                snapshot.workout?.active == true && snapshot.workout.items.isNotEmpty() ->
-                    WorkoutPager(snapshot.workout)
-                snapshot.activity != null ->
-                    ActivityScreen(snapshot.activity)
+                activeWorkout?.active == true && activeWorkout.items.isNotEmpty() ->
+                    WorkoutPager(activeWorkout)
+                activeActivity != null ->
+                    ActivityScreen(activeActivity)
                 else ->
                     HomePager(snapshot)
             }
