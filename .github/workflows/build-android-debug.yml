@@ -58,13 +58,13 @@ jobs:
           cmdline-tools-version: 15859902
           packages: platform-tools platforms;android-37.0 platforms;android-37.2 build-tools;37.0.0
 
+      # Keep this build on the established branch so it restores the existing signing key.
       - name: Restore persistent debug signing key
         id: debug-key-cache
         uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
           key: meu-treino-debug-signing-v1-${{ github.ref_name }}
-
 
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund --no-progress
@@ -96,7 +96,6 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: meu-treino-debug-signing-v1-${{ github.ref_name }}
-
 
       - name: Verify APK package versions and signatures
         run: |
