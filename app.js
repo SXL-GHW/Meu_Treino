@@ -2551,6 +2551,7 @@ function openGeneratorFromHome(){
  requestAnimationFrame(()=>openWorkoutGeneratorModal());
 }
 function getWorkout(id){return workouts.find(w=>w.id===id);}
+// Revisão de estabilidade: a conclusão exibida na tela inicial é específica da data local.
 function workoutCompletedToday(id,date=localDateValue()){
  return activityLog.some(row=>row.kind==='workout'&&String(row.workoutId)===String(id)&&activityDateKey(row.date)===date&&row.isExtraSession!==true);
 }
