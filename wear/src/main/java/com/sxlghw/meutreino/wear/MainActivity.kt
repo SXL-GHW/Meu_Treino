@@ -317,9 +317,9 @@ private fun HomePager(snapshot: WatchSnapshot) {
 private fun WatchInfoCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(30.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(22.dp))
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(30.dp))
             .padding(horizontal = 12.dp, vertical = 13.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -343,9 +343,9 @@ private fun WorkoutOverview(session: WatchWorkoutSession) {
         Box(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
             Column(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 238.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(28.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(20.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(28.dp))
                     .padding(horizontal = 13.dp, vertical = 13.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -681,7 +681,7 @@ private fun ExerciseSetScreen(
                     "CARGA",
                     currentLoad.ifBlank { if (item.bodyweight) "Corporal" else "—" },
                     Modifier.weight(1f)
-                        .heightIn(min = 94.dp)
+                        .heightIn(min = 108.dp)
                         .clickable(enabled = nextSet != null) { selectedField = "load" }
                 )
                 WatchMetricCard(
@@ -829,7 +829,7 @@ private fun WatchValueWheel(
 private fun WatchMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(19.dp))
+            .clip(RoundedCornerShape(27.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .heightIn(min = 94.dp)
             .padding(horizontal = 8.dp, vertical = 11.dp),
@@ -844,8 +844,8 @@ private fun WatchMetricCard(label: String, value: String, modifier: Modifier = M
         )
         Text(
             value,
-            fontSize = 23.sp,
-            lineHeight = 26.sp,
+            fontSize = 25.sp,
+            lineHeight = 28.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
@@ -927,10 +927,10 @@ private fun RestTimerScreen(
         }
         Button(
             onClick = onSkip,
-            modifier = Modifier.fillMaxWidth(0.90f).widthIn(max = 276.dp)
-                .padding(bottom = 9.dp).height(58.dp)
+            modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 276.dp)
+                .padding(bottom = 9.dp).height(64.dp)
         ) {
-            Text("Pular", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("Pular", fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -957,6 +957,7 @@ private fun WorkoutFinishOptions(
     onDiscard: () -> Unit,
     onRestart: () -> Unit
 ) {
+    var showRestartConfirmation by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -965,16 +966,59 @@ private fun WorkoutFinishOptions(
     ) {
         Text("ENCERRAR TREINO", fontSize = 11.sp, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
-        Button(onClick = onFinish, modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp)) {
-            Text("Concluir treino", fontSize = 9.sp)
-        }
+        Button(
+            onClick = onFinish,
+            modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White)
+        ) { Text("Concluir treino", fontSize = 9.sp) }
         Button(
             onClick = onDiscard,
             modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E), contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White)
         ) { Text("Descartar treino", fontSize = 9.sp) }
-        Button(onClick = onRestart, modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp)) {
-            Text("Reiniciar treino", fontSize = 9.sp)
+        Button(
+            onClick = { showRestartConfirmation = true },
+            modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA8A16), contentColor = Color.White)
+        ) { Text("Reiniciar treino", fontSize = 9.sp) }
+    }
+    if (showRestartConfirmation) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)).padding(14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().widthIn(max = 280.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(28.dp))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Text("Reiniciar treino?", fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(
+                    "Todo o progresso dos exercícios já executados será apagado e a sessão voltará ao início.",
+                    fontSize = 10.sp, textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = { showRestartConfirmation = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) { Text("Cancelar", fontSize = 10.sp) }
+                Button(
+                    onClick = {
+                        showRestartConfirmation = false
+                        onRestart()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA8A16), contentColor = Color.White)
+                ) { Text("Reiniciar treino", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            }
         }
     }
 }
