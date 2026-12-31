@@ -1108,7 +1108,7 @@ function watchExerciseSnapshotForDevice(item){
   equipment:String(item?.equipment||item?.equipmentGroup||''),
   secondary:String(item?.secondary||''),
   difficulty:String(item?.difficulty||''),
-  kind:String(item?.kind||'strength')
+  kind:isCardioExercise(item)?'cardio':String(item?.kind||'strength')
  };
 }
 function syncWorkoutCatalogToWatch(){
@@ -1164,7 +1164,7 @@ function syncWorkoutStateToWatchInactive(){
 function syncWorkoutStateToWatch(){
  if(!window.NativeBridge||typeof window.NativeBridge.updateWorkoutState!=='function')return;
  if(!current){
-  try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,updatedAt:Date.now()}));}catch{}
+  try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,clear:true,updatedAt:Date.now()}));}catch{}
   return;
  }
  if(!current.items?.length)return;
