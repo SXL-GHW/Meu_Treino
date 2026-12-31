@@ -187,10 +187,17 @@ object WatchStateStore {
         setLocalWorkout(context, transform(current))
     }
 
-    fun clearLocalWorkout(context: Context) {
+    fun clearLocalWorkout(context: Context, clearCompleted: Boolean = false) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().remove(KEY_WORKOUT).apply()
-        state.value = state.value.copy(workout = null, updatedAtMs = System.currentTimeMillis())
+            .edit().apply {
+                remove(KEY_WORKOUT)
+                if (clearCompleted) remove(KEY_LAST_COMPLETED)
+            }.apply()
+        state.value = state.value.copy(
+            workout = null,
+            lastCompletedWorkout = if (clearCompleted) null else state.value.lastCompletedWorkout,
+            updatedAtMs = System.currentTimeMillis()
+        )
     }
 
     fun markWorkoutCompleted(context: Context, completedJson: String) {
