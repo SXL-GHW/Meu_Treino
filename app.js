@@ -785,7 +785,7 @@ async function maybeRunScheduledDriveBackup(){
  catch(error){console.info('Backup automático aguardando ação do usuário:',error?.message||error);localStorage.setItem('googleDriveBackupPendingV1','true');}
 }
 
-function savePrefs(){localStorage.setItem('prefsV4',JSON.stringify(prefs));localStorage.setItem('prefsV3',JSON.stringify(prefs));applyAppearance();renderProfileTopButton();}
+function savePrefs(){localStorage.setItem('prefsV4',JSON.stringify(prefs));localStorage.setItem('prefsV3',JSON.stringify(prefs));applyAppearance();renderProfileTopButton();syncWorkoutCatalogToWatch();}
 function saveWorkouts(){localStorage.setItem('workoutsV4',JSON.stringify(workouts));syncWorkoutCatalogToWatch();syncWorkoutStateToWatch();}
 function saveWeekSchedule(){localStorage.setItem('weekScheduleV1',JSON.stringify(weekSchedule));syncWorkoutCatalogToWatch();}
 function saveChecks(){localStorage.setItem('sets',JSON.stringify(checks));}
