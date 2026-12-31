@@ -92,9 +92,10 @@ private fun MeuTreinoWatchApp() {
         onSecondary = Color.White,
         background = background,
         onBackground = foreground,
-        surface = surface,
+        surfaceContainer = surface,
+        surfaceContainerLow = surface,
+        surfaceContainerHigh = surface,
         onSurface = foreground,
-        surfaceVariant = surface,
         onSurfaceVariant = muted
     )
     MaterialTheme(colorScheme = colors) {
@@ -286,7 +287,7 @@ private fun WatchInfoCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(22.dp))
             .padding(horizontal = 12.dp, vertical = 13.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
