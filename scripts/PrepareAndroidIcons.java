@@ -103,8 +103,7 @@ public final class PrepareAndroidIcons {
     }
 
     private static BufferedImage renderWearLauncherIcon(BufferedImage monochromeIcon, int size) {
-        // Match the phone app's monochrome mark, with a dark circular Wear launcher background.
-        // Keep the symbol inside the same safe foreground area used by Android adaptive icons.
+        // Crop transparent padding first so the actual mark appears substantially larger on the round watch display.
         BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = qualityGraphics(out);
         g.setComposite(AlphaComposite.Src);
@@ -114,9 +113,29 @@ public final class PrepareAndroidIcons {
         g.setClip(new Ellipse2D.Double(0, 0, size, size));
         g.setColor(BRAND_BACKGROUND);
         g.fill(new Ellipse2D.Double(0, 0, size, size));
-        int imageSize = (int) Math.round(size * 0.80);
-        int offset = (size - imageSize) / 2;
-        g.drawImage(monochromeIcon, offset, offset, imageSize, imageSize, null);
+
+        int minX = monochromeIcon.getWidth(), minY = monochromeIcon.getHeight();
+        int maxX = -1, maxY = -1;
+        for (int y = 0; y < monochromeIcon.getHeight(); y++) {
+            for (int x = 0; x < monochromeIcon.getWidth(); x++) {
+                if ((monochromeIcon.getRGB(x, y) >>> 24) > 24) {
+                    minX = Math.min(minX, x); minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        if (maxX >= minX && maxY >= minY) {
+            int sourceWidth = maxX - minX + 1;
+            int sourceHeight = maxY - minY + 1;
+            int imageSize = (int) Math.round(size * 0.84);
+            double scale = Math.min((double) imageSize / sourceWidth, (double) imageSize / sourceHeight);
+            int drawWidth = (int) Math.round(sourceWidth * scale);
+            int drawHeight = (int) Math.round(sourceHeight * scale);
+            int x = (size - drawWidth) / 2;
+            int y = (size - drawHeight) / 2;
+            g.drawImage(monochromeIcon, x, y, x + drawWidth, y + drawHeight,
+                    minX, minY, maxX + 1, maxY + 1, null);
+        }
         g.dispose();
         return out;
     }
