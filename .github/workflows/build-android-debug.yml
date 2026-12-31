@@ -119,7 +119,9 @@ jobs:
           WATCH_CERT="$(printf '%s\n' "$WATCH_CERT_OUTPUT" | awk -F': ' '/SHA-256 digest/ {print $NF; exit}')"
           test -n "$PHONE_CERT"
           test "$PHONE_CERT" = "$WATCH_CERT"
-          echo "Certificado comum confirmado: $PHONE_CERT"
+          EXPECTED_CERT="ff4769dbd777448b4087d721fbc74efece8dc4808d9acbf3e4e855f534c35fed"
+          test "$PHONE_CERT" = "$EXPECTED_CERT" || { echo "Assinatura incompatível com a identidade histórica do Meu Treino: $PHONE_CERT"; exit 1; }
+          echo "Certificado comum e compatível confirmado: $PHONE_CERT"
           test -s "$HOME/.android/debug.keystore"
 
       - name: Package Android Studio project
