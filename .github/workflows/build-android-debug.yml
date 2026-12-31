@@ -5,6 +5,7 @@ on:
     branches:
       - android-native-bootstrap
       - 'patch/**'
+      - 'fix/**'
     paths:
       - 'app.js'
       - 'index.html'
