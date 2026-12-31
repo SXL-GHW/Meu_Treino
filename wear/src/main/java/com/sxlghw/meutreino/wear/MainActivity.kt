@@ -566,6 +566,33 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
     val nextSet = session.activeSetIndex
         ?.takeIf { it in 0 until item.series && it !in item.doneSets }
         ?: firstPendingSet
+
+    // Recover from a persisted state in which every set is already marked complete.
+    // Do not leave the user on the last-set screen with its action hidden.
+    LaunchedEffect(session.workoutId, index, item.doneSets, session.restEndAtMs, session.restPaused, session.awaitingExerciseStart) {
+        val exerciseFinished = item.doneSets.distinct().size >= item.series
+        if (exerciseFinished && session.restEndAtMs == null && !session.restPaused &&
+            !session.awaitingExerciseStart && index < session.items.lastIndex) {
+            val latest = WatchStateStore.state.value.workout ?: session
+            val latestItem = latest.items.getOrNull(latest.exerciseIndex)
+            if (latest.exerciseIndex == index && latestItem != null &&
+                latestItem.doneSets.distinct().size >= latestItem.series &&
+                latest.restEndAtMs == null && !latest.restPaused && !latest.awaitingExerciseStart) {
+                WatchStateStore.setLocalWorkout(
+                    context,
+                    latest.copy(
+                        exerciseIndex = index + 1,
+                        activeSetIndex = null,
+                        activeSetReps = null,
+                        activeSetLoad = null,
+                        awaitingExerciseStart = true
+                    )
+                )
+                TrainingSessionService.sync(context)
+            }
+        }
+    }
+
     val adjustRest: (Int) -> Unit = { deltaSeconds ->
         val current = WatchStateStore.state.value.workout ?: session
         val nowMs = System.currentTimeMillis()
