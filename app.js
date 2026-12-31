@@ -1171,6 +1171,8 @@ function syncWorkoutStateToWatch(){
  watchExerciseIndex=Math.max(0,Math.min(watchExerciseIndex,current.items.length-1));
  const item=current.items[watchExerciseIndex];
  const done=(checks[item.uid]||[]).length;
+ const activeSetIndex=Array.from({length:effectiveSeries(item)},(_,index)=>index).find(index=>!done.includes(index));
+ const activeSetDetail=Number.isInteger(activeSetIndex)?setDetails[item.uid]?.[activeSetIndex]:null;
  const restVisible=!$('#timer').classList.contains('hidden')&&seconds>0;
  const restEndAtMs=restVisible&&!timerPaused?Date.now()+seconds*1000:null;
  const state={
@@ -1181,6 +1183,9 @@ function syncWorkoutStateToWatch(){
   reps:effectiveReps(item),series:effectiveSeries(item),seriesDone:done,
   load:formatLoad(exerciseLoads[item.uid]),bodyweight:Boolean(item.bodyweight),
   restSeconds:isCardioExercise(item)?0:restSeconds(item.rest),
+  activeSetIndex:Number.isInteger(activeSetIndex)?activeSetIndex:null,
+  activeSetReps:String(activeSetDetail?.reps||effectiveReps(item)),
+  activeSetLoad:activeSetDetail&&Object.prototype.hasOwnProperty.call(activeSetDetail,'load')?formatLoad(activeSetDetail.load):formatLoad(exerciseLoads[item.uid]),
   restActive:restVisible&&!timerPaused,restPaused:timerPaused,
   remainingSeconds:restVisible?seconds:0,restEndAtMs,
   items:current.items.map(watchExerciseSnapshotForDevice),
@@ -1307,7 +1312,35 @@ window.handleWearCommand=function(raw){
   showMain('atividades');showAppToast('Atividade descartada pelo relógio.');return;
  }
  if(!current){showAppToast('Abra um treino no celular ou inicie-o pelo relógio.');return;}
- if(action==='next_exercise'){
+ if(action==='update_set_values'){
+  const exerciseIndex=Number.isInteger(Number(command.exerciseIndex))
+   ?Math.max(0,Math.min(current.items.length-1,Number(command.exerciseIndex)))
+   :watchExerciseIndex;
+  const item=current.items[exerciseIndex];if(!item)return;
+  const setIndex=Number(command.setIndex);
+  const series=effectiveSeries(item),done=checks[item.uid]||[];
+  const reps=String(command.reps??'').trim();
+  if(!Number.isInteger(setIndex)||setIndex<0||setIndex>=series||done.includes(setIndex)||!/^\d{1,3}$/.test(reps)||Number(reps)<1){
+   showAppToast('Não foi possível atualizar esta série.','error');return;
+  }
+  const bodyweight=Boolean(item.bodyweight);
+  const parsedLoad=bodyweight?null:parseLoad(command.load);
+  if(Number.isNaN(parsedLoad)){
+   showAppToast('Informe uma carga válida.','error');return;
+  }
+  setDetails[item.uid]??={};
+  setDetails[item.uid][setIndex]={
+   ...(setDetails[item.uid][setIndex]||{}),
+   reps,
+   load:parsedLoad,
+   bodyweight,
+   updatedAt:new Date().toISOString()
+  };
+  saveSetDetails();
+  watchExerciseIndex=exerciseIndex;
+  syncWorkoutStateToWatch();
+  showAppToast('Série atualizada pelo relógio.','success');
+ }else if(action==='next_exercise'){
   const activeItem=current.items[watchExerciseIndex];
   if(activeItem&&(checks[activeItem.uid]||[]).length<effectiveSeries(activeItem)){
    showAppToast('Conclua as séries deste exercício antes de avançar.');return;

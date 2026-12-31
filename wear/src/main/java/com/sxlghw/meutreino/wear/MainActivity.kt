@@ -14,6 +14,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -27,6 +29,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,10 +57,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
@@ -359,7 +366,7 @@ private fun WorkoutOverview(session: WatchWorkoutSession) {
         }
         Text(completedSets.toString() + "/" + totalSets.toString() + " séries concluídas",
             fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Deslize para a esquerda para executar.",
+        Text("Deslize para a esquerda para encerrar o treino.",
             fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
@@ -370,16 +377,14 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
     val snapshot by WatchStateStore.state.collectAsState()
     val session = snapshot.workout ?: workout
 
-    val horizontalState = rememberPagerState(initialPage = 1, pageCount = { 4 })
+    val horizontalState = rememberPagerState(initialPage = 2, pageCount = { 4 })
     LaunchedEffect(session.exerciseIndex) {
-        horizontalState.animateScrollToPage(1)
+        horizontalState.animateScrollToPage(2)
     }
     HorizontalPager(state = horizontalState, modifier = Modifier.fillMaxSize()) { page ->
         when (page) {
             0 -> WorkoutOverview(session)
-            1 -> WorkoutVerticalPages(session)
-            2 -> ExerciseDetails(session)
-            else -> WorkoutFinishOptions(
+            1 -> WorkoutFinishOptions(
                 onFinish = {
                     WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
                     TrainingSessionService.stop(context)
@@ -391,6 +396,8 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                     WatchStateStore.clearLocalWorkout(context)
                 }
             )
+            2 -> WorkoutVerticalPages(session)
+            else -> ExerciseDetails(session)
         }
     }
 }
@@ -422,7 +429,10 @@ private fun completeSeries(
         exerciseIndex = if (shouldAdvanceNow) exerciseIndex + 1 else exerciseIndex,
         restEndAtMs = restEnd,
         restPaused = false,
-        restRemainingSeconds = 0
+        restRemainingSeconds = 0,
+        activeSetIndex = null,
+        activeSetReps = null,
+        activeSetLoad = null
     )
     WatchStateStore.setLocalWorkout(context, updatedSession)
     TrainingSessionService.sync(context)
@@ -571,6 +581,29 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                     totalExercises = session.items.size,
                     elapsedSeconds = elapsed,
                     nextSet = nextSet,
+                    initialReps = session.activeSetReps ?: item.reps,
+                    initialLoad = session.activeSetLoad ?: item.load,
+                    onSaveValues = { repsValue, loadValue ->
+                        val current = WatchStateStore.state.value.workout ?: session
+                        WatchStateStore.setLocalWorkout(
+                            context,
+                            current.copy(
+                                activeSetIndex = nextSet,
+                                activeSetReps = repsValue,
+                                activeSetLoad = loadValue.takeIf { it.isNotBlank() }
+                            )
+                        )
+                        TrainingSessionService.sync(context)
+                        WearCommandSender.send(
+                            context,
+                            JSONObject()
+                                .put("action", "update_set_values")
+                                .put("exerciseIndex", index)
+                                .put("setIndex", nextSet ?: 0)
+                                .put("reps", repsValue)
+                                .put("load", loadValue.ifBlank { JSONObject.NULL })
+                        )
+                    },
                     onCompleteSet = { if (nextSet != null) completeSeries(context, session, index, nextSet) },
                     onFinishWorkout = {
                         WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
@@ -610,41 +643,184 @@ private fun ExerciseSetScreen(
     totalExercises: Int,
     elapsedSeconds: Int,
     nextSet: Int?,
+    initialReps: String,
+    initialLoad: String,
+    onSaveValues: (String, String) -> Unit,
     onCompleteSet: () -> Unit,
     onFinishWorkout: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
-    ) {
-        Text((index + 1).toString() + "/" + totalExercises.toString(), fontSize = 9.sp,
-            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        Text(item.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text(
-            if (nextSet != null) "Série " + (nextSet + 1).toString() + " de " + item.series.toString() else "Exercício concluído",
-            fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-            WatchMetricCard("CARGA", item.load.ifBlank { if (item.bodyweight) "Corporal" else "—" }, Modifier.weight(1f))
-            WatchMetricCard("REPS", item.reps, Modifier.weight(1f))
-        }
-        if (nextSet != null) {
-            Button(onClick = onCompleteSet, modifier = Modifier.fillMaxWidth()) {
-                Text(if (item.kind == "cardio") "Concluir cardio" else "Concluir série", fontSize = 11.sp)
+    var showEditor by remember(item.uid, nextSet) { mutableStateOf(false) }
+    var repsDraft by remember(item.uid, nextSet, initialReps) {
+        mutableStateOf(initialReps.filter { it.isDigit() }.ifBlank { "10" })
+    }
+    var loadDraft by remember(item.uid, nextSet, initialLoad) {
+        mutableStateOf(initialLoad.replace('.', ','))
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text((index + 1).toString() + "/" + totalExercises.toString(), fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(item.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(
+                    if (nextSet != null) "Série " + (nextSet + 1).toString() + " de " + item.series.toString()
+                    else "Exercício concluído",
+                    fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-        } else if (index == totalExercises - 1) {
-            Button(onClick = onFinishWorkout, modifier = Modifier.fillMaxWidth()) {
-                Text("Concluir treino", fontSize = 11.sp)
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 245.dp)
+            ) {
+                WatchMetricCard(
+                    "CARGA",
+                    initialLoad.ifBlank { if (item.bodyweight) "Corporal" else "—" },
+                    Modifier.weight(1f)
+                )
+                WatchMetricCard("REPS", initialReps, Modifier.weight(1f))
             }
-        } else {
-            Text("Próximo exercício em preparação…", fontSize = 9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                if (nextSet != null) {
+                    Button(
+                        onClick = { showEditor = true },
+                        modifier = Modifier.fillMaxWidth(0.64f).widthIn(max = 190.dp).heightIn(min = 38.dp)
+                    ) { Text("Editar série", fontSize = 9.sp) }
+                    Button(
+                        onClick = onCompleteSet,
+                        modifier = Modifier.fillMaxWidth(0.70f).widthIn(max = 198.dp).heightIn(min = 42.dp)
+                    ) {
+                        Text(if (item.kind == "cardio") "Concluir cardio" else "Concluir série", fontSize = 10.sp)
+                    }
+                } else if (index == totalExercises - 1) {
+                    Button(
+                        onClick = onFinishWorkout,
+                        modifier = Modifier.fillMaxWidth(0.70f).widthIn(max = 198.dp).heightIn(min = 42.dp)
+                    ) { Text("Concluir treino", fontSize = 10.sp) }
+                } else {
+                    Text("Próximo exercício em preparação…", fontSize = 8.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Deslize para ver a lista.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Lista · deslize para a direita", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        if (showEditor && nextSet != null) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.76f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 270.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text("EDITAR SÉRIE " + (nextSet + 1).toString(), fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    WatchEditValueField(
+                        label = "REPETIÇÕES",
+                        value = repsDraft,
+                        hint = "Ex.: 10",
+                        keyboardType = KeyboardType.Number,
+                        onValueChange = { value -> repsDraft = value.filter { it.isDigit() }.take(3) }
+                    )
+                    WatchEditValueField(
+                        label = "CARGA (KG)",
+                        value = loadDraft,
+                        hint = "Ex.: 20,5",
+                        keyboardType = KeyboardType.Decimal,
+                        onValueChange = { value ->
+                            loadDraft = value.filter { it.isDigit() || it == ',' || it == '.' }.take(6)
+                        }
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Button(
+                            onClick = { showEditor = false },
+                            modifier = Modifier.weight(1f).heightIn(min = 38.dp)
+                        ) { Text("Cancelar", fontSize = 8.sp) }
+                        Button(
+                            onClick = {
+                                val repsValue = repsDraft.toIntOrNull()
+                                val normalizedLoad = loadDraft.trim().replace(',', '.')
+                                val loadValue = if (normalizedLoad.isBlank()) null else normalizedLoad.toDoubleOrNull()
+                                if (repsValue != null && repsValue in 1..999 &&
+                                    (normalizedLoad.isBlank() || (loadValue != null && loadValue in 0.0..999.0))
+                                ) {
+                                    onSaveValues(repsValue.toString(), loadDraft.trim())
+                                    showEditor = false
+                                }
+                            },
+                            modifier = Modifier.weight(1f).heightIn(min = 38.dp)
+                        ) { Text("Salvar", fontSize = 8.sp) }
+                    }
+                }
+            }
+        }
     }
 }
+
+@Composable
+private fun WatchEditValueField(
+    label: String,
+    value: String,
+    hint: String,
+    keyboardType: KeyboardType,
+    onValueChange: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            textStyle = TextStyle(
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 17.sp,
+                textAlign = TextAlign.Center
+            ),
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 9.dp, vertical = 8.dp),
+            decorationBox = { innerTextField ->
+                Box(contentAlignment = Alignment.Center) {
+                    if (value.isBlank()) {
+                        Text(hint, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    innerTextField()
+                }
+            }
+        )
+    }
+}
+
 
 @Composable
 private fun WatchMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
@@ -676,66 +852,76 @@ private fun RestTimerScreen(
         (remainingSeconds.toFloat() / item.restSeconds.toFloat()).coerceIn(0f, 1f)
     } else 0f
     val accent = MaterialTheme.colorScheme.primary
+
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text("DESCANSO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            RestAdjustButton("−15 s") { onAdjust(-15) }
-            Box(modifier = Modifier.size(86.dp), contentAlignment = Alignment.Center) {
-                Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
-                    val stroke = 8.dp.toPx()
-                    val diameter = minOf(size.width, size.height) - stroke
-                    val origin = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-                    val ringSize = Size(diameter, diameter)
-                    drawArc(
-                        color = accent.copy(alpha = 0.18f),
-                        startAngle = -90f, sweepAngle = 360f, useCenter = false,
-                        topLeft = origin, size = ringSize, style = Stroke(width = stroke)
-                    )
-                    if (progress > 0f) {
+            Text("DESCANSO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = accent)
+            Row(
+                modifier = Modifier.fillMaxWidth(0.88f).widthIn(max = 260.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RestAdjustButton("−15 s") { onAdjust(-15) }
+                Box(modifier = Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+                        val stroke = 8.dp.toPx()
+                        val diameter = minOf(size.width, size.height) - stroke
+                        val origin = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                        val ringSize = Size(diameter, diameter)
                         drawArc(
-                            color = accent,
-                            startAngle = -90f, sweepAngle = 360f * progress, useCenter = false,
-                            topLeft = origin, size = ringSize,
-                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            color = accent.copy(alpha = 0.18f),
+                            startAngle = -90f, sweepAngle = 360f, useCenter = false,
+                            topLeft = origin, size = ringSize, style = Stroke(width = stroke)
                         )
+                        if (progress > 0f) {
+                            drawArc(
+                                color = accent,
+                                startAngle = -90f, sweepAngle = 360f * progress, useCenter = false,
+                                topLeft = origin, size = ringSize,
+                                style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        Text(remainingSeconds.toString(), fontSize = 29.sp, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface)
+                        Text("seg", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Text(remainingSeconds.toString(), fontSize = 29.sp, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface)
-                    Text("seg", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                RestAdjustButton("+15 s") { onAdjust(15) }
             }
-            RestAdjustButton("+15 s") { onAdjust(15) }
+            Text(
+                if (nextSet != null) "Próxima série " + (nextSet + 1).toString()
+                else if (nextExercise != null) "Próximo: " + nextExercise.name
+                else "Último exercício",
+                fontSize = 9.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+            )
+            Text(
+                if (session.restPaused) "Descanso pausado" else "Prepare-se para continuar",
+                fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
+            )
         }
-        Text(
-            if (nextSet != null) "Próxima série " + (nextSet + 1).toString()
-            else if (nextExercise != null) "Próximo: " + nextExercise.name
-            else "Último exercício",
-            fontSize = 9.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
-        )
-        Text(
-            if (session.restPaused) "Descanso pausado" else "Prepare-se para continuar",
-            fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Button(onClick = onTogglePause, modifier = Modifier.weight(1f)) {
-                Text(if (session.restPaused) "Retomar" else "Pausar", fontSize = 9.sp)
+        Row(
+            modifier = Modifier.fillMaxWidth(0.76f).widthIn(max = 225.dp).padding(bottom = 25.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Button(onClick = onTogglePause, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+                Text(if (session.restPaused) "Retomar" else "Pausar", fontSize = 8.sp)
             }
-            Button(onClick = onSkip, modifier = Modifier.weight(1f)) {
-                Text("Pular", fontSize = 9.sp)
+            Button(onClick = onSkip, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+                Text("Pular", fontSize = 8.sp)
             }
         }
     }
 }
+
 
 @Composable
 private fun RestAdjustButton(label: String, onClick: () -> Unit) {
@@ -775,16 +961,41 @@ private fun ExerciseDetails(session: WatchWorkoutSession) {
 @Composable
 private fun WorkoutFinishOptions(onFinish: () -> Unit, onDiscard: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 13.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text("ENCERRAR TREINO", fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Button(onClick = onFinish, modifier = Modifier.fillMaxWidth()) { Text("Concluir", fontSize = 11.sp) }
-        Button(onClick = onDiscard, modifier = Modifier.fillMaxWidth()) { Text("Descartar", fontSize = 11.sp) }
-        Text("Deslize para a esquerda: voltar", fontSize = 8.sp, textAlign = TextAlign.Center)
+        Column(
+            modifier = Modifier.padding(top = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text("ENCERRAR TREINO", fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
+            Text("O que deseja fazer com a sessão atual?", fontSize = 9.sp,
+                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 27.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Button(
+                onClick = onFinish,
+                modifier = Modifier.fillMaxWidth(0.66f).widthIn(max = 190.dp).heightIn(min = 42.dp)
+            ) { Text("Concluir treino", fontSize = 9.sp) }
+            Button(
+                onClick = onDiscard,
+                modifier = Modifier.fillMaxWidth(0.66f).widthIn(max = 190.dp).heightIn(min = 42.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFB3261E),
+                    contentColor = Color.White
+                )
+            ) { Text("Descartar", fontSize = 9.sp) }
+        }
     }
 }
+
 
 @Composable
 private fun ActivityScreen(activity: WatchActivitySession) {

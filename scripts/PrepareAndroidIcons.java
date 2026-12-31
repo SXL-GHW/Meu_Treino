@@ -91,25 +91,25 @@ public final class PrepareAndroidIcons {
         g.fillRect(0, 0, size, size);
         g.setComposite(AlphaComposite.SrcOver);
         g.setColor(BRAND_BACKGROUND);
-        g.fill(new Ellipse2D.Double(size * 0.035, size * 0.035, size * 0.93, size * 0.93));
+        g.fill(new Ellipse2D.Double(size * 0.015, size * 0.015, size * 0.97, size * 0.97));
         g.setColor(new Color(255, 255, 255, 52));
         g.setStroke(new BasicStroke(size * 0.012f));
-        g.draw(new Ellipse2D.Double(size * 0.065, size * 0.065, size * 0.87, size * 0.87));
+        g.draw(new Ellipse2D.Double(size * 0.035, size * 0.035, size * 0.93, size * 0.93));
 
         g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke(size * 0.055f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine((int)(size * 0.20), (int)(size * 0.50), (int)(size * 0.80), (int)(size * 0.50));
-        int plateWidth = (int)(size * 0.045);
-        g.fillRoundRect((int)(size * 0.13), (int)(size * 0.31), plateWidth, (int)(size * 0.38), plateWidth, plateWidth);
-        g.fillRoundRect((int)(size * 0.19), (int)(size * 0.37), plateWidth, (int)(size * 0.26), plateWidth, plateWidth);
-        g.fillRoundRect((int)(size * 0.80), (int)(size * 0.37), plateWidth, (int)(size * 0.26), plateWidth, plateWidth);
-        g.fillRoundRect((int)(size * 0.86), (int)(size * 0.31), plateWidth, (int)(size * 0.38), plateWidth, plateWidth);
+        g.setStroke(new BasicStroke(size * 0.068f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine((int)(size * 0.12), (int)(size * 0.50), (int)(size * 0.88), (int)(size * 0.50));
+        int plateWidth = (int)(size * 0.055);
+        g.fillRoundRect((int)(size * 0.055), (int)(size * 0.21), plateWidth, (int)(size * 0.58), plateWidth, plateWidth);
+        g.fillRoundRect((int)(size * 0.135), (int)(size * 0.29), plateWidth, (int)(size * 0.42), plateWidth, plateWidth);
+        g.fillRoundRect((int)(size * 0.81), (int)(size * 0.29), plateWidth, (int)(size * 0.42), plateWidth, plateWidth);
+        g.fillRoundRect((int)(size * 0.89), (int)(size * 0.21), plateWidth, (int)(size * 0.58), plateWidth, plateWidth);
 
-        g.setStroke(new BasicStroke(size * 0.052f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        int[] xs = {(int)(size * 0.31), (int)(size * 0.405), (int)(size * 0.465),
-            (int)(size * 0.515), (int)(size * 0.565), (int)(size * 0.625), (int)(size * 0.70)};
-        int[] ys = {(int)(size * 0.50), (int)(size * 0.50), (int)(size * 0.34),
-            (int)(size * 0.68), (int)(size * 0.42), (int)(size * 0.50), (int)(size * 0.50)};
+        g.setStroke(new BasicStroke(size * 0.064f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        int[] xs = {(int)(size * 0.255), (int)(size * 0.39), (int)(size * 0.455),
+            (int)(size * 0.515), (int)(size * 0.575), (int)(size * 0.645), (int)(size * 0.745)};
+        int[] ys = {(int)(size * 0.50), (int)(size * 0.50), (int)(size * 0.27),
+            (int)(size * 0.74), (int)(size * 0.38), (int)(size * 0.50), (int)(size * 0.50)};
         for (int i = 0; i < xs.length - 1; i++) g.drawLine(xs[i], ys[i], xs[i + 1], ys[i + 1]);
         g.dispose();
         return out;

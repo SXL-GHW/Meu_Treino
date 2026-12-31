@@ -39,7 +39,10 @@ data class WatchWorkoutSession(
     val items: List<WatchExercise>,
     val restEndAtMs: Long?,
     val restPaused: Boolean,
-    val restRemainingSeconds: Int
+    val restRemainingSeconds: Int,
+    val activeSetIndex: Int? = null,
+    val activeSetReps: String? = null,
+    val activeSetLoad: String? = null
 )
 
 data class WatchActivitySession(
@@ -238,7 +241,10 @@ object WatchStateStore {
                 items = items,
                 restEndAtMs = if (root.isNull("restEndAtMs")) null else root.optLong("restEndAtMs"),
                 restPaused = root.optBoolean("restPaused", false),
-                restRemainingSeconds = root.optInt("remainingSeconds", 0).coerceAtLeast(0)
+                restRemainingSeconds = root.optInt("remainingSeconds", 0).coerceAtLeast(0),
+                activeSetIndex = if (root.isNull("activeSetIndex")) null else root.optInt("activeSetIndex"),
+                activeSetReps = root.optString("activeSetReps").takeIf { it.isNotBlank() && it != "null" },
+                activeSetLoad = root.optString("activeSetLoad").takeIf { it.isNotBlank() && it != "null" }
             )
         } catch (_: Exception) { null }
     }
@@ -291,6 +297,9 @@ object WatchStateStore {
             .put("restEndAtMs", session.restEndAtMs ?: JSONObject.NULL)
             .put("restPaused", session.restPaused)
             .put("remainingSeconds", session.restRemainingSeconds)
+            .put("activeSetIndex", session.activeSetIndex ?: JSONObject.NULL)
+            .put("activeSetReps", session.activeSetReps ?: JSONObject.NULL)
+            .put("activeSetLoad", session.activeSetLoad ?: JSONObject.NULL)
             .put("updatedAt", System.currentTimeMillis())
     }
 }
