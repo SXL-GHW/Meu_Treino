@@ -1113,6 +1113,7 @@ function watchExerciseSnapshotForDevice(item){
   equipment:String(item?.equipment||item?.equipmentGroup||''),
   secondary:String(item?.secondary||''),
   difficulty:String(item?.difficulty||''),
+  imageKey:String(item?.imageKey||item?.image||item?.imageName||''),
   kind:isCardioExercise(item)?'cardio':String(item?.kind||'strength')
  };
 }
