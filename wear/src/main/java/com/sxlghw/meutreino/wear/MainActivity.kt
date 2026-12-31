@@ -676,6 +676,7 @@ private fun RestTimerScreen(
     val progress = if (item.restSeconds > 0) {
         (remainingSeconds.toFloat() / item.restSeconds.toFloat()).coerceIn(0f, 1f)
     } else 0f
+    val accent = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -695,13 +696,13 @@ private fun RestTimerScreen(
                     val origin = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
                     val ringSize = Size(diameter, diameter)
                     drawArc(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                        color = accent.copy(alpha = 0.18f),
                         startAngle = -90f, sweepAngle = 360f, useCenter = false,
                         topLeft = origin, size = ringSize, style = Stroke(width = stroke)
                     )
                     if (progress > 0f) {
                         drawArc(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = accent,
                             startAngle = -90f, sweepAngle = 360f * progress, useCenter = false,
                             topLeft = origin, size = ringSize,
                             style = Stroke(width = stroke, cap = StrokeCap.Round)
