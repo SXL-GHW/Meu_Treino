@@ -3209,7 +3209,7 @@ function openWorkoutFinishDialog(){
   localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
   syncCompletedWorkoutToWatch(nextRecord);
   if(!completed.includes(current.id))completed.push(current.id);
-  localStorage.setItem('doneDays',JSON.stringify(completed));workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();close();
+  localStorage.setItem('doneDays',JSON.stringify(completed));workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();if(!$('#timer').classList.contains('hidden'))skipTimer();close();
   const message=estimate?`Treino salvo. Gasto ativo estimado: ${formatKcal(estimate.active)}.`:'Treino salvo. Cadastre seu peso para habilitar a estimativa de calorias.';
   currentPlanSlotIndex=null;showMain('inicio');renderHome();showAppToast(message,'success');
  };
