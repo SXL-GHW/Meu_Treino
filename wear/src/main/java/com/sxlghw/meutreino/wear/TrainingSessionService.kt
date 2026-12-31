@@ -115,7 +115,7 @@ class TrainingSessionService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_stat_meutreino)
             .setContentTitle(title)
             .setContentText(detail)
             .setCategory(Notification.CATEGORY_WORKOUT)
@@ -132,7 +132,7 @@ class TrainingSessionService : Service() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (notificationsAllowed) {
             OngoingActivity.Builder(applicationContext, NOTIFICATION_ID, builder)
-                .setStaticIcon(android.R.drawable.ic_media_play)
+                .setStaticIcon(R.drawable.ic_stat_meutreino)
                 .setTouchIntent(openPendingIntent)
                 .setStatus(ongoingStatus)
                 .build()

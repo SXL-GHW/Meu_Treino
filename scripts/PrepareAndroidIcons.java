@@ -78,9 +78,28 @@ public final class PrepareAndroidIcons {
         writePng(wearIconDir.resolve("ic_launcher.png"), wearIcon);
         writePng(wearIconDir.resolve("ic_launcher_round.png"), wearIcon);
 
+        Path wearNotificationDir = root.resolve("android/wear/src/main/res/drawable-nodpi");
+        Files.createDirectories(wearNotificationDir);
+        writePng(wearNotificationDir.resolve("ic_stat_meutreino.png"), renderNotificationIcon(monoIcon, 96));
+
         System.out.println("Ícones Meu Treino aplicados nas densidades Android.");
         System.out.println("Ícone adaptativo e monocromático Android 13+ configurados.");
         System.out.println("Telas de abertura atualizadas: " + splashCount);
+    }
+
+    private static BufferedImage renderNotificationIcon(BufferedImage monochromeIcon, int size) {
+        // Android status bar and Wear Ongoing Activity icons must be a white mark on transparency.
+        BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = qualityGraphics(out);
+        g.setComposite(AlphaComposite.Src);
+        g.setColor(new Color(0, 0, 0, 0));
+        g.fillRect(0, 0, size, size);
+        g.setComposite(AlphaComposite.SrcOver);
+        int imageSize = (int) Math.round(size * 0.82);
+        int offset = (size - imageSize) / 2;
+        g.drawImage(monochromeIcon, offset, offset, imageSize, imageSize, null);
+        g.dispose();
+        return out;
     }
 
     private static BufferedImage renderWearLauncherIcon(BufferedImage monochromeIcon, int size) {
