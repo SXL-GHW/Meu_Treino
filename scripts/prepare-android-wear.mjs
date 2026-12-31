@@ -20,6 +20,17 @@ for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandIn
 }
 
 cpSync(wearSource, wearTarget, { recursive: true });
+
+// O APK Wear OS usa a mesma arte oficial do aplicativo do celular.
+const watchIconBase64 = resolve(wearTarget, 'icons/ic_launcher.png.b64');
+if (!existsSync(watchIconBase64)) throw new Error('Ícone oficial do Meu Treino ausente em wear/icons/.');
+const watchIconDir = resolve(wearTarget, 'src/main/res/mipmap-nodpi');
+mkdirSync(watchIconDir, { recursive: true });
+const watchIconBytes = Buffer.from(readFileSync(watchIconBase64, 'utf8').trim(), 'base64');
+if (watchIconBytes.length < 1024) throw new Error('Ícone do Watch inválido ou incompleto.');
+writeFileSync(resolve(watchIconDir, 'ic_launcher.png'), watchIconBytes);
+writeFileSync(resolve(watchIconDir, 'ic_launcher_round.png'), watchIconBytes);
+
 const packageConfig = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const versionName = String(packageConfig.version || '2.0.0-alpha.1');
 const versionCode = Number.parseInt(process.env.ANDROID_VERSION_CODE || '2', 10);
