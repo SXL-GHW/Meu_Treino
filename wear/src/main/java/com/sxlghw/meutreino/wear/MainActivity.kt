@@ -412,9 +412,6 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
     val session = snapshot.workout ?: workout
 
     val horizontalState = rememberPagerState(initialPage = 2, pageCount = { 4 })
-    LaunchedEffect(session.exerciseIndex) {
-        horizontalState.animateScrollToPage(2)
-    }
     HorizontalPager(state = horizontalState, modifier = Modifier.fillMaxSize()) { page ->
         when (page) {
             0 -> WorkoutOverview(session) { fromIndex, toIndex ->
