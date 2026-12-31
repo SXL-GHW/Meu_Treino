@@ -976,7 +976,8 @@ private fun RestAdjustButton(label: String, onClick: () -> Unit) {
 private fun ExerciseDetails(item: WatchExercise, onBack: () -> Unit) {
     val context = LocalContext.current
     val imageId = remember(item.imageKey) {
-        val key = item.imageKey.lowercase().replace(Regex("[^a-z0-9_]"), "_")
+        val normalizedKey = item.imageKey.lowercase().replace(Regex("[^a-z0-9_]"), "_")
+        val key = if (normalizedKey.firstOrNull()?.isDigit() == true) "ex_" + normalizedKey else normalizedKey
         context.resources.getIdentifier(key, "drawable", context.packageName)
     }
     Column(

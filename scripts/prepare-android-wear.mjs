@@ -24,7 +24,8 @@ const exerciseAssets = resolve(root, 'assets/exercises');
 const watchDrawables = resolve(wearTarget, 'src/main/res/drawable-nodpi');
 mkdirSync(watchDrawables, { recursive: true });
 for (const file of readdirSync(exerciseAssets).filter(name => name.toLowerCase().endsWith('.webp'))) {
-  const drawableName = file.replace(/\.webp$/i, '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+  let drawableName = file.replace(/\.webp$/i, '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
+  if (/^[0-9]/.test(drawableName)) drawableName = `ex_${drawableName}`;
   cpSync(resolve(exerciseAssets, file), resolve(watchDrawables, drawableName + '.webp'));
 }
 
