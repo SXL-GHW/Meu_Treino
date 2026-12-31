@@ -1342,7 +1342,7 @@ window.handleWearCommand=function(raw){
   const workoutId=String(command.workoutId||'');
   const target=getWorkout(workoutId);
   if(target){
-   resetWorkoutProgress(target.id,{removeCompletedRecord:true});
+   resetWorkoutProgress(target.id,{removeCompletedRecord:true,reason:action==='discard_workout_session'?'discard':'reset'});
    if(current&&String(current.id)===String(target.id)){current=null;currentPlanSlotIndex=null;}
    showMain('inicio');renderHome();syncWorkoutCatalogToWatch();
    showAppToast(action==='reset_workout_session'?'Treino reiniciado pelo relógio.':'Treino descartado pelo relógio.','success');
@@ -2579,7 +2579,7 @@ function syncWorkoutSessionResetToWatch(workoutId,reason='reset'){
  try{window.NativeBridge.updateWorkoutSessionReset(JSON.stringify({clear:true,workoutId:String(workoutId||''),reason,updatedAt:Date.now()}));}
  catch(error){console.warn('Falha ao sincronizar a limpeza da sessão com o relógio.',error);}
 }
-function resetWorkoutProgress(id,{removeCompletedRecord=true}={}){
+function resetWorkoutProgress(id,{removeCompletedRecord=true,reason=removeCompletedRecord?'reset':'discard'}={}){
  const target=getWorkout(id);if(!target)return false;
  target.items.forEach(item=>{checks[item.uid]=[];delete setDetails[item.uid];});
  saveChecks();saveSetDetails();
@@ -2592,7 +2592,7 @@ function resetWorkoutProgress(id,{removeCompletedRecord=true}={}){
  if(workoutStopwatchSession?.workoutId===String(id)){workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();}
  if(cardioStopwatchSession?.workoutId===String(id)){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}
  workoutStartedAt=null;
- syncWorkoutSessionResetToWatch(id,removeCompletedRecord?'reset':'discard');
+ syncWorkoutSessionResetToWatch(id,reason);
  if(!$('#timer').classList.contains('hidden'))skipTimer();
  try{localStorage.removeItem('watchWorkoutPositionV1');}catch{}
  finishPromptShown=false;
@@ -2621,7 +2621,7 @@ function discardWorkoutSession(id){
   confirmLabel:'Descartar treino',
   cancelLabel:'Continuar treino',
   onConfirm:()=>{
-   resetWorkoutProgress(id,{removeCompletedRecord:true});
+   resetWorkoutProgress(id,{removeCompletedRecord:true,reason:'discard'});
    current=null;currentPlanSlotIndex=null;
    showMain('inicio');renderHome();
    showAppToast('Treino descartado. O progresso desta sessão foi apagado.','success');
