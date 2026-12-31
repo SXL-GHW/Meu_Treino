@@ -402,9 +402,14 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                 onRestart = {
                     WearCommandSender.send(context, JSONObject().put("action", "reset_workout_session")
                         .put("workoutId", session.workoutId).put("startedAtMs", session.startedAtMs))
-                    TrainingSessionService.stop(context)
-                    WatchStateStore.clearLocalWorkout(context)
-                    Toast.makeText(context, "Sessão reiniciada. Inicie o treino novamente.", Toast.LENGTH_SHORT).show()
+                        .addOnSuccessListener {
+                            TrainingSessionService.stop(context)
+                            WatchStateStore.clearLocalWorkout(context)
+                            Toast.makeText(context, "Sessão reiniciada. Toque em Iniciar treino para começar novamente.", Toast.LENGTH_SHORT).show()
+                        }
+                        .addOnFailureListener {
+                            Toast.makeText(context, "Não foi possível reiniciar. Verifique a conexão com o celular.", Toast.LENGTH_LONG).show()
+                        }
                 }
             )
         }
