@@ -517,7 +517,7 @@ function exportLocalBackup(){
  const payload=JSON.stringify(buildLocalBackup());
  if(window.NativeBridge&&typeof window.NativeBridge.exportBackup==='function'){
   window.NativeBridge.exportBackup(payload);
-  showAppToast('Preparando o backup para salvar.','success');
+  showAppToast('Salvando backup em Downloads/Meu Treino…','info');
   return;
  }
  const blob=new Blob([payload],{type:'application/json'});
@@ -550,6 +550,11 @@ function applyLocalBackupText(text){
   }
  });
 }
+window.handleNativeBackupResult=function(raw){
+ let result;try{result=typeof raw==='string'?JSON.parse(raw):raw;}catch{return;}
+ if(result?.success){showAppToast('Backup salvo em Downloads/Meu Treino.','success');}
+ else{showAppToast(result?.message||'Não foi possível salvar o backup. Verifique o espaço disponível.','error');}
+};
 window.receiveNativeBackup=function(text){applyLocalBackupText(text);};
 
 /* Backup criptografado no Google Drive (appDataFolder). O token OAuth fica apenas em memória. */
@@ -2660,6 +2665,16 @@ function promptFinishWhenComplete(){
  finishPromptShown=true;
  setTimeout(()=>{if(current&&workoutIsFullyComplete())openWorkoutFinishDialog();else finishPromptShown=false;},180);
 }
+function updateWorkoutExerciseFocus(key,{advanceAfterCompletion=false}={}){
+ if(!current||!Array.isArray(current.items))return false;
+ const index=current.items.findIndex(entry=>String(entry.uid)===String(key));
+ if(index<0)return false;
+ watchExerciseIndex=index;
+ const item=current.items[index];
+ if(advanceAfterCompletion&&index<current.items.length-1&&(checks[key]||[]).length>=effectiveSeries(item))watchExerciseIndex=index+1;
+ return true;
+}
+
 function commitSetRecord(key,n,repsValue,loadValue,{startRest=true,bodyweight}={}){
  const item=current?.items.find(entry=>entry.uid===key);
  if(!item||n<0||n>=effectiveSeries(item))return false;
@@ -2675,6 +2690,7 @@ function commitSetRecord(key,n,repsValue,loadValue,{startRest=true,bodyweight}={
  setDetails[key]??={};
  setDetails[key][n]={reps,load:parsedLoad,bodyweight:usesBodyweight,updatedAt:new Date().toISOString()};
  if(!wasDone)checks[key]=[...previous,n].sort((a,b)=>a-b);
+ updateWorkoutExerciseFocus(key,{advanceAfterCompletion:!wasDone});
  if(parsedLoad!==null)exerciseLoads[key]=parsedLoad;else delete exerciseLoads[key];
  saveWorkouts();saveSetDetails();saveChecks();saveLoads();
  updateSetCompletionUI(key,n);
@@ -2848,9 +2864,9 @@ function openCardioDetailsDialog(key,timerDurationMinutes=null){
   data.caloriesEstimateBasis=calorieManual===null?estimate.caloriesEstimateBasis:'user-entered';
   data.weightAtEstimate=estimate.weightKg||null;
   data.calorieIntensityAdjustment=calorieManual===null?(estimate.effortAdjustment||1):null;
-  setDetails[key]??={};setDetails[key][0]=data;checks[key]=[0];saveSetDetails();saveChecks();if(cardioStopwatchSession?.exerciseKey===key){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}renderWorkout();syncWorkoutStateToWatch();close();showAppToast('Detalhes do cardio registrados.','success');promptFinishWhenComplete();
+  const cardioWasComplete=(checks[key]||[]).includes(0);setDetails[key]??={};setDetails[key][0]=data;checks[key]=[0];updateWorkoutExerciseFocus(key,{advanceAfterCompletion:!cardioWasComplete});saveSetDetails();saveChecks();if(cardioStopwatchSession?.exerciseKey===key){cardioStopwatchSession=null;persistCardioStopwatch();stopCardioStopwatchTicker();}renderWorkout();syncWorkoutStateToWatch();close();showAppToast('Detalhes do cardio registrados.','success');promptFinishWhenComplete();
  };
- const unmark=modal.querySelector('.set-entry-unmark');if(unmark)unmark.onclick=()=>{checks[key]=(checks[key]||[]).filter(value=>value!==0);saveChecks();renderWorkout();close();showAppToast('Registro desmarcado.');};
+ const unmark=modal.querySelector('.set-entry-unmark');if(unmark)unmark.onclick=()=>{checks[key]=(checks[key]||[]).filter(value=>value!==0);updateWorkoutExerciseFocus(key);saveChecks();renderWorkout();close();showAppToast('Registro desmarcado.');};
 }
 
 function openSetCompletionDialog(key,n){
@@ -2900,6 +2916,7 @@ function openSetCompletionDialog(key,n){
  const unmark=modal.querySelector('.set-entry-unmark');
  if(unmark)unmark.onclick=()=>{
   checks[key]=(checks[key]||[]).filter(value=>value!==n);
+  updateWorkoutExerciseFocus(key);
   saveChecks();close();updateSetCompletionUI(key,n);syncWorkoutStateToWatch();
  };
 }

@@ -101,7 +101,7 @@ O APK desta etapa é para testes. Ainda não é uma versão assinada para distri
 O aplicativo já possui funções de backup local, que podem ser usadas para transferir os dados atuais do PWA:
 
 1. No PWA atual, abra **Perfil e ajustes** e localize a seção **Backup local**.
-2. Toque em **Exportar backup** e guarde o arquivo JSON em um local acessível no celular, como Downloads ou Google Drive.
+2. Toque em **Exportar backup**. No APK Android, o arquivo JSON será salvo em **Downloads/Meu Treino**; no PWA, o navegador poderá usar a pasta de downloads configurada nele.
 3. Instale o APK de teste sem desinstalar o PWA.
 4. No aplicativo Android, abra **Perfil e ajustes** → **Importar backup** e selecione o JSON exportado.
 5. Confirme a importação. O aplicativo recarregará com os dados importados.

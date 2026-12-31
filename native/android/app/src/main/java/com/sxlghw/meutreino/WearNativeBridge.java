@@ -1,7 +1,12 @@
 package com.sxlghw.meutreino;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Context;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
 
 import androidx.core.view.WindowCompat;
@@ -14,6 +19,11 @@ import com.google.android.gms.wearable.Wearable;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.lang.ref.WeakReference;
 import java.util.List;
 
@@ -24,6 +34,75 @@ public final class WearNativeBridge {
     public WearNativeBridge(Activity activity) {
         this.context = activity.getApplicationContext();
         this.activityRef = new WeakReference<>(activity);
+    }
+
+    @JavascriptInterface
+    public void exportBackup(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            dispatchBackupResult(false, null, "O backup está vazio e não foi salvo.");
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            dispatchBackupResult(false, null, "O salvamento automático na pasta Downloads/Meu Treino exige Android 10 ou superior.");
+            return;
+        }
+
+        Uri backupUri = null;
+        String fileName = "meu-treino-backup-" +
+            new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US).format(new Date()) + ".json";
+        try {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                Environment.DIRECTORY_DOWNLOADS + "/Meu Treino/");
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+            backupUri = context.getContentResolver().insert(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (backupUri == null) throw new IllegalStateException("O Android não criou o arquivo de backup.");
+
+            try (OutputStream output = context.getContentResolver().openOutputStream(backupUri)) {
+                if (output == null) throw new IllegalStateException("Não foi possível abrir o arquivo de backup.");
+                output.write(json.getBytes(StandardCharsets.UTF_8));
+                output.flush();
+            }
+
+            ContentValues published = new ContentValues();
+            published.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            context.getContentResolver().update(backupUri, published, null, null);
+            dispatchBackupResult(true, fileName, null);
+        } catch (Exception error) {
+            if (backupUri != null) {
+                try { context.getContentResolver().delete(backupUri, null, null); }
+                catch (Exception ignored) { }
+            }
+            String message = error.getMessage();
+            dispatchBackupResult(false, null,
+                message == null || message.trim().isEmpty()
+                    ? "Falha ao salvar o backup em Downloads/Meu Treino." : message);
+        }
+    }
+
+    private void dispatchBackupResult(boolean success, String fileName, String message) {
+        Activity activity = activityRef.get();
+        if (activity == null) return;
+        JSONObject result = new JSONObject();
+        try {
+            result.put("success", success);
+            if (fileName != null) result.put("fileName", fileName);
+            if (message != null) result.put("message", message);
+        } catch (Exception ignored) { }
+        String payload = JSONObject.quote(result.toString());
+        activity.runOnUiThread(() -> {
+            if (!(activity instanceof MainActivity)) return;
+            com.getcapacitor.Bridge bridge = ((MainActivity) activity).getBridge();
+            if (bridge == null) return;
+            bridge.getWebView().evaluateJavascript(
+                "if(typeof window.handleNativeBackupResult==='function'){window.handleNativeBackupResult(" + payload + ");}",
+                null
+            );
+        });
     }
 
     @JavascriptInterface
