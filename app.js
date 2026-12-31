@@ -1158,7 +1158,7 @@ function syncActivityStateToWatch(clearOnWatch=false){
 }
 function syncWorkoutStateToWatchInactive(){
  if(window.NativeBridge&&typeof window.NativeBridge.updateWorkoutState==='function'){
-  try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,updatedAt:Date.now()}));}catch{}
+  try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,clear:true,updatedAt:Date.now()}));}catch{}
  }
 }
 function syncWorkoutStateToWatch(){
