@@ -244,7 +244,7 @@ object WatchStateStore {
                 restRemainingSeconds = root.optInt("remainingSeconds", 0).coerceAtLeast(0),
                 activeSetIndex = if (root.isNull("activeSetIndex")) null else root.optInt("activeSetIndex"),
                 activeSetReps = root.optString("activeSetReps").takeIf { it.isNotBlank() && it != "null" },
-                activeSetLoad = root.optString("activeSetLoad").takeIf { it.isNotBlank() && it != "null" }
+                activeSetLoad = if (root.isNull("activeSetLoad")) null else root.optString("activeSetLoad")
             )
         } catch (_: Exception) { null }
     }

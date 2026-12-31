@@ -590,7 +590,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                             current.copy(
                                 activeSetIndex = nextSet,
                                 activeSetReps = repsValue,
-                                activeSetLoad = loadValue.takeIf { it.isNotBlank() }
+                                activeSetLoad = loadValue
                             )
                         )
                         TrainingSessionService.sync(context)
@@ -601,7 +601,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                                 .put("exerciseIndex", index)
                                 .put("setIndex", nextSet ?: 0)
                                 .put("reps", repsValue)
-                                .put("load", loadValue.ifBlank { JSONObject.NULL })
+                                .put("load", if (loadValue.isBlank()) JSONObject.NULL else loadValue)
                         )
                     },
                     onCompleteSet = { if (nextSet != null) completeSeries(context, session, index, nextSet) },
