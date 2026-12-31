@@ -552,7 +552,7 @@ private fun ExerciseDetails(session: WatchWorkoutSession) {
         if (item.secondary.isNotBlank()) Text("Secundários: ${item.secondary}", fontSize = 9.sp, textAlign = TextAlign.Center)
         if (item.difficulty.isNotBlank()) Text("Nível: ${item.difficulty}", fontSize = 9.sp)
         if (item.tip.isNotBlank()) Text(item.tip, fontSize = 10.sp, textAlign = TextAlign.Center)
-        Text("Deslize para a esquerda: treino", fontSize = 8.sp)
+        Text("Deslize para a direita: treino", fontSize = 8.sp)
     }
 }
 
@@ -566,7 +566,7 @@ private fun WorkoutFinishOptions(onFinish: () -> Unit, onDiscard: () -> Unit) {
         Text("ENCERRAR TREINO", fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Button(onClick = onFinish, modifier = Modifier.fillMaxWidth()) { Text("Concluir", fontSize = 11.sp) }
         Button(onClick = onDiscard, modifier = Modifier.fillMaxWidth()) { Text("Descartar", fontSize = 11.sp) }
-        Text("Deslize para a direita: voltar", fontSize = 8.sp, textAlign = TextAlign.Center)
+        Text("Deslize para a esquerda: voltar", fontSize = 8.sp, textAlign = TextAlign.Center)
     }
 }
 
