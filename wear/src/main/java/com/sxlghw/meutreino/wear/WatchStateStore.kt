@@ -120,8 +120,18 @@ object WatchStateStore {
                 val workoutId = reset?.optString("workoutId").orEmpty()
                 if (reset?.optBoolean("clear", false) == true &&
                     (active == null || workoutId.isBlank() || active.workoutId == workoutId)) {
-                    prefs.edit().remove(KEY_WORKOUT).apply()
-                    state.value = state.value.copy(workout = null, updatedAtMs = System.currentTimeMillis())
+                    val lastCompleted = state.value.lastCompletedWorkout
+                    val completedId = try { JSONObject(lastCompleted ?: "{}").optString("workoutId") } catch (_: Exception) { "" }
+                    val clearCompleted = workoutId.isBlank() || completedId == workoutId
+                    prefs.edit().apply {
+                        remove(KEY_WORKOUT)
+                        if (clearCompleted) remove(KEY_LAST_COMPLETED)
+                    }.apply()
+                    state.value = state.value.copy(
+                        workout = null,
+                        lastCompletedWorkout = if (clearCompleted) null else lastCompleted,
+                        updatedAtMs = System.currentTimeMillis()
+                    )
                 }
             }
             "/meutreino/workout" -> {
@@ -181,6 +191,18 @@ object WatchStateStore {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().remove(KEY_WORKOUT).apply()
         state.value = state.value.copy(workout = null, updatedAtMs = System.currentTimeMillis())
+    }
+
+    fun markWorkoutCompleted(context: Context, completedJson: String) {
+        val completedId = try { JSONObject(completedJson).optString("workoutId") } catch (_: Exception) { "" }
+        if (completedId.isBlank()) return
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_LAST_COMPLETED, completedJson).remove(KEY_WORKOUT).apply()
+        state.value = state.value.copy(
+            workout = null,
+            lastCompletedWorkout = completedJson,
+            updatedAtMs = System.currentTimeMillis()
+        )
     }
 
     fun setLocalActivity(context: Context, activity: WatchActivitySession) {
