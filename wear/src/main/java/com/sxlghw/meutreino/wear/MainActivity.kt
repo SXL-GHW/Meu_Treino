@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -248,6 +249,7 @@ private fun HomePager(snapshot: WatchSnapshot) {
                                     JSONObject().put("action", "start_workout")
                                         .put("workoutId", selectedWorkout.id)
                                         .put("startedAtMs", startedAt)
+                                        .put("exerciseIndex", 0)
                                 )
                             }
                         },
@@ -708,7 +710,7 @@ private fun ExerciseSetScreen(
         mutableStateOf((initialLoadNumber * 2.0).roundToInt().coerceIn(0, 500))
     }
 
-    val repsOptions = remember { (1..100).map(Int::toString) }
+    val repsOptions = remember { (1..100).map { it.toString() } }
     val loadOptions = remember {
         (0..500).map { halfSteps ->
             when {

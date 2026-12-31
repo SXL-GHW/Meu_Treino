@@ -178,7 +178,7 @@ object WatchStateStore {
     ): WatchWorkoutSession {
         // A catalog/session refresh must never rewind a workout already in progress on the watch.
         // The start timestamp distinguishes a resumed session from a genuinely new workout.
-        if (local.workoutId != incoming.workoutId || local.startedAtMs != incoming.startedAtMs) return incoming
+        if (local.workoutId != incoming.workoutId) return incoming
 
         val localByUid = local.items.associateBy { it.uid }
         val mergedItems = incoming.items.map { remoteItem ->

@@ -1169,6 +1169,13 @@ function syncWorkoutStateToWatch(){
  }
  if(!current.items?.length)return;
  watchExerciseIndex=Math.max(0,Math.min(watchExerciseIndex,current.items.length-1));
+ try{
+  localStorage.setItem('watchWorkoutPositionV1',JSON.stringify({
+   workoutId:String(current.id),
+   startedAtMs:Number(workoutStopwatchSession?.workoutId===String(current.id)?workoutStopwatchSession.startedAtMs:workoutStartedAt)||0,
+   exerciseIndex:watchExerciseIndex
+  }));
+ }catch{}
  const item=current.items[watchExerciseIndex];
  const done=(checks[item.uid]||[]).length;
  const activeSetIndex=Array.from({length:effectiveSeries(item)},(_,index)=>index).find(index=>!done.includes(index));
@@ -1238,6 +1245,7 @@ function finishWorkoutFromWatch(){
  if(!completed.includes(current.id))completed.push(current.id);
  localStorage.setItem('doneDays',JSON.stringify(completed));
  workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();
+ try{localStorage.removeItem('watchWorkoutPositionV1');}catch{}
  if(!$('#timer').classList.contains('hidden'))skipTimer();
  currentPlanSlotIndex=null;
  syncWorkoutStateToWatchInactive();
@@ -1253,6 +1261,7 @@ function discardWorkoutFromWatch(){
  saveChecks();saveSetDetails();
  if(workoutStopwatchSession?.workoutId===String(current.id)){
   workoutStopwatchSession=null;workoutStartedAt=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();
+  try{localStorage.removeItem('watchWorkoutPositionV1');}catch{}
  }
  if(!$('#timer').classList.contains('hidden'))skipTimer();
  currentPlanSlotIndex=null;
@@ -1279,7 +1288,7 @@ window.handleWearCommand=function(raw){
   if(workoutStopwatchSession&&workoutStopwatchSession.workoutId!==String(target.id)){
    showAppToast('Finalize ou descarte o treino atual antes de iniciar outro.','error');return;
   }
-  openWorkout(target.id,{startTimer:true});
+  openWorkout(target.id,{startTimer:true,startedAtMs:Number(command.startedAtMs)||Date.now(),exerciseIndex:Number(command.exerciseIndex)||0});
   return;
  }
  if(action==='start_activity'){
@@ -2892,13 +2901,20 @@ function showExerciseDetail(item){
  const modal=document.createElement('div');modal.className='app-modal';modal.innerHTML=`<div class="modal-sheet exercise-detail-sheet"><div class="modal-head"><div><small>GUIA DO EXERCÍCIO</small><h2>${escapeHtml(detail.name)}</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><img class="detail-image" data-image-key="${escapeHtml(detail.image)}" src="${imagePath(detail.image)}" alt="Imagem ilustrativa de ${escapeHtml(detail.name)}"><div class="detail-chips"><span>${escapeHtml(detail.muscle||'Exercício')}</span><span>${escapeHtml(detail.equipmentGroup||detail.equipment||'Equipamento a definir')}</span><span>${escapeHtml(detail.difficulty||'Intermediário')}</span><span>${effectiveSeries(detail)} séries</span>${isCardioExercise(detail)?'':`<span>Descanso ${escapeHtml(detail.rest||'1,5 min')}</span>`}</div>${visualNote}<div class="detail-muscle-panel"><div><small>MÚSCULO PRINCIPAL</small><strong>${escapeHtml(detail.muscle||'Não informado')}</strong></div><div><small>MÚSCULOS SECUNDÁRIOS</small><strong>${escapeHtml(detail.secondary||'Estabilizadores')}</strong></div><div><small>EQUIPAMENTO</small><strong>${escapeHtml(detail.equipment||'A definir')}</strong></div><div><small>NÍVEL SUGERIDO</small><strong>${escapeHtml(detail.difficulty||'Intermediário')}</strong></div></div><div class="detail-instructions"><h3>Como executar</h3><p>${escapeHtml(detail.tip||'Faça o movimento com controle, sem impulso e respeitando sua amplitude confortável.')}</p><p>Use uma carga que permita manter a técnica durante todas as repetições. Interrompa se sentir dor aguda ou desconforto incomum.</p></div>${alternatives.length?`<div class="detail-alternatives"><h3>Exercícios equivalentes</h3><div>${alternatives.map(a=>`<span>${escapeHtml(a.name)}</span>`).join('')}</div></div>`:''}<a class="primary-btn video-open-btn" href="${videoSearchUrl(detail.name)}" target="_self" rel="noopener noreferrer">▶ Pesquisar vídeo</a><p class="note">A pesquisa abre vídeos publicados por terceiros. Confira a técnica e adapte o exercício à sua condição e orientação profissional.</p></div>`;
  document.body.append(modal);modal.querySelector('.modal-close').onclick=()=>modal.remove();modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
 }
-function openWorkout(id,{planSlotIndex=null,startTimer=false}={}){
+function openWorkout(id,{planSlotIndex=null,startTimer=false,startedAtMs=null,exerciseIndex=null}={}){
  const target=getWorkout(id);if(!target)return;
  if(startTimer&&workoutStopwatchSession&&workoutStopwatchSession.workoutId!==String(target.id)){
   showAppDialog({title:'Outro treino ainda está em andamento',message:`O cronômetro de “${workoutStopwatchSession.workoutName||'outro treino'}” ainda está ativo. Para iniciar este treino, será necessário descartar somente o cronômetro anterior; os exercícios e registros já salvos serão preservados. Deseja continuar?`,confirmLabel:'Iniciar este treino',cancelLabel:'Manter sessão anterior',onConfirm:()=>{workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();openWorkout(id,{planSlotIndex,startTimer:true});}});
   return;
  }
- current=target;const inferred=weekSchedule.findIndex(value=>String(value)===String(id));currentPlanSlotIndex=Number.isInteger(planSlotIndex)&&planSlotIndex>=0&&planSlotIndex<7?planSlotIndex:(inferred>=0?inferred:null);if(startTimer&&!workoutStopwatchSession){workoutStopwatchSession={workoutId:String(current.id),workoutName:current.name,startedAtMs:Date.now()};persistWorkoutStopwatch();}workoutStartedAt=workoutStopwatchSession?.workoutId===String(current.id)?(Number(workoutStopwatchSession.startedAtMs)||Date.now()):null;finishPromptShown=false;workoutEditMode=false;watchExerciseIndex=0;pushAppRoute({view:'workout',id});homeView.classList.add('hidden');$('#days').classList.add('hidden');$('#workoutListHead').classList.add('hidden');$('#workoutHistory')?.classList.add('hidden');extraView.classList.add('hidden');$('#workout').classList.remove('hidden');setActiveNav('treinos');renderWorkout();if(workoutStopwatchSession?.workoutId===String(current.id))startWorkoutStopwatchTicker();if(cardioStopwatchSession?.workoutId===String(current.id))startCardioStopwatchTicker();
+ current=target;const inferred=weekSchedule.findIndex(value=>String(value)===String(id));currentPlanSlotIndex=Number.isInteger(planSlotIndex)&&planSlotIndex>=0&&planSlotIndex<7?planSlotIndex:(inferred>=0?inferred:null);if(startTimer&&!workoutStopwatchSession){workoutStopwatchSession={workoutId:String(current.id),workoutName:current.name,startedAtMs:Number(startedAtMs)||Date.now()};persistWorkoutStopwatch();}workoutStartedAt=workoutStopwatchSession?.workoutId===String(current.id)?(Number(workoutStopwatchSession.startedAtMs)||Date.now()):null;finishPromptShown=false;workoutEditMode=false;
+ const savedPosition=safeRead('watchWorkoutPositionV1',null);
+ const sameSessionPosition=savedPosition&&String(savedPosition.workoutId)===String(current.id)&&
+  Number(savedPosition.startedAtMs)===Number(workoutStopwatchSession?.workoutId===String(current.id)?workoutStopwatchSession.startedAtMs:0);
+ const requestedIndex=Number.isInteger(Number(exerciseIndex))?Number(exerciseIndex):null;
+ watchExerciseIndex=requestedIndex!==null?Math.max(0,Math.min(current.items.length-1,requestedIndex)):
+  (sameSessionPosition?Math.max(0,Math.min(current.items.length-1,Number(savedPosition.exerciseIndex)||0)):0);
+ pushAppRoute({view:'workout',id});homeView.classList.add('hidden');$('#days').classList.add('hidden');$('#workoutListHead').classList.add('hidden');$('#workoutHistory')?.classList.add('hidden');extraView.classList.add('hidden');$('#workout').classList.remove('hidden');setActiveNav('treinos');renderWorkout();if(workoutStopwatchSession?.workoutId===String(current.id))startWorkoutStopwatchTicker();if(cardioStopwatchSession?.workoutId===String(current.id))startCardioStopwatchTicker();
 }
 function saveIndividualExercise(key){
  const item=current?.items.find(e=>e.uid===key);if(!item)return;
