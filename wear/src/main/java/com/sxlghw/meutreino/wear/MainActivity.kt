@@ -365,6 +365,7 @@ private fun WorkoutOverview(session: WatchWorkoutSession) {
                             TrainingSessionService.sync(context)
                         }
                     },
+                    enabled = !isComplete,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp)
                 ) {
                     Text(if (isComplete) "Exercício concluído" else "Iniciar exercício",
@@ -915,67 +916,6 @@ private fun RestAdjustButton(label: String, onClick: () -> Unit) {
 }
 
 
-
-@Composable
-private fun ExerciseDetails(item: WatchExercise, onBack: () -> Unit) {
-    val context = LocalContext.current
-    var horizontalDrag by remember { mutableStateOf(0f) }
-    val imageId = remember(item.imageKey) {
-        val rawKey = item.imageKey.substringAfterLast('/').substringBeforeLast('.')
-        val normalizedKey = rawKey.lowercase().replace(Regex("[^a-z0-9_]"), "_")
-        val key = if (normalizedKey.firstOrNull()?.isDigit() == true) "ex_" + normalizedKey else normalizedKey
-        context.resources.getIdentifier(key, "drawable", context.packageName)
-    }
-    Column(
-        modifier = Modifier.fillMaxSize()
-            .pointerInput(item.uid) {
-                detectHorizontalDragGestures(
-                    onDragEnd = { if (horizontalDrag > 48f) onBack(); horizontalDrag = 0f },
-                    onHorizontalDrag = { _, amount -> horizontalDrag += amount }
-                )
-            }
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 9.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 238.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
-                .padding(horizontal = 11.dp, vertical = 11.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(item.name, modifier = Modifier.fillMaxWidth(), fontSize = 14.sp, lineHeight = 17.sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 3)
-            Box(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 105.dp, max = 145.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center
-            ) {
-                if (imageId != 0) {
-                    Image(
-                        painter = painterResource(imageId),
-                        contentDescription = "Demonstração de " + item.name,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 105.dp, max = 145.dp),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Text("Imagem indisponível", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("DESCRIÇÃO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                if (item.tip.isNotBlank()) Text(item.tip, fontSize = 10.sp, lineHeight = 14.sp, textAlign = TextAlign.Start)
-            }
-            Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)) {
-                Text("Voltar aos exercícios", fontSize = 8.sp)
-            }
-        }
-    }
-}
 
 @Composable
 private fun WorkoutFinishOptions(
