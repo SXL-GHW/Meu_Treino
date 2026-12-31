@@ -2313,7 +2313,7 @@ function renderHome(){
  const done=completed.filter(id=>workouts.some(w=>w.id===id)).length;
  const planContext=planDayContext(now);
  const todayWorkout=planContext.active?getWorkout(weekSchedule[planContext.weekdayIndex]):null;
- const todayWorkoutCompleted=!!todayWorkout&&activityLog.some(row=>row.kind==='workout'&&String(row.workoutId)===String(todayWorkout.id)&&activityDateKey(row.date)===localDateValue(now)&&row.isExtraSession!==true);
+ const todayWorkoutCompleted=!!todayWorkout&&(workoutCompletedToday(todayWorkout.id,localDateValue(now))||completed.some(id=>String(id)===String(todayWorkout.id)));
  const todayIsRest=planContext.active&&!todayWorkout;
  const percent=workouts.length?Math.round(done/workouts.length*100):0;
  const weightPoints=weightLog.slice(-12).map(item=>({x:`S${item.week}`,y:item.weight}));
@@ -2989,7 +2989,7 @@ function renderWorkout(){
    <button type="button" id="editWorkoutTitle" class="edit-title-btn" aria-label="Editar título do treino" title="Editar título">Editar título</button>
    <button type="button" id="toggleWorkoutEdit" class="workout-mode-toggle ${workoutEditMode?'editing':''}">${workoutEditMode?'Concluir edição':'Editar treino'}</button>
   </div>
-  ${completedToday&&!workoutEditMode?'<button type="button" id="restartCompletedWorkout" class="workout-mode-toggle" style="display:block;width:100%;margin:8px 0 0">Reiniciar treino</button>':''}
+  ${completedToday&&!workoutEditMode?'<button type="button" id="restartCompletedWorkout" class="danger-btn workout-restart-btn">Reiniciar treino</button>':''}
   <p><b>Grupos musculares:</b> ${escapeHtml(workoutMuscleSummary(current))}<br><br><b>Foco:</b> ${escapeHtml(current.focus)}</p>
   ${!workoutEditMode&&workoutStopwatchSession?.workoutId===String(current.id)?`<section class="view-card activity-stopwatch-card workout-stopwatch-card is-running"><span class="eyebrow">TREINO EM ANDAMENTO</span><strong id="workoutStopwatchDisplay">${activityStopwatchDisplay(stopwatchElapsedSeconds(workoutStopwatchSession))}</strong><small>O cronômetro continua contando mesmo com a tela bloqueada ou ao trocar de tela.</small><button type="button" class="danger-btn workout-stopwatch-discard" id="workoutDiscardSession">Descartar treino</button></section>`:''}
   ${!workoutEditMode?`<div class="workout-progress"><div><span>Progresso desta sessão</span><b>${doneCount}/${totalSets} itens</b></div><div class="mini-track"><i style="width:${totalSets?Math.min(100,doneCount/totalSets*100):0}%"></i></div></div>`:''}
