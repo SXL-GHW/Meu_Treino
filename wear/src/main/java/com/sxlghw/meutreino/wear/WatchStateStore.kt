@@ -20,6 +20,7 @@ data class WatchExercise(
     val secondary: String,
     val difficulty: String,
     val kind: String,
+    val imageKey: String = "",
     val setRecords: List<WatchSetRecord> = emptyList()
 )
 
@@ -112,6 +113,16 @@ object WatchStateStore {
                     themeMode = parseThemeMode(json),
                     updatedAtMs = System.currentTimeMillis()
                 )
+            }
+            "/meutreino/session-reset" -> {
+                val reset = try { JSONObject(json) } catch (_: Exception) { null }
+                val active = state.value.workout
+                val workoutId = reset?.optString("workoutId").orEmpty()
+                if (reset?.optBoolean("clear", false) == true &&
+                    (active == null || workoutId.isBlank() || active.workoutId == workoutId)) {
+                    prefs.edit().remove(KEY_WORKOUT).apply()
+                    state.value = state.value.copy(workout = null, updatedAtMs = System.currentTimeMillis())
+                }
             }
             "/meutreino/workout" -> {
                 // Legacy live-session snapshots are deliberately ignored.
@@ -326,6 +337,7 @@ object WatchStateStore {
                     secondary = item.optString("secondary", ""),
                     difficulty = item.optString("difficulty", ""),
                     kind = item.optString("kind", "strength"),
+                    imageKey = item.optString("imageKey", ""),
                     setRecords = setRecords
                 )
             )
@@ -403,6 +415,7 @@ object WatchStateStore {
                     .put("secondary", exercise.secondary)
                     .put("difficulty", exercise.difficulty)
                     .put("kind", exercise.kind)
+                    .put("imageKey", exercise.imageKey)
             )
         }
         return JSONObject()

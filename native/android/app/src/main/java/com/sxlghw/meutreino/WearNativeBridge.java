@@ -115,6 +115,9 @@ public final class WearNativeBridge {
     public void updateWorkoutCatalog(String json) { publish("/meutreino/catalog", json); }
 
     @JavascriptInterface
+    public void updateWorkoutSessionReset(String json) { publish("/meutreino/session-reset", json); }
+
+    @JavascriptInterface
     public void updateActivityState(String json) { publish("/meutreino/activity", json); }
 
     @JavascriptInterface

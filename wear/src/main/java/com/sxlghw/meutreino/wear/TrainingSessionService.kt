@@ -169,17 +169,23 @@ class TrainingSessionService : Service() {
             }
 
             vibrate()
-            val currentExercise = current.items.getOrNull(current.exerciseIndex)
-            val exerciseCompleted = currentExercise != null &&
-                currentExercise.doneSets.distinct().size >= currentExercise.series
-            val shouldAdvance = exerciseCompleted && current.exerciseIndex < current.items.lastIndex
-            val nextIndex = if (shouldAdvance) current.exerciseIndex + 1 else current.exerciseIndex
+            val currentItem = current.items.getOrNull(current.exerciseIndex)
+            val currentStillPending = currentItem != null &&
+                currentItem.doneSets.distinct().size < currentItem.series
+            val nextIndex = if (currentStillPending) current.exerciseIndex else {
+                current.items.indices.firstOrNull { index ->
+                    current.items[index].doneSets.distinct().size < current.items[index].series
+                } ?: current.exerciseIndex
+            }
             val updated = current.copy(
                 exerciseIndex = nextIndex,
                 restEndAtMs = null,
                 restPaused = false,
                 restRemainingSeconds = 0,
-                awaitingExerciseStart = shouldAdvance || current.awaitingExerciseStart
+                activeSetIndex = null,
+                activeSetReps = null,
+                activeSetLoad = null,
+                awaitingExerciseStart = true
             )
             WatchStateStore.setLocalWorkout(this, updated)
             releaseRestWakeLock()
