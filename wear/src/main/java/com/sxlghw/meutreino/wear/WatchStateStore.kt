@@ -101,13 +101,19 @@ object WatchStateStore {
             }
             "/meutreino/workout" -> {
                 val incoming = parseWorkoutSession(json)
+                val current = state.value.workout
                 val explicitClear = try { JSONObject(json).optBoolean("clear", false) } catch (_: Exception) { false }
-                if (incoming != null || explicitClear || state.value.workout?.active != true) {
+                if (incoming != null || explicitClear || current?.active != true) {
+                    val accepted = if (incoming != null && current?.active == true) {
+                        mergeWorkoutProgress(current, incoming)
+                    } else incoming
                     prefs.edit().apply {
-                        if (incoming == null && explicitClear) remove(KEY_WORKOUT) else putString(KEY_WORKOUT, json)
+                        if (incoming == null && explicitClear) remove(KEY_WORKOUT)
+                        else if (accepted != null) putString(KEY_WORKOUT, workoutToJson(accepted).toString())
+                        else putString(KEY_WORKOUT, json)
                     }.apply()
                     state.value = state.value.copy(
-                        workout = incoming,
+                        workout = accepted,
                         updatedAtMs = System.currentTimeMillis()
                     )
                 }
@@ -164,6 +170,51 @@ object WatchStateStore {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().remove(KEY_ACTIVITY).apply()
         state.value = state.value.copy(activity = null, updatedAtMs = System.currentTimeMillis())
+    }
+
+    private fun mergeWorkoutProgress(
+        local: WatchWorkoutSession,
+        incoming: WatchWorkoutSession
+    ): WatchWorkoutSession {
+        // A catalog/session refresh must never rewind a workout already in progress on the watch.
+        // The start timestamp distinguishes a resumed session from a genuinely new workout.
+        if (local.workoutId != incoming.workoutId || local.startedAtMs != incoming.startedAtMs) return incoming
+
+        val localByUid = local.items.associateBy { it.uid }
+        val mergedItems = incoming.items.map { remoteItem ->
+            val localItem = localByUid[remoteItem.uid]
+            if (localItem == null) remoteItem
+            else remoteItem.copy(
+                doneSets = (remoteItem.doneSets + localItem.doneSets)
+                    .distinct()
+                    .filter { it in 0 until remoteItem.series }
+                    .sorted()
+            )
+        }
+        val exerciseIndex = maxOf(local.exerciseIndex, incoming.exerciseIndex)
+            .coerceIn(0, (mergedItems.size - 1).coerceAtLeast(0))
+        val preserveLocalPosition = local.exerciseIndex >= incoming.exerciseIndex
+        val currentItem = mergedItems.getOrNull(exerciseIndex)
+        val localSelectedSet = local.activeSetIndex?.takeIf { setIndex ->
+            preserveLocalPosition &&
+                currentItem != null &&
+                setIndex in 0 until currentItem.series &&
+                setIndex !in currentItem.doneSets
+        }
+        val preserveLocalRest = preserveLocalPosition && (local.restEndAtMs != null || local.restPaused)
+
+        return incoming.copy(
+            startedAtMs = local.startedAtMs,
+            exerciseIndex = exerciseIndex,
+            items = mergedItems,
+            restEndAtMs = if (preserveLocalRest) local.restEndAtMs else incoming.restEndAtMs,
+            restPaused = if (preserveLocalRest) local.restPaused else incoming.restPaused,
+            restRemainingSeconds = if (preserveLocalRest && local.restPaused) local.restRemainingSeconds
+                else incoming.restRemainingSeconds,
+            activeSetIndex = localSelectedSet ?: incoming.activeSetIndex,
+            activeSetReps = if (localSelectedSet != null) local.activeSetReps else incoming.activeSetReps,
+            activeSetLoad = if (localSelectedSet != null) local.activeSetLoad else incoming.activeSetLoad
+        )
     }
 
     private fun parseCatalogWorkouts(raw: String): List<WatchWorkout> = try {

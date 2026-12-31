@@ -14,10 +14,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -57,11 +57,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -467,13 +466,19 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
     val item = session.items.getOrNull(index) ?: return
     val verticalState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     LaunchedEffect(index) { verticalState.animateScrollToPage(0) }
+    LaunchedEffect(session.activeSetIndex) {
+        if (session.activeSetIndex != null) verticalState.animateScrollToPage(0)
+    }
 
     val elapsed = ((now - session.startedAtMs).coerceAtLeast(0L) / 1000L).toInt()
     val isResting = session.restEndAtMs != null || session.restPaused
     val restRemaining = session.restEndAtMs
         ?.let { ((it - now).coerceAtLeast(0L) / 1000L).toInt() }
         ?: if (session.restPaused) session.restRemainingSeconds else 0
-    val nextSet = (0 until item.series).firstOrNull { it !in item.doneSets }
+    val firstPendingSet = (0 until item.series).firstOrNull { it !in item.doneSets }
+    val nextSet = session.activeSetIndex
+        ?.takeIf { it in 0 until item.series && it !in item.doneSets }
+        ?: firstPendingSet
     val preferenceKey = "started_" + session.workoutId + "_" + session.startedAtMs + "_" + index
     val exerciseStarted = remember(session.workoutId, session.startedAtMs, index) {
         mutableStateOf(
@@ -628,11 +633,49 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                 Text(item.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 repeat(item.series) { seriesIndex ->
                     val done = seriesIndex in item.doneSets
-                    Text(
-                        (if (done) "✓" else "○") + " Série " + (seriesIndex + 1).toString() + " · " + item.reps +
-                            (if (item.load.isNotBlank()) " · " + item.load else ""),
-                        fontSize = 10.sp, textAlign = TextAlign.Center
-                    )
+                    val selected = seriesIndex == nextSet
+                    val repsForRow = if (selected) session.activeSetReps ?: item.reps else item.reps
+                    val loadForRow = if (selected) session.activeSetLoad ?: item.load else item.load
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                else if (done) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.45f)
+                                else MaterialTheme.colorScheme.surfaceContainer
+                            )
+                            .clickable(enabled = !done) {
+                                val current = WatchStateStore.state.value.workout ?: session
+                                val currentItem = current.items.getOrNull(index) ?: item
+                                WatchStateStore.setLocalWorkout(
+                                    context,
+                                    current.copy(
+                                        activeSetIndex = seriesIndex,
+                                        activeSetReps = if (seriesIndex == current.activeSetIndex) current.activeSetReps ?: currentItem.reps else currentItem.reps,
+                                        activeSetLoad = if (seriesIndex == current.activeSetIndex) current.activeSetLoad ?: currentItem.load else currentItem.load
+                                    )
+                                )
+                                TrainingSessionService.sync(context)
+                            }
+                            .padding(horizontal = 9.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(if (done) "✓" else if (selected) "›" else "○",
+                            fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = if (done || selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                "Série " + (seriesIndex + 1).toString() + " · " + repsForRow,
+                                fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                            Text(
+                                if (loadForRow.isBlank()) if (done) "Concluída" else "Toque para selecionar"
+                                else loadForRow + if (done) " · concluída" else if (selected) " · selecionada" else "",
+                                fontSize = 7.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
                 Text("Deslize para baixo para voltar.", fontSize = 8.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -655,11 +698,25 @@ private fun ExerciseSetScreen(
     onFinishWorkout: () -> Unit
 ) {
     var showEditor by remember(item.uid, nextSet) { mutableStateOf(false) }
-    var repsDraft by remember(item.uid, nextSet, initialReps) {
-        mutableStateOf(initialReps.filter { it.isDigit() }.ifBlank { "10" })
+    val initialRepsNumber = initialReps.filter { it.isDigit() }.toIntOrNull()?.coerceIn(1, 100) ?: 10
+    val initialLoadNumber = initialLoad.filter { it.isDigit() || it == '.' || it == ',' }
+        .replace(',', '.').toDoubleOrNull()?.coerceIn(0.0, 250.0) ?: 0.0
+    var selectedRepsIndex by remember(item.uid, nextSet, initialReps) {
+        mutableStateOf(initialRepsNumber - 1)
     }
-    var loadDraft by remember(item.uid, nextSet, initialLoad) {
-        mutableStateOf(initialLoad.replace('.', ','))
+    var selectedLoadIndex by remember(item.uid, nextSet, initialLoad) {
+        mutableStateOf((initialLoadNumber * 2.0).roundToInt().coerceIn(0, 500))
+    }
+
+    val repsOptions = remember { (1..100).map(Int::toString) }
+    val loadOptions = remember {
+        (0..500).map { halfSteps ->
+            when {
+                halfSteps == 0 -> "—"
+                halfSteps % 2 == 0 -> (halfSteps / 2).toString() + " kg"
+                else -> (halfSteps / 2).toString() + ",5 kg"
+            }
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -729,57 +786,61 @@ private fun ExerciseSetScreen(
 
         if (showEditor && nextSet != null) {
             Box(
-                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.76f)),
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 270.dp)
+                    modifier = Modifier.fillMaxWidth(0.90f).widthIn(max = 280.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                        .padding(horizontal = 9.dp, vertical = 9.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Text("EDITAR SÉRIE " + (nextSet + 1).toString(), fontSize = 10.sp,
+                    Text("EDITAR SÉRIE " + (nextSet + 1).toString(), fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    WatchEditValueField(
-                        label = "REPETIÇÕES",
-                        value = repsDraft,
-                        hint = "Ex.: 10",
-                        keyboardType = KeyboardType.Number,
-                        onValueChange = { value -> repsDraft = value.filter { it.isDigit() }.take(3) }
-                    )
-                    WatchEditValueField(
-                        label = "CARGA (KG)",
-                        value = loadDraft,
-                        hint = "Ex.: 20,5",
-                        keyboardType = KeyboardType.Decimal,
-                        onValueChange = { value ->
-                            loadDraft = value.filter { it.isDigit() || it == ',' || it == '.' }.take(6)
-                        }
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        WatchValueWheel(
+                            label = "REPS",
+                            values = repsOptions,
+                            selectedIndex = selectedRepsIndex,
+                            modifier = Modifier.weight(1f),
+                            onSelect = { selectedRepsIndex = it }
+                        )
+                        WatchValueWheel(
+                            label = "CARGA",
+                            values = loadOptions,
+                            selectedIndex = selectedLoadIndex,
+                            modifier = Modifier.weight(1f),
+                            onSelect = { selectedLoadIndex = it }
+                        )
+                    }
+                    Text("Role a lista e toque no valor desejado.", fontSize = 7.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Button(
                             onClick = { showEditor = false },
-                            modifier = Modifier.weight(1f).heightIn(min = 38.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 36.dp)
                         ) { Text("Cancelar", fontSize = 8.sp) }
                         Button(
                             onClick = {
-                                val repsValue = repsDraft.toIntOrNull()
-                                val normalizedLoad = loadDraft.trim().replace(',', '.')
-                                val loadValue = if (normalizedLoad.isBlank()) null else normalizedLoad.toDoubleOrNull()
-                                if (repsValue != null && repsValue in 1..999 &&
-                                    (normalizedLoad.isBlank() || (loadValue != null && loadValue in 0.0..999.0))
-                                ) {
-                                    onSaveValues(repsValue.toString(), loadDraft.trim())
-                                    showEditor = false
+                                val repsValue = (selectedRepsIndex + 1).toString()
+                                val loadValue = when {
+                                    selectedLoadIndex == 0 -> ""
+                                    selectedLoadIndex % 2 == 0 -> (selectedLoadIndex / 2).toString()
+                                    else -> (selectedLoadIndex / 2).toString() + ",5"
                                 }
+                                onSaveValues(repsValue, loadValue)
+                                showEditor = false
                             },
-                            modifier = Modifier.weight(1f).heightIn(min = 38.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 36.dp)
                         ) { Text("Salvar", fontSize = 8.sp) }
                     }
                 }
@@ -789,43 +850,50 @@ private fun ExerciseSetScreen(
 }
 
 @Composable
-private fun WatchEditValueField(
+private fun WatchValueWheel(
     label: String,
-    value: String,
-    hint: String,
-    keyboardType: KeyboardType,
-    onValueChange: (String) -> Unit
+    values: List<String>,
+    selectedIndex: Int,
+    modifier: Modifier = Modifier,
+    onSelect: (Int) -> Unit
 ) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(selectedIndex) {
+        listState.scrollToItem((selectedIndex - 1).coerceAtLeast(0))
+    }
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            textStyle = TextStyle(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 17.sp,
-                textAlign = TextAlign.Center
-            ),
-            modifier = Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 9.dp, vertical = 8.dp),
-            decorationBox = { innerTextField ->
-                Box(contentAlignment = Alignment.Center) {
-                    if (value.isBlank()) {
-                        Text(hint, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    innerTextField()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().height(102.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            items(values.size) { optionIndex ->
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(27.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            if (optionIndex == selectedIndex) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                        .clickable { onSelect(optionIndex) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        values[optionIndex],
+                        fontSize = if (optionIndex == selectedIndex) 11.sp else 9.sp,
+                        fontWeight = if (optionIndex == selectedIndex) FontWeight.Bold else FontWeight.Normal,
+                        color = if (optionIndex == selectedIndex) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
-        )
+        }
     }
 }
 

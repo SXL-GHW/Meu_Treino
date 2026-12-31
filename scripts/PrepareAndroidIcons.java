@@ -74,7 +74,7 @@ public final class PrepareAndroidIcons {
 
         Path wearIconDir = root.resolve("android/wear/src/main/res/mipmap-nodpi");
         Files.createDirectories(wearIconDir);
-        BufferedImage wearIcon = renderWearLauncherIcon(appIcon, 512);
+        BufferedImage wearIcon = renderWearLauncherIcon(monoIcon, 512);
         writePng(wearIconDir.resolve("ic_launcher.png"), wearIcon);
         writePng(wearIconDir.resolve("ic_launcher_round.png"), wearIcon);
 
@@ -83,9 +83,9 @@ public final class PrepareAndroidIcons {
         System.out.println("Telas de abertura atualizadas: " + splashCount);
     }
 
-    private static BufferedImage renderWearLauncherIcon(BufferedImage phoneIcon, int size) {
-        // Use the exact phone-app artwork. Its built-in safe margin prevents clipping
-        // when Wear OS applies the circular launcher mask.
+    private static BufferedImage renderWearLauncherIcon(BufferedImage monochromeIcon, int size) {
+        // Match the phone app's monochrome mark, with a dark circular Wear launcher background.
+        // Keep the symbol inside the same safe foreground area used by Android adaptive icons.
         BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = qualityGraphics(out);
         g.setComposite(AlphaComposite.Src);
@@ -93,7 +93,11 @@ public final class PrepareAndroidIcons {
         g.fillRect(0, 0, size, size);
         g.setComposite(AlphaComposite.SrcOver);
         g.setClip(new Ellipse2D.Double(0, 0, size, size));
-        g.drawImage(phoneIcon, 0, 0, size, size, null);
+        g.setColor(BRAND_BACKGROUND);
+        g.fill(new Ellipse2D.Double(0, 0, size, size));
+        int imageSize = (int) Math.round(size * 0.80);
+        int offset = (size - imageSize) / 2;
+        g.drawImage(monochromeIcon, offset, offset, imageSize, imageSize, null);
         g.dispose();
         return out;
     }
