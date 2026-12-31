@@ -697,9 +697,10 @@ private fun ExerciseSetScreen(
             Column(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 17.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Deslize para ver a lista.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (nextSet != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 238.dp),
@@ -723,7 +724,6 @@ private fun ExerciseSetScreen(
                     Text("Próximo exercício em preparação…", fontSize = 8.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("Deslize para ver a lista.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
