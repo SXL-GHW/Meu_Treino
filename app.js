@@ -786,7 +786,7 @@ async function maybeRunScheduledDriveBackup(){
 }
 
 function savePrefs(){localStorage.setItem('prefsV4',JSON.stringify(prefs));localStorage.setItem('prefsV3',JSON.stringify(prefs));applyAppearance();renderProfileTopButton();syncWorkoutCatalogToWatch();}
-function saveWorkouts(){localStorage.setItem('workoutsV4',JSON.stringify(workouts));syncWorkoutCatalogToWatch();syncWorkoutStateToWatch();}
+function saveWorkouts(){localStorage.setItem('workoutsV4',JSON.stringify(workouts));syncWorkoutCatalogToWatch();}
 function saveWeekSchedule(){localStorage.setItem('weekScheduleV1',JSON.stringify(weekSchedule));syncWorkoutCatalogToWatch();}
 function saveChecks(){localStorage.setItem('sets',JSON.stringify(checks));}
 function saveLoads(){localStorage.setItem('exerciseLoadsV4',JSON.stringify(exerciseLoads));}
@@ -1156,18 +1156,28 @@ function syncActivityStateToWatch(clearOnWatch=false){
  try{window.NativeBridge.updateActivityState(JSON.stringify(payload));}
  catch(error){console.warn('Falha ao sincronizar a atividade com o relógio.',error);}
 }
+function syncCompletedWorkoutToWatch(record){
+ if(!record||!window.NativeBridge||typeof window.NativeBridge.updateCompletedWorkout!=='function')return;
+ const finishedAt=record.date?new Date(record.date).getTime():Date.now();
+ const payload={
+  schemaVersion:1,source:'phone',
+  sessionId:String(record.sourceSessionId||record.id||('phone:'+record.workoutId+':'+finishedAt)),
+  workoutId:String(record.workoutId||''),
+  workoutName:String(record.name||'Treino'),
+  startedAtMs:Number(record.startedAtMs)||0,
+  finishedAtMs:Number.isFinite(finishedAt)?finishedAt:Date.now(),
+  durationMinutes:Number(record.durationMinutes)||0,
+  exerciseSnapshot:Array.isArray(record.exerciseSnapshot)?record.exerciseSnapshot:[]
+ };
+ try{window.NativeBridge.updateCompletedWorkout(JSON.stringify(payload));}
+ catch(error){console.warn('Falha ao enviar o resultado final ao relógio.',error);}
+}
 function syncWorkoutStateToWatchInactive(){
- if(window.NativeBridge&&typeof window.NativeBridge.updateWorkoutState==='function'){
-  try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,clear:true,updatedAt:Date.now()}));}catch{}
- }
+ // In-progress workouts are local to each device. Navigation/discard never clears the peer.
 }
 function syncWorkoutStateToWatch(){
- if(!window.NativeBridge||typeof window.NativeBridge.updateWorkoutState!=='function')return;
- if(!current){
-  try{window.NativeBridge.updateWorkoutState(JSON.stringify({active:false,clear:true,updatedAt:Date.now()}));}catch{}
-  return;
- }
- if(!current.items?.length)return;
+ // No Data Layer writes while a workout is active. Keep only local UI focus/position.
+ if(!current?.items?.length)return;
  watchExerciseIndex=Math.max(0,Math.min(watchExerciseIndex,current.items.length-1));
  try{
   localStorage.setItem('watchWorkoutPositionV1',JSON.stringify({
@@ -1176,32 +1186,8 @@ function syncWorkoutStateToWatch(){
    exerciseIndex:watchExerciseIndex
   }));
  }catch{}
- const item=current.items[watchExerciseIndex];
- const done=(checks[item.uid]||[]).length;
- const activeSetIndex=Array.from({length:effectiveSeries(item)},(_,index)=>index).find(index=>!done.includes(index));
- const activeSetDetail=Number.isInteger(activeSetIndex)?setDetails[item.uid]?.[activeSetIndex]:null;
- const restVisible=!$('#timer').classList.contains('hidden')&&seconds>0;
- const restEndAtMs=restVisible&&!timerPaused?Date.now()+seconds*1000:null;
- const state={
-  active:true,workoutId:String(current.id),workoutName:current.name,
-  startedAtMs:workoutStopwatchSession?.workoutId===String(current.id)?Number(workoutStopwatchSession.startedAtMs)||Date.now():Number(workoutStartedAt)||Date.now(),
-  exerciseIndex:watchExerciseIndex,exerciseNumber:watchExerciseIndex+1,
-  awaitingExerciseStart:false,
-  exerciseCount:current.items.length,exerciseName:item.name,muscle:item.muscle||'',
-  reps:effectiveReps(item),series:effectiveSeries(item),seriesDone:done,
-  load:formatLoad(exerciseLoads[item.uid]),bodyweight:Boolean(item.bodyweight),
-  restSeconds:isCardioExercise(item)?0:restSeconds(item.rest),
-  activeSetIndex:Number.isInteger(activeSetIndex)?activeSetIndex:null,
-  activeSetReps:String(activeSetDetail?.reps||effectiveReps(item)),
-  activeSetLoad:activeSetDetail&&Object.prototype.hasOwnProperty.call(activeSetDetail,'load')?formatLoad(activeSetDetail.load):formatLoad(exerciseLoads[item.uid]),
-  restActive:restVisible&&!timerPaused,restPaused:timerPaused,
-  remainingSeconds:restVisible?seconds:0,restEndAtMs,
-  items:current.items.map(watchExerciseSnapshotForDevice),
-  updatedAt:Date.now()
- };
- try{window.NativeBridge.updateWorkoutState(JSON.stringify(state));}
- catch(error){console.warn('Falha ao sincronizar o relógio.',error);}
  document.querySelectorAll('.exercise.watch-focused').forEach(el=>el.classList.remove('watch-focused'));
+ const item=current.items[watchExerciseIndex];
  const focused=document.querySelector(`.exercise[data-uid="${CSS.escape(item.uid)}"]`);
  if(focused)focused.classList.add('watch-focused');
 }
@@ -1213,45 +1199,94 @@ function focusWatchExercise(){
  if(element)element.scrollIntoView({behavior:'smooth',block:'center'});
  syncWorkoutStateToWatch();
 }
-function finishWorkoutFromWatch(){
- if(!current)return;
- const elapsed=workoutStopwatchSession?.workoutId===String(current.id)
-  ?Math.max(1,Math.round(stopwatchElapsedSeconds(workoutStopwatchSession)/60))
-  :(workoutStartedAt?Math.max(1,Math.round((Date.now()-workoutStartedAt)/60000)):Number(prefs.sessionMinutes)||60);
- const strengthItems=current.items.filter(item=>!isCardioExercise(item));
- const hasCardioItems=current.items.some(item=>isCardioExercise(item));
- const allBodyweight=strengthItems.length>0&&!hasCardioItems&&strengthItems.every(item=>item.bodyweight===true);
- const met=allBodyweight?3:3.5;
- const estimate=bodyProfile.weight>0?calculateMETCalories(met,bodyProfile.weight,elapsed):null;
- const completedAt=new Date(),planContext=planDayContext(completedAt);
- const inferredSlot=weekSchedule.findIndex(value=>String(value)===String(current.id));
- const planSlotIndex=Number.isInteger(currentPlanSlotIndex)?currentPlanSlotIndex:(inferredSlot>=0?inferredSlot:null);
- const plannedSessionKey=planContext.started&&Number.isInteger(planSlotIndex)?`${planCycleId}:week-${planContext.weekNumber}:slot-${planSlotIndex}`:null;
+function finishWorkoutFromWatch(command){
+ const workoutId=String(command?.workoutId||'').trim();
+ const items=Array.isArray(command?.items)?command.items:[];
+ if(!workoutId||!items.length){
+  showAppToast('O resultado recebido do relógio está incompleto.','error');
+  return false;
+ }
+ const startedAtMs=Number(command.startedAtMs)||0;
+ const finishedAtMs=Number(command.finishedAtMs)||Date.now();
+ const sessionId=String(command.sessionId||('watch:'+workoutId+':'+startedAtMs));
+ const importedSessions=safeRead('watchCompletedSessionsV1',[]);
+ if(importedSessions.includes(sessionId)||activityLog.some(row=>String(row.sourceSessionId||'')===sessionId)){
+  showAppToast('Este treino já foi sincronizado.','success');
+  return true;
+ }
+ const completedAt=new Date(Number.isFinite(finishedAtMs)?finishedAtMs:Date.now());
+ const exerciseSnapshot=items.map((item,index)=>{
+  const records=Array.isArray(item.setRecords)?item.setRecords:[];
+  const recordsBySeries=new Map(records.map(row=>[Number(row.series)||0,row]));
+  const doneIndices=Array.isArray(item.doneSets)?item.doneSets.map(Number).filter(Number.isInteger):[];
+  const seriesCount=Math.max(1,Number(item.series)||records.length||doneIndices.length||1);
+  const completedSeries=doneIndices.length?doneIndices:[...recordsBySeries.keys()].map(series=>series-1).filter(x=>x>=0);
+  const sets=[...new Set(completedSeries)].filter(x=>x>=0&&x<seriesCount).sort((a,b)=>a-b).map(setIndex=>{
+   const record=recordsBySeries.get(setIndex+1)||{};
+   const bodyweight=record.bodyweight===true||item.bodyweight===true;
+   const rawLoad=Object.prototype.hasOwnProperty.call(record,'load')?record.load:item.load;
+   const parsedLoad=bodyweight||rawLoad===null||rawLoad===undefined||String(rawLoad).trim()===''?null:parseLoad(rawLoad);
+   return {
+    series:setIndex+1,
+    reps:String(record.reps||item.reps||''),
+    load:Number.isNaN(parsedLoad)?null:parsedLoad,
+    bodyweight
+   };
+  });
+  return {
+   uid:String(item.uid||('watch-exercise-'+index)),
+   name:String(item.name||'Exercício'),
+   series:seriesCount,
+   reps:String(item.reps||''),
+   kind:String(item.kind||'strength'),
+   bodyweight:Boolean(item.bodyweight),
+   sets,
+   cardioDetails:item.cardioDetails&&typeof item.cardioDetails==='object'?item.cardioDetails:null
+  };
+ });
+ const providedMinutes=Number(command.durationMinutes);
+ const durationMinutes=Number.isFinite(providedMinutes)&&providedMinutes>0
+  ?Math.max(1,Math.round(providedMinutes))
+  :Math.max(1,Math.round(Math.max(0,finishedAtMs-startedAtMs)/60000));
+ const strengthItems=items.filter(item=>String(item.kind||'')!=='cardio');
+ const hasCardio=items.some(item=>String(item.kind||'')==='cardio');
+ const allBodyweight=strengthItems.length>0&&!hasCardio&&strengthItems.every(item=>item.bodyweight===true);
+ const met=Number(command.met)>0?Number(command.met):(allBodyweight?3:3.5);
+ const estimate=bodyProfile.weight>0?calculateMETCalories(met,bodyProfile.weight,durationMinutes):null;
+ const inferredSlot=weekSchedule.findIndex(value=>String(value)===workoutId);
+ const planSlotIndex=inferredSlot>=0?inferredSlot:null;
+ const planContext=planDayContext(completedAt);
+ const plannedSessionKey=planContext.started&&Number.isInteger(planSlotIndex)
+  ?String(planCycleId)+':week-'+String(planContext.weekNumber)+':slot-'+String(planSlotIndex):null;
+ const workoutName=String(command.workoutName||workouts.find(item=>String(item.id)===workoutId)?.name||'Treino');
  const nextRecord={
-  id:uid('activity'),kind:'workout',workoutId:current.id,name:current.name,date:completedAt.toISOString(),
-  durationMinutes:elapsed,met,weightKg:bodyProfile.weight||null,
+  id:uid('activity'),sourceSessionId:sessionId,startedAtMs,
+  kind:'workout',workoutId,name:workoutName,date:completedAt.toISOString(),
+  durationMinutes,met,weightKg:bodyProfile.weight||null,
   caloriesGross:estimate?.gross??null,caloriesActive:estimate?.active??null,
-  exerciseSnapshot:current.items.map(item=>workoutExerciseSnapshot(item)),
-  planCycleId:planCycleId,planStartDateAtRecord:planContext.startDate,
-  planWeekNumber:planContext.weekNumber,planSlotIndex,
-  plannedSessionKey,isExtraSession:false
+  exerciseSnapshot,planCycleId,
+  planStartDateAtRecord:planContext.startDate,
+  planWeekNumber:planContext.weekNumber,
+  planSlotIndex,plannedSessionKey,isExtraSession:false,
+  completedOnDevice:'watch'
  };
  const saveResult=upsertPlannedWorkoutRecord(activityLog,nextRecord,{
   sessionKey:plannedSessionKey,cycleId:planCycleId,weekNumber:planContext.weekNumber,
   slotIndex:planSlotIndex,planStartDateAtRecord:planContext.startDate,
-  workoutId:current.id,workoutName:current.name
+  workoutId,workoutName
  });
  activityLog=saveResult.records;
  localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
- if(!completed.includes(current.id))completed.push(current.id);
+ if(!completed.includes(workoutId))completed.push(workoutId);
  localStorage.setItem('doneDays',JSON.stringify(completed));
- workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();
- try{localStorage.removeItem('watchWorkoutPositionV1');}catch{}
- if(!$('#timer').classList.contains('hidden'))skipTimer();
- currentPlanSlotIndex=null;
- syncWorkoutStateToWatchInactive();
- showMain('treinos');
- showAppToast(estimate?`Treino concluído pelo relógio. Gasto ativo estimado: ${formatKcal(estimate.active)}.`:'Treino concluído pelo relógio. Cadastre seu peso para estimar as calorias.','success');
+ const updatedSessions=[...new Set([...importedSessions,sessionId])].slice(-120);
+ localStorage.setItem('watchCompletedSessionsV1',JSON.stringify(updatedSessions));
+ syncCompletedWorkoutToWatch(nextRecord);
+ showAppToast(estimate
+  ?'Treino concluído no relógio e sincronizado. Gasto ativo estimado: '+formatKcal(estimate.active)+'.'
+  :'Treino concluído no relógio e sincronizado. Cadastre seu peso para estimar as calorias.',
+  'success');
+ return true;
 }
 function discardWorkoutFromWatch(){
  if(!current)return;
@@ -1276,9 +1311,18 @@ window.handleWearCommand=function(raw){
  if(!command||!command.action)return;
  const action=String(command.action);
 
+ if(action==='sync_completed_workout'){
+  finishWorkoutFromWatch(command);
+  return;
+ }
+ if([
+  'start_workout','reorder_exercises','start_exercise','update_set_values',
+  'next_exercise','previous_exercise','complete_set','start_rest','add_rest',
+  'skip_rest','pause_rest','resume_rest','finish_workout','discard_workout'
+ ].includes(action))return;
+
  if(action==='sync_request'){
   syncWorkoutCatalogToWatch();
-  if(current?.items?.length)syncWorkoutStateToWatch();
   if(activityStopwatchSession)syncActivityStateToWatch();
   showAppToast('Sincronização enviada para o relógio.','success');
   return;
@@ -1756,7 +1800,6 @@ function pushAppRoute(route){
 }
 function renderMainView(view,focusId=null){
  if(view==='alimentos'&&!isDietProfileComplete())view='dieta';
- if(view!=='biblioteca'&&current)syncWorkoutStateToWatchInactive();
  if(view!=='biblioteca')current=null;
  $('#workout').classList.add('hidden');homeView.classList.add('hidden');$('#days').classList.add('hidden');$('#workoutListHead').classList.add('hidden');$('#workoutHistory')?.classList.add('hidden');extraView.classList.add('hidden');
  if(view==='inicio'){
@@ -3036,11 +3079,14 @@ function openWorkoutFinishDialog(){
   const planSlotIndex=Number.isInteger(currentPlanSlotIndex)?currentPlanSlotIndex:(inferredSlot>=0?inferredSlot:null);
   const plannedSessionKey=planContext.started&&Number.isInteger(planSlotIndex)?`${planCycleId}:week-${planContext.weekNumber}:slot-${planSlotIndex}`:null;
   const exerciseSnapshot=current.items.map(item=>workoutExerciseSnapshot(item));
-  const nextRecord={id:uid('activity'),kind:'workout',workoutId:current.id,name:current.name,date:completedAt.toISOString(),durationMinutes:duration,met,weightKg:bodyProfile.weight||null,caloriesGross:estimate?.gross??null,caloriesActive:estimate?.active??null,exerciseSnapshot,planCycleId:planCycleId,planStartDateAtRecord:planContext.startDate,planWeekNumber:planContext.weekNumber,planSlotIndex,plannedSessionKey:asExtra?null:plannedSessionKey,isExtraSession:asExtra};
+  const startedAtMs=Number(workoutStopwatchSession?.workoutId===String(current.id)?workoutStopwatchSession.startedAtMs:workoutStartedAt)||completedAt.getTime();
+  const sourceSessionId='phone:'+String(current.id)+':'+String(startedAtMs);
+  const nextRecord={id:uid('activity'),sourceSessionId,startedAtMs,kind:'workout',workoutId:current.id,name:current.name,date:completedAt.toISOString(),durationMinutes:duration,met,weightKg:bodyProfile.weight||null,caloriesGross:estimate?.gross??null,caloriesActive:estimate?.active??null,exerciseSnapshot,planCycleId:planCycleId,planStartDateAtRecord:planContext.startDate,planWeekNumber:planContext.weekNumber,planSlotIndex,plannedSessionKey:asExtra?null:plannedSessionKey,isExtraSession:asExtra};
   const saveResult=upsertPlannedWorkoutRecord(activityLog,nextRecord,{sessionKey:plannedSessionKey,cycleId:planCycleId,weekNumber:planContext.weekNumber,slotIndex:planSlotIndex,planStartDateAtRecord:planContext.startDate,workoutId:current.id,workoutName:current.name});
   activityLog=saveResult.records;
   if(saveResult.updated)showAppToast('Registro do treino planejado atualizado, sem criar duplicata.','success');
   localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+  syncCompletedWorkoutToWatch(nextRecord);
   if(!completed.includes(current.id))completed.push(current.id);
   localStorage.setItem('doneDays',JSON.stringify(completed));workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();close();
   const message=estimate?`Treino salvo. Gasto ativo estimado: ${formatKcal(estimate.active)}.`:'Treino salvo. Cadastre seu peso para habilitar a estimativa de calorias.';

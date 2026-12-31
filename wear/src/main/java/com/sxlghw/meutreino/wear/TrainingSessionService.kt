@@ -29,7 +29,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 
 /**
  * Keeps a user-started workout/activity session alive while the watch UI is not visible.
@@ -184,11 +183,7 @@ class TrainingSessionService : Service() {
             )
             WatchStateStore.setLocalWorkout(this, updated)
             releaseRestWakeLock()
-            if (shouldAdvance) {
-                handler.postDelayed({
-                    WearCommandSender.send(this, JSONObject().put("action", "next_exercise"))
-                }, 450L)
-            }
+
         }
         restRunnable = task
         handler.postDelayed(task, remainingMs)

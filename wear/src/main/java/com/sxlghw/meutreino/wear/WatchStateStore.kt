@@ -19,7 +19,15 @@ data class WatchExercise(
     val equipment: String,
     val secondary: String,
     val difficulty: String,
-    val kind: String
+    val kind: String,
+    val setRecords: List<WatchSetRecord> = emptyList()
+)
+
+data class WatchSetRecord(
+    val setIndex: Int,
+    val reps: String,
+    val load: String,
+    val bodyweight: Boolean
 )
 
 data class WatchWorkout(
@@ -61,7 +69,8 @@ data class WatchSnapshot(
     val activity: WatchActivitySession? = null,
     val accentColor: String = "#4F8CFF",
     val themeMode: String = "dark",
-    val updatedAtMs: Long = 0L
+    val updatedAtMs: Long = 0L,
+    val lastCompletedWorkout: String? = null
 )
 
 object WatchStateStore {
@@ -69,6 +78,7 @@ object WatchStateStore {
     private const val KEY_CATALOG = "catalog"
     private const val KEY_WORKOUT = "workout"
     private const val KEY_ACTIVITY = "activity"
+    private const val KEY_LAST_COMPLETED = "last_completed_workout"
 
     val state = MutableStateFlow(WatchSnapshot())
 
@@ -77,6 +87,7 @@ object WatchStateStore {
         val catalog = prefs.getString(KEY_CATALOG, null)
         val workout = prefs.getString(KEY_WORKOUT, null)
         val activity = prefs.getString(KEY_ACTIVITY, null)
+        val lastCompleted = prefs.getString(KEY_LAST_COMPLETED, null)
         state.value = WatchSnapshot(
             workouts = catalog?.let(::parseCatalogWorkouts).orEmpty(),
             todayWorkoutId = catalog?.let(::parseTodayWorkoutId),
@@ -84,7 +95,8 @@ object WatchStateStore {
             activity = activity?.let(::parseActivitySession),
             accentColor = catalog?.let(::parseAccentColor) ?: "#4F8CFF",
             themeMode = catalog?.let(::parseThemeMode) ?: "dark",
-            updatedAtMs = System.currentTimeMillis()
+            updatedAtMs = System.currentTimeMillis(),
+            lastCompletedWorkout = lastCompleted
         )
     }
 
@@ -102,20 +114,23 @@ object WatchStateStore {
                 )
             }
             "/meutreino/workout" -> {
-                val incoming = parseWorkoutSession(json)
-                val current = state.value.workout
-                val explicitClear = try { JSONObject(json).optBoolean("clear", false) } catch (_: Exception) { false }
-                if (incoming != null || explicitClear || current?.active != true) {
-                    val accepted = if (incoming != null && current?.active == true) {
-                        mergeWorkoutProgress(current, incoming)
-                    } else incoming
-                    prefs.edit().apply {
-                        if (incoming == null && explicitClear) remove(KEY_WORKOUT)
-                        else if (accepted != null) putString(KEY_WORKOUT, workoutToJson(accepted).toString())
-                        else putString(KEY_WORKOUT, json)
-                    }.apply()
+                // Legacy live-session snapshots are deliberately ignored.
+                // A workout in progress belongs to this device until its final result is sent.
+            }
+            "/meutreino/completed-workout" -> {
+                val completed = try { JSONObject(json) } catch (_: Exception) { null }
+                if (completed != null && completed.optString("workoutId").isNotBlank()) {
+                    val active = state.value.workout
+                    val completedId = completed.optString("workoutId")
+                    val completedStartedAt = completed.optLong("startedAtMs", 0L)
+                    val sameSession = active != null &&
+                        active.workoutId == completedId &&
+                        (completedStartedAt == 0L || active.startedAtMs == completedStartedAt)
+                    prefs.edit().putString(KEY_LAST_COMPLETED, json).apply()
+                    if (sameSession) prefs.edit().remove(KEY_WORKOUT).apply()
                     state.value = state.value.copy(
-                        workout = accepted,
+                        workout = if (sameSession) null else active,
+                        lastCompletedWorkout = json,
                         updatedAtMs = System.currentTimeMillis()
                     )
                 }
@@ -190,7 +205,9 @@ object WatchStateStore {
                 doneSets = (remoteItem.doneSets + localItem.doneSets)
                     .distinct()
                     .filter { it in 0 until remoteItem.series }
-                    .sorted()
+                    .sorted(),
+                setRecords = (remoteItem.setRecords + localItem.setRecords)
+                    .distinctBy { it.setIndex }
             )
         }
         // Keep the most recently updated list order, but always merge completion data by stable exercise UID.
@@ -277,6 +294,22 @@ object WatchStateStore {
             val item = items.optJSONObject(i) ?: continue
             val done = item.optJSONArray("doneSets") ?: JSONArray()
             val doneSets = buildList { for (j in 0 until done.length()) add(done.optInt(j)) }
+            val recordsJson = item.optJSONArray("setRecords") ?: JSONArray()
+            val setRecords = buildList {
+                for (j in 0 until recordsJson.length()) {
+                    val record = recordsJson.optJSONObject(j) ?: continue
+                    val seriesNumber = record.optInt("series", j + 1)
+                    if (seriesNumber < 1) continue
+                    add(
+                        WatchSetRecord(
+                            setIndex = seriesNumber - 1,
+                            reps = record.optString("reps", item.optString("reps", "")),
+                            load = record.optString("load", item.optString("load", "")),
+                            bodyweight = record.optBoolean("bodyweight", item.optBoolean("bodyweight", false))
+                        )
+                    )
+                }
+            }
             add(
                 WatchExercise(
                     uid = item.optString("uid", "exercise-$i"),
@@ -292,7 +325,8 @@ object WatchStateStore {
                     equipment = item.optString("equipment", ""),
                     secondary = item.optString("secondary", ""),
                     difficulty = item.optString("difficulty", ""),
-                    kind = item.optString("kind", "strength")
+                    kind = item.optString("kind", "strength"),
+                    setRecords = setRecords
                 )
             )
         }
@@ -342,6 +376,16 @@ object WatchStateStore {
         session.items.forEach { exercise ->
             val done = JSONArray()
             exercise.doneSets.forEach { done.put(it) }
+            val setRecords = JSONArray()
+            exercise.setRecords.forEach { record ->
+                setRecords.put(
+                    JSONObject()
+                        .put("series", record.setIndex + 1)
+                        .put("reps", record.reps)
+                        .put("load", record.load)
+                        .put("bodyweight", record.bodyweight)
+                )
+            }
             items.put(
                 JSONObject()
                     .put("uid", exercise.uid)
@@ -350,6 +394,7 @@ object WatchStateStore {
                     .put("reps", exercise.reps)
                     .put("series", exercise.series)
                     .put("doneSets", done)
+                    .put("setRecords", setRecords)
                     .put("load", exercise.load)
                     .put("bodyweight", exercise.bodyweight)
                     .put("restSeconds", exercise.restSeconds)

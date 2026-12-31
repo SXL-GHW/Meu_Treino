@@ -245,13 +245,6 @@ private fun HomePager(snapshot: WatchSnapshot) {
                                 )
                                 WatchStateStore.setLocalWorkout(context, session)
                                 TrainingSessionService.sync(context)
-                                WearCommandSender.send(
-                                    context,
-                                    JSONObject().put("action", "start_workout")
-                                        .put("workoutId", selectedWorkout.id)
-                                        .put("startedAtMs", startedAt)
-                                        .put("exerciseIndex", 0)
-                                )
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -426,24 +419,24 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                     val updated = current.copy(items = reordered, exerciseIndex = reorderedIndex)
                     WatchStateStore.setLocalWorkout(context, updated)
                     TrainingSessionService.sync(context)
-                    val order = JSONArray().apply { reordered.forEach { put(it.uid) } }
-                    WearCommandSender.send(
-                        context,
-                        JSONObject()
-                            .put("action", "reorder_exercises")
-                            .put("order", order)
-                            .put("currentExerciseUid", currentUid ?: JSONObject.NULL)
-                    )
+
                 }
             }
             1 -> WorkoutFinishOptions(
                 onFinish = {
-                    WearCommandSender.send(context, JSONObject().put("action", "finish_workout"))
-                    TrainingSessionService.stop(context)
-                    WatchStateStore.clearLocalWorkout(context)
+                    val completedSession = WatchStateStore.state.value.workout ?: session
+                    val completedAtMs = System.currentTimeMillis()
+                    WearCommandSender.send(context, completedWorkoutCommand(completedSession, completedAtMs))
+                        .addOnSuccessListener {
+                            TrainingSessionService.stop(context)
+                            WatchStateStore.clearLocalWorkout(context)
+                            Toast.makeText(context, "Treino concluído e enviado ao celular.", Toast.LENGTH_SHORT).show()
+                        }
+                        .addOnFailureListener {
+                            Toast.makeText(context, "Não foi possível enviar. O treino continua salvo no relógio.", Toast.LENGTH_LONG).show()
+                        }
                 },
                 onDiscard = {
-                    WearCommandSender.send(context, JSONObject().put("action", "discard_workout"))
                     TrainingSessionService.stop(context)
                     WatchStateStore.clearLocalWorkout(context)
                 }
@@ -452,6 +445,51 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
             else -> ExerciseDetails(session)
         }
     }
+}
+
+private fun completedWorkoutCommand(
+    session: WatchWorkoutSession,
+    completedAtMs: Long
+): JSONObject {
+    val items = JSONArray()
+    session.items.forEach { exercise ->
+        val doneSets = JSONArray()
+        exercise.doneSets.distinct().sorted().forEach { doneSets.put(it) }
+        val setRecords = JSONArray()
+        exercise.setRecords.sortedBy { it.setIndex }.forEach { record ->
+            setRecords.put(
+                JSONObject()
+                    .put("series", record.setIndex + 1)
+                    .put("reps", record.reps)
+                    .put("load", record.load)
+                    .put("bodyweight", record.bodyweight)
+            )
+        }
+        items.put(
+            JSONObject()
+                .put("uid", exercise.uid)
+                .put("name", exercise.name)
+                .put("muscle", exercise.muscle)
+                .put("reps", exercise.reps)
+                .put("series", exercise.series)
+                .put("doneSets", doneSets)
+                .put("setRecords", setRecords)
+                .put("load", exercise.load)
+                .put("bodyweight", exercise.bodyweight)
+                .put("kind", exercise.kind)
+        )
+    }
+    val sessionId = "watch:" + session.workoutId + ":" + session.startedAtMs
+    val durationSeconds = ((completedAtMs - session.startedAtMs).coerceAtLeast(0L) / 1000L).toInt()
+    return JSONObject()
+        .put("action", "sync_completed_workout")
+        .put("sessionId", sessionId)
+        .put("workoutId", session.workoutId)
+        .put("workoutName", session.workoutName)
+        .put("startedAtMs", session.startedAtMs)
+        .put("finishedAtMs", completedAtMs)
+        .put("durationSeconds", durationSeconds)
+        .put("items", items)
 }
 
 private fun completeSeries(
@@ -466,8 +504,18 @@ private fun completeSeries(
     if (setIndex in item.doneSets) return
 
     val done = (item.doneSets + setIndex).distinct().sorted()
+    val setRecord = WatchSetRecord(
+        setIndex = setIndex,
+        reps = current.activeSetReps ?: item.reps,
+        load = current.activeSetLoad ?: item.load,
+        bodyweight = item.bodyweight
+    )
+    val updatedItem = item.copy(
+        doneSets = done,
+        setRecords = (item.setRecords.filterNot { it.setIndex == setIndex } + setRecord).sortedBy { it.setIndex }
+    )
     val updatedItems = current.items.toMutableList().also {
-        it[exerciseIndex] = item.copy(doneSets = done)
+        it[exerciseIndex] = updatedItem
     }
     val nowMs = System.currentTimeMillis()
     val needsRest = item.restSeconds > 0 &&
@@ -489,20 +537,7 @@ private fun completeSeries(
     )
     WatchStateStore.setLocalWorkout(context, updatedSession)
     TrainingSessionService.sync(context)
-    WearCommandSender.send(
-        context,
-        JSONObject()
-            .put("action", "complete_set")
-            .put("exerciseIndex", exerciseIndex)
-            .put("setIndex", setIndex)
-            .put("reps", current.activeSetReps ?: item.reps)
-            .put("load", current.activeSetLoad ?: item.load)
-    )
-    if (shouldAdvanceNow) {
-        Handler(Looper.getMainLooper()).postDelayed({
-            WearCommandSender.send(context, JSONObject().put("action", "next_exercise"))
-        }, 450L)
-    }
+
 }
 
 @Composable
@@ -558,14 +593,12 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                 context,
                 current.copy(restEndAtMs = nowMs + remaining * 1000L, restPaused = false, restRemainingSeconds = 0)
             )
-            WearCommandSender.send(context, JSONObject().put("action", "resume_rest"))
         } else {
             val remaining = (((current.restEndAtMs ?: nowMs) - nowMs).coerceAtLeast(0L) / 1000L).toInt()
             WatchStateStore.setLocalWorkout(
                 context,
                 current.copy(restEndAtMs = null, restPaused = true, restRemainingSeconds = remaining)
             )
-            WearCommandSender.send(context, JSONObject().put("action", "pause_rest"))
         }
         TrainingSessionService.sync(context)
     }
@@ -587,12 +620,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
             )
         )
         TrainingSessionService.sync(context)
-        WearCommandSender.send(context, JSONObject().put("action", "skip_rest"))
-        if (shouldAdvance) {
-            Handler(Looper.getMainLooper()).postDelayed({
-                WearCommandSender.send(context, JSONObject().put("action", "next_exercise"))
-            }, 450L)
-        }
+
     }
 
     VerticalPager(state = verticalState, modifier = Modifier.fillMaxSize()) { page ->
@@ -615,13 +643,6 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                         val current = WatchStateStore.state.value.workout ?: session
                         WatchStateStore.setLocalWorkout(context, current.copy(awaitingExerciseStart = false))
                         TrainingSessionService.sync(context)
-                        WearCommandSender.send(
-                            context,
-                            JSONObject()
-                                .put("action", "start_exercise")
-                                .put("exerciseUid", item.uid)
-                                .put("exerciseIndex", index)
-                        )
                     }
                 )
             } else {
@@ -644,15 +665,7 @@ private fun WorkoutVerticalPages(session: WatchWorkoutSession) {
                             )
                         )
                         TrainingSessionService.sync(context)
-                        WearCommandSender.send(
-                            context,
-                            JSONObject()
-                                .put("action", "update_set_values")
-                                .put("exerciseIndex", index)
-                                .put("setIndex", nextSet ?: 0)
-                                .put("reps", repsValue)
-                                .put("load", if (loadValue.isBlank()) JSONObject.NULL else loadValue)
-                        )
+
                     },
                     onCompleteSet = { if (nextSet != null) completeSeries(context, session, index, nextSet) }
                 )
