@@ -791,68 +791,86 @@ private fun ExerciseSetScreen(
     val loadIndex = (loadNumber * 2.0).roundToInt().coerceIn(0, 500)
 
     Box(Modifier.fillMaxSize()) {
+        // Header and large metric cards use the full central area above the fixed action.
         Column(
             modifier = Modifier.fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .padding(bottom = 76.dp),
+                .padding(horizontal = 9.dp, vertical = 8.dp)
+                .padding(bottom = 66.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
             Column(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text((index + 1).toString() + "/" + totalExercises.toString(), fontSize = 9.sp,
-                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(item.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text(
-                    if (nextSet != null) "Série " + (nextSet + 1).toString() + " de " + item.series.toString()
-                    else "Exercício concluído",
-                    fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    (index + 1).toString() + "/" + totalExercises.toString(),
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    item.name,
+                    fontSize = 14.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2
+                )
+                Text(
+                    "Série " + (nextSet?.plus(1) ?: item.series).toString() + " de " + item.series.toString() +
+                        "  ·  " + formatClock(elapsedSeconds),
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 250.dp)
+                modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 270.dp)
             ) {
                 WatchMetricCard(
                     "CARGA",
                     currentLoad.ifBlank { if (item.bodyweight) "Corporal" else "—" },
-                    Modifier.weight(1f).clickable(enabled = nextSet != null) { selectedField = "load" }
+                    Modifier.weight(1f)
+                        .heightIn(min = 94.dp)
+                        .clickable(enabled = nextSet != null) { selectedField = "load" }
                 )
                 WatchMetricCard(
                     "REPS",
                     currentReps,
-                    Modifier.weight(1f).clickable(enabled = nextSet != null) { selectedField = "reps" }
+                    Modifier.weight(1f)
+                        .heightIn(min = 94.dp)
+                        .clickable(enabled = nextSet != null) { selectedField = "reps" }
                 )
             }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Text(formatClock(elapsedSeconds), fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Toque em CARGA ou REPS para alterar.", fontSize = 7.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            }
         }
 
-        // One single action, permanently anchored to the bottom safe area.
+        // One wide, bottom-anchored action matching the hand-drawn reference.
         if (nextSet != null) {
-            Button(
-                onClick = onCompleteSet,
+            Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.82f).widthIn(max = 250.dp)
-                    .padding(bottom = 17.dp)
-                    .heightIn(min = 48.dp)
+                    .fillMaxWidth(0.90f)
+                    .widthIn(max = 276.dp)
+                    .padding(bottom = 9.dp)
+                    .height(58.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onCompleteSet),
+                contentAlignment = Alignment.Center
             ) {
-                Text("Concluir série", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (item.kind == "cardio") "Concluir cardio" else "Concluir série",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
             }
         }
 
-        // Tapping CARGA or REPS opens only that field's wheel.
-        // Scrolling moves through the options; tapping a value applies it immediately.
+        // Tapping CARGA or REPS opens only that field's scrollable selector.
         val field = selectedField
         if (field != null && nextSet != null) {
             val values = if (field == "reps") repsOptions else loadOptions
@@ -872,13 +890,15 @@ private fun ExerciseSetScreen(
                 ) {
                     Text(
                         if (field == "reps") "REPETIÇÕES" else "CARGA",
-                        fontSize = 9.sp, color = MaterialTheme.colorScheme.primary,
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         if (field == "reps") currentReps + " reps"
                         else currentLoad.ifBlank { "Sem carga" } + if (currentLoad.isBlank()) "" else " kg",
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     WatchValueWheel(
                         label = if (field == "reps") "1 a 100" else "Passos de 0,5 kg",
@@ -899,8 +919,12 @@ private fun ExerciseSetScreen(
                             selectedField = null
                         }
                     )
-                    Text("Deslize a lista e toque no valor desejado.", fontSize = 7.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Text(
+                        "Deslize a lista e toque no valor desejado.",
+                        fontSize = 7.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -958,17 +982,32 @@ private fun WatchValueWheel(
 @Composable
 private fun WatchMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.clip(RoundedCornerShape(17.dp))
+        modifier = modifier
+            .clip(RoundedCornerShape(19.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(horizontal = 7.dp, vertical = 9.dp),
+            .heightIn(min = 94.dp)
+            .padding(horizontal = 8.dp, vertical = 11.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
-        Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            label,
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            value,
+            fontSize = 27.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2
+        )
     }
 }
+
 
 @Composable
 private fun RestTimerScreen(
