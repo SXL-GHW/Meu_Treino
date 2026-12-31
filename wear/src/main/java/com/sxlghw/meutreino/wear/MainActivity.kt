@@ -428,8 +428,14 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                 onDiscard = {
                     WearCommandSender.send(context, JSONObject().put("action", "discard_workout_session")
                         .put("workoutId", session.workoutId).put("startedAtMs", session.startedAtMs))
-                    TrainingSessionService.stop(context)
-                    WatchStateStore.clearLocalWorkout(context)
+                        .addOnSuccessListener {
+                            TrainingSessionService.stop(context)
+                            WatchStateStore.clearLocalWorkout(context)
+                            Toast.makeText(context, "Treino descartado e sincronizado com o celular.", Toast.LENGTH_SHORT).show()
+                        }
+                        .addOnFailureListener {
+                            Toast.makeText(context, "Não foi possível descartar. O treino continua salvo no relógio.", Toast.LENGTH_LONG).show()
+                        }
                 },
                 onRestart = {
                     WearCommandSender.send(context, JSONObject().put("action", "reset_workout_session")
