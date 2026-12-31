@@ -438,9 +438,12 @@ private fun completeSeries(
     TrainingSessionService.sync(context)
     WearCommandSender.send(
         context,
-        JSONObject().put("action", "complete_set")
+        JSONObject()
+            .put("action", "complete_set")
             .put("exerciseIndex", exerciseIndex)
             .put("setIndex", setIndex)
+            .put("reps", current.activeSetReps ?: item.reps)
+            .put("load", current.activeSetLoad ?: item.load)
     )
     if (shouldAdvanceNow) {
         Handler(Looper.getMainLooper()).postDelayed({

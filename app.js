@@ -1320,7 +1320,7 @@ window.handleWearCommand=function(raw){
   const setIndex=Number(command.setIndex);
   const series=effectiveSeries(item),done=checks[item.uid]||[];
   const reps=String(command.reps??'').trim();
-  if(!Number.isInteger(setIndex)||setIndex<0||setIndex>=series||done.includes(setIndex)||!/^\d{1,3}$/.test(reps)||Number(reps)<1){
+  if(!Number.isInteger(setIndex)||setIndex<0||setIndex>=series||!/^\d{1,3}$/.test(reps)||Number(reps)<1){
    showAppToast('Não foi possível atualizar esta série.','error');return;
   }
   const bodyweight=Boolean(item.bodyweight);
@@ -1357,8 +1357,11 @@ window.handleWearCommand=function(raw){
   let nextSet=Number.isInteger(Number(command.setIndex))?Number(command.setIndex):Array.from({length:series},(_,index)=>index).find(index=>!done.includes(index));
   if(nextSet===undefined||nextSet<0||nextSet>=series||done.includes(nextSet)){syncWorkoutStateToWatch();return;}
   const previous=setDetails[item.uid]?.[nextSet];
-  const recordedReps=previous?.reps||effectiveReps(item);
-  const recordedLoad=previous&&Object.prototype.hasOwnProperty.call(previous,'load')?previous.load:(exerciseLoads[item.uid]??null);
+  const commandHasReps=Object.prototype.hasOwnProperty.call(command,'reps');
+  const commandHasLoad=Object.prototype.hasOwnProperty.call(command,'load');
+  const recordedReps=commandHasReps?String(command.reps||effectiveReps(item)):previous?.reps||effectiveReps(item);
+  const recordedLoad=commandHasLoad?parseLoad(command.load):(previous&&Object.prototype.hasOwnProperty.call(previous,'load')?previous.load:(exerciseLoads[item.uid]??null));
+  if(Number.isNaN(recordedLoad)){showAppToast('Carga inválida recebida do relógio.','error');return;}
   commitSetRecord(item.uid,nextSet,recordedReps,recordedLoad,{startRest:true});
  }else if(action==='start_rest'){
   const item=current.items[watchExerciseIndex];if(item&&!isCardioExercise(item))startTimer(restSeconds(item.rest));
