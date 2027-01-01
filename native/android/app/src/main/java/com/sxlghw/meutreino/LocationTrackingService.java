@@ -404,7 +404,7 @@ public final class LocationTrackingService extends Service implements LocationLi
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("Meu Treino · " + type)
             .setContentText(status + " · " + String.format(java.util.Locale.US, "%.2f km", km))
-            .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
