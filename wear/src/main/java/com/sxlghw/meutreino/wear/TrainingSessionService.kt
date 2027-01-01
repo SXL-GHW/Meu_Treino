@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 class TrainingSessionService : Service() {
     companion object {
         private const val CHANNEL_ID = "meu_treino_active_session"
-        private const val REST_ALERT_CHANNEL_ID = "meu_treino_rest_alerts"
+        private const val REST_ALERT_CHANNEL_ID = "meu_treino_rest_alerts_v2"
         private const val NOTIFICATION_ID = 2417
         private const val REST_ALERT_NOTIFICATION_ID = 2418
         private const val ACTION_SYNC = "com.sxlghw.meutreino.wear.SYNC_SESSION"
@@ -233,29 +233,38 @@ class TrainingSessionService : Service() {
     }
 
     private fun vibrate() {
-        try {
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val vibrator = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 getSystemService(VibratorManager::class.java)?.defaultVibrator
+                    ?: @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
             } else {
                 @Suppress("DEPRECATION")
                 getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             }
-            if (vibrator?.hasVibrator() == true) {
-                val effect = VibrationEffect.createWaveform(longArrayOf(0, 260, 120, 260, 120, 420), -1)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val attributes = VibrationAttributes.Builder()
-                        .setUsage(VibrationAttributes.USAGE_ALARM)
-                        .build()
-                    vibrator.vibrate(effect, attributes)
-                } else {
-                    @Suppress("DEPRECATION")
-                    val attributes = AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .build()
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(effect, attributes)
-                }
+        } catch (_: Exception) {
+            null
+        } ?: return
+
+        if (!vibrator.hasVibrator()) return
+        val effect = VibrationEffect.createWaveform(
+            longArrayOf(0, 420, 160, 420, 160, 620),
+            intArrayOf(0, 255, 0, 255, 0, 255),
+            -1
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                val attributes = VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_ALARM)
+                    .build()
+                vibrator.vibrate(effect, attributes)
+                return
+            } catch (_: Exception) {
+                // Fall back to the default vibration attributes below.
             }
+        }
+        try {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(effect)
         } catch (_: Exception) {
             // A haptic failure must never interrupt the session.
         }
