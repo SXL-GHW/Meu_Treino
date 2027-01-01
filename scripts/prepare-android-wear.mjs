@@ -15,7 +15,7 @@ for (const required of [resolve(android, 'settings.gradle'), resolve(android, 'b
 for (const required of ['build.gradle', 'src/main/AndroidManifest.xml', 'src/main/java/com/sxlghw/meutreino/wear/MainActivity.kt']) {
   if (!existsSync(resolve(wearSource, required))) throw new Error(`Fonte Wear OS ausente: wear/${required}`);
 }
-for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java']) {
+for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java', 'LocationTrackingService.java']) {
   if (!existsSync(resolve(nativeSource, file))) throw new Error(`Integração nativa ausente: native/android/app/src/main/java/com/sxlghw/meutreino/${file}`);
 }
 
@@ -55,7 +55,7 @@ function applyAndroidVersion(filePath) {
 applyAndroidVersion(resolve(android, 'app/build.gradle'));
 applyAndroidVersion(resolve(wearTarget, 'build.gradle'));
 mkdirSync(javaTarget, { recursive: true });
-for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java']) {
+for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java', 'LocationTrackingService.java']) {
   cpSync(resolve(nativeSource, file), resolve(javaTarget, file));
 }
 
@@ -86,6 +86,29 @@ writeFileSync(appGradlePath, appGradle, 'utf8');
 
 const manifestPath = resolve(android, 'app/src/main/AndroidManifest.xml');
 let manifest = readFileSync(manifestPath, 'utf8');
+const gpsPermissions = [
+  'android.permission.ACCESS_COARSE_LOCATION',
+  'android.permission.ACCESS_FINE_LOCATION',
+  'android.permission.FOREGROUND_SERVICE',
+  'android.permission.FOREGROUND_SERVICE_LOCATION',
+  'android.permission.POST_NOTIFICATIONS',
+];
+for (const permission of gpsPermissions) {
+  if (!manifest.includes(`android:name="${permission}"`)) {
+    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />\\n    <application`);
+  }
+}
+if (!manifest.includes('android:name=".LocationTrackingService"')) {
+  const gpsService = `
+        <service
+            android:name=".LocationTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location"
+            android:stopWithTask="false" />
+`;
+  manifest = manifest.replace('</application>', gpsService + '    </application>');
+}
+
 if (!manifest.includes('WearCommandListenerService')) {
   const service = `
         <service
