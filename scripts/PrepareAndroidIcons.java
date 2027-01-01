@@ -81,8 +81,8 @@ public final class PrepareAndroidIcons {
         Path wearNotificationDir = root.resolve("android/wear/src/main/res/drawable-nodpi");
         Files.createDirectories(wearNotificationDir);
         writePng(wearNotificationDir.resolve("ic_stat_meutreino.png"), renderNotificationIcon(monoIcon, 96));
-        // Android 12+ Wear splash uses a dedicated high-resolution mark, cropped to visible pixels.
-        writePng(wearNotificationDir.resolve("splash_mark.png"), renderWatchSplashMark(appIcon, 512));
+        // Android 12+ Wear splash uses the dedicated monochrome mark, enlarged and cropped to visible pixels.
+        writePng(wearNotificationDir.resolve("splash_mark.png"), renderWatchSplashMark(monoIcon, 512));
 
         System.out.println("Ícones Meu Treino aplicados nas densidades Android.");
         System.out.println("Ícone adaptativo e monocromático Android 13+ configurados.");

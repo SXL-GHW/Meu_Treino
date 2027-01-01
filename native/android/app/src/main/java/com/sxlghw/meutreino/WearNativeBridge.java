@@ -209,6 +209,13 @@ public final class WearNativeBridge {
     public void updateActivityState(String json) { publish("/meutreino/activity", json); }
 
     @JavascriptInterface
+    public void requestStepCounterPermission() {
+        Activity activity = activityRef.get();
+        if (!(activity instanceof MainActivity)) return;
+        activity.runOnUiThread(() -> ((MainActivity) activity).requestStepCounterPermission());
+    }
+
+    @JavascriptInterface
     public void updateDailyActivityState(String json) { publish("/meutreino/daily-goals", json); }
 
     @JavascriptInterface

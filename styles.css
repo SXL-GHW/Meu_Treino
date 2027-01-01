@@ -7391,3 +7391,6 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
  .activity-cta-row .activity-open-entry,.activity-cta-row .gps-activity-open-entry{font-size:calc(11px * var(--font-scale,1))!important;padding:9px 7px!important;}
  .gps-activity-metrics b{font-size:calc(11px * var(--font-scale,1));}
 }
+
+/* Botão monitorado no mesmo padrão temático do registro manual. */
+.activity-cta-row .gps-activity-open-entry{background:var(--accent-soft)!important;color:var(--accent-ink)!important;border:1px solid var(--accent)!important;box-shadow:none!important;}

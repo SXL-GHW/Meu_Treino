@@ -92,6 +92,7 @@ const gpsPermissions = [
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_LOCATION',
   'android.permission.POST_NOTIFICATIONS',
+  'android.permission.ACTIVITY_RECOGNITION',
 ];
 for (const permission of gpsPermissions) {
   if (!manifest.includes(`android:name="${permission}"`)) {
