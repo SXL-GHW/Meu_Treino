@@ -171,7 +171,7 @@ public final class WearNativeBridge {
 
     @JavascriptInterface
     public void getGpsTrackingState() {
-        MainActivity.dispatchGpsTrackingUpdate(context, LocationTrackingService.readState(context));
+        MainActivity.dispatchGpsTrackingUpdate(context, LocationTrackingService.readStateForUi(context));
     }
 
     private void sendGpsServiceAction(String action) {
