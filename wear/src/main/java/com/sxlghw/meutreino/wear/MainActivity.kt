@@ -216,7 +216,7 @@ private fun HomePager(
 
     val pager = rememberPagerState(initialPage = 0, pageCount = { 2 })
     var returnToWorkoutPage by remember { mutableStateOf(false) }
-    BackHandler {
+    val handleHomeBack: () -> Unit = {
         if (pager.currentPage > 0) returnToWorkoutPage = true
         else when {
             activeWorkout != null -> onResumeWorkout()
@@ -224,13 +224,17 @@ private fun HomePager(
             else -> (context as? android.app.Activity)?.finish()
         }
     }
+    BackHandler { handleHomeBack() }
     LaunchedEffect(returnToWorkoutPage) {
         if (returnToWorkoutPage) {
             pager.scrollToPage(0)
             returnToWorkoutPage = false
         }
     }
-    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+    HorizontalPager(
+        state = pager,
+        modifier = Modifier.fillMaxSize().swipeRightToBack(handleHomeBack)
+    ) { page ->
         if (page == 0) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
@@ -392,11 +396,11 @@ private fun WorkoutExerciseListScreen(
             val doneCount = exercise.doneSets.distinct().size
             val isComplete = doneCount >= exercise.series
             val isSelected = index == session.exerciseIndex && !isComplete
-            val cardShape = CircleShape
+            val cardShape = RoundedCornerShape(36.dp)
 
             Column(
                 modifier = Modifier.fillMaxSize()
-                    .padding(horizontal = 18.dp, vertical = 18.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
                     .clip(cardShape)
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .border(
@@ -404,7 +408,7 @@ private fun WorkoutExerciseListScreen(
                         MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.42f else 0.22f),
                         cardShape
                     )
-                    .padding(horizontal = 30.dp, vertical = 26.dp),
+                    .padding(horizontal = 18.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.SpaceEvenly,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -999,10 +1003,10 @@ private fun ExerciseSetScreen(
         if (nextSet != null) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.82f)
-                    .widthIn(max = 236.dp)
-                    .height(42.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .widthIn(max = 176.dp)
+                    .padding(horizontal = 18.dp)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onCompleteSet),
                 contentAlignment = Alignment.Center
@@ -1263,11 +1267,11 @@ private fun RestTimerScreen(
 
         Box(
             modifier = Modifier.align(Alignment.BottomCenter)
-                .fillMaxWidth(0.82f)
-                .widthIn(max = 236.dp)
+                .widthIn(max = 176.dp)
+                .padding(horizontal = 18.dp)
                 .padding(bottom = 0.dp)
-                .height(42.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .height(40.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onSkip),
             contentAlignment = Alignment.Center
