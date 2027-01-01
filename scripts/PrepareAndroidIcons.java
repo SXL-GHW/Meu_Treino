@@ -67,7 +67,7 @@ public final class PrepareAndroidIcons {
             for (Path splash : paths.filter(p -> p.getFileName().toString().equals("splash.png")).toList()) {
                 BufferedImage existing = ImageIO.read(splash.toFile());
                 if (existing == null) continue;
-                writePng(splash, renderSplash(monoIcon, existing.getWidth(), existing.getHeight()));
+                writePng(splash, renderSplash(extractSplashMark(appIcon), existing.getWidth(), existing.getHeight()));
                 splashCount++;
             }
         }
@@ -171,6 +171,38 @@ public final class PrepareAndroidIcons {
         g.drawImage(source, offset, offset, imageSize, imageSize, null);
         g.dispose();
         return out;
+    }
+
+    /**
+     * Extracts the metallic foreground mark from the official full-color app icon.
+     * This keeps the launch screen artwork identical to the installed app icon,
+     * instead of rendering the separate flat-white monochrome variant.
+     */
+    private static BufferedImage extractSplashMark(BufferedImage appIcon) {
+        BufferedImage mark = new BufferedImage(
+                appIcon.getWidth(), appIcon.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        int background = appIcon.getRGB(0, 0);
+        int bgR = (background >>> 16) & 0xFF;
+        int bgG = (background >>> 8) & 0xFF;
+        int bgB = background & 0xFF;
+
+        for (int y = 0; y < appIcon.getHeight(); y++) {
+            for (int x = 0; x < appIcon.getWidth(); x++) {
+                int pixel = appIcon.getRGB(x, y);
+                int red = (pixel >>> 16) & 0xFF;
+                int green = (pixel >>> 8) & 0xFF;
+                int blue = pixel & 0xFF;
+                int difference = Math.max(
+                        Math.abs(red - bgR),
+                        Math.max(Math.abs(green - bgG), Math.abs(blue - bgB))
+                );
+                if (difference <= 7) continue;
+
+                int alpha = Math.min(255, Math.max(0, (difference - 5) * 255 / 210));
+                mark.setRGB(x, y, (alpha << 24) | (pixel & 0x00FFFFFF));
+            }
+        }
+        return mark;
     }
 
     private static BufferedImage renderSplash(BufferedImage source, int width, int height) {
