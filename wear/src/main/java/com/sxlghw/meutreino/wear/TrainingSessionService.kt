@@ -233,19 +233,18 @@ class TrainingSessionService : Service() {
     }
 
     private fun vibrate() {
-        val vibrator = try {
+        val vibrator: Vibrator? = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 getSystemService(VibratorManager::class.java)?.defaultVibrator
-                    ?: @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
             } else {
                 @Suppress("DEPRECATION")
-                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
             }
         } catch (_: Exception) {
             null
-        } ?: return
+        }
+        if (vibrator?.hasVibrator() != true) return
 
-        if (!vibrator.hasVibrator()) return
         val effect = VibrationEffect.createWaveform(
             longArrayOf(0, 420, 160, 420, 160, 620),
             intArrayOf(0, 255, 0, 255, 0, 255),
@@ -259,7 +258,7 @@ class TrainingSessionService : Service() {
                 vibrator.vibrate(effect, attributes)
                 return
             } catch (_: Exception) {
-                // Fall back to the default vibration attributes below.
+                // Try the default haptic route if alarm usage is rejected by the device.
             }
         }
         try {
