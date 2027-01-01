@@ -1,6 +1,7 @@
 package com.sxlghw.meutreino.wear
 
 import android.content.Context
+import androidx.wear.tiles.TileService
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -89,6 +90,7 @@ object WatchStateStore {
     private const val KEY_WORKOUT = "workout"
     private const val KEY_ACTIVITY = "activity"
     private const val KEY_LAST_COMPLETED = "last_completed_workout"
+    private const val KEY_DAILY_GOALS = "daily_goals"
 
     val state = MutableStateFlow(WatchSnapshot())
 
@@ -164,6 +166,12 @@ object WatchStateStore {
                         updatedAtMs = System.currentTimeMillis()
                     )
                 }
+            }
+            "/meutreino/daily-goals" -> {
+                prefs.edit().putString(KEY_DAILY_GOALS, json).apply()
+                state.value = state.value.copy(updatedAtMs = System.currentTimeMillis())
+                try { TileService.getUpdater(context.applicationContext).requestUpdate(DailyGoalsTileService::class.java) }
+                catch (error: Exception) { android.util.Log.w("MeuTreinoWatch", "Falha ao atualizar Tile de metas.", error) }
             }
             "/meutreino/activity" -> {
                 val incoming = parseActivitySession(json)

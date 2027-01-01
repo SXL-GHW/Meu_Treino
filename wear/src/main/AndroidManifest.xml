@@ -45,5 +45,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Manual workout and activity timer with rest countdown and haptic alerts; no sensor or location collection." />
         </service>
+        <service android:name=".DailyGoalsTileService" android:label="Metas diárias" android:icon="@mipmap/ic_launcher" android:exported="true" android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER"><intent-filter><action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" /></intent-filter></service>
     </application>
 </manifest>

@@ -209,6 +209,9 @@ public final class WearNativeBridge {
     public void updateActivityState(String json) { publish("/meutreino/activity", json); }
 
     @JavascriptInterface
+    public void updateDailyActivityState(String json) { publish("/meutreino/daily-goals", json); }
+
+    @JavascriptInterface
     public void setSystemBarsStyle(String style) {
         Activity activity = activityRef.get();
         if (activity == null) return;
