@@ -338,16 +338,15 @@ private fun HomePager(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Text("MEU TREINO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Text("Atividades livres", fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text("Escolha uma modalidade para iniciar.", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("ATIVIDADES MONITORADAS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("Iniciar atividade", fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text("O celular pareado registra o percurso por GPS.", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 listOf(
                     "corrida" to "Corrida",
                     "caminhada" to "Caminhada",
-                    "bicicleta" to "Bicicleta",
-                    "patins" to "Patins",
-                    "natacao" to "Natação",
-                    "eliptico" to "Elíptico"
+                    "bicicleta" to "Ciclismo",
+                    "trilha" to "Trilha",
+                    "patins" to "Patins"
                 ).forEach { (type, label) ->
                     Button(
                         onClick = {
@@ -358,16 +357,20 @@ private fun HomePager(
                                 TrainingSessionService.sync(context)
                                 WearCommandSender.send(
                                     context,
-                                    JSONObject().put("action", "start_activity")
+                                    JSONObject().put("action", "start_gps_activity")
                                         .put("activityType", type)
                                         .put("startedAtMs", startedAt)
-                                )
+                                ).addOnFailureListener {
+                                    WatchStateStore.clearLocalActivity(context)
+                                    TrainingSessionService.stop(context)
+                                    Toast.makeText(context, "Não foi possível iniciar o GPS no celular. Verifique a conexão.", Toast.LENGTH_LONG).show()
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(label, fontSize = 11.sp) }
                 }
-                Text("Deslize para a direita · Treino", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("GPS e distância registrados pelo celular pareado.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1457,7 +1460,7 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("ATIVIDADE LIVRE", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text("ATIVIDADE MONITORADA", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(5.dp))
         Text(activityLabel(activity.activityType), fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(5.dp))
@@ -1469,14 +1472,14 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
                     val finished = WatchActivitySession(false, activity.activityType, activity.startedAtMs, System.currentTimeMillis())
                     WatchStateStore.setLocalActivity(context, finished)
                     TrainingSessionService.stop(context)
-                    WearCommandSender.send(context, JSONObject().put("action", "finish_activity"))
+                    WearCommandSender.send(context, JSONObject().put("action", "finish_gps_activity"))
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Concluir atividade", fontSize = 11.sp) }
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = {
-                    WearCommandSender.send(context, JSONObject().put("action", "discard_activity"))
+                    WearCommandSender.send(context, JSONObject().put("action", "discard_gps_activity"))
                     TrainingSessionService.stop(context)
                     WatchStateStore.clearLocalActivity(context)
                 },
@@ -1485,10 +1488,7 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
         } else {
             Text("Atividade concluída", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Button(
-                onClick = { WearCommandSender.send(context, JSONObject().put("action", "finish_activity")) },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Abrir registro no celular", fontSize = 10.sp) }
+            Text("Registro salvo no celular", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Button(onClick = { WatchStateStore.clearLocalActivity(context) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Voltar ao início", fontSize = 9.sp)
             }

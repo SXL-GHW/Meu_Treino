@@ -34,15 +34,16 @@ public class MainActivity extends BridgeActivity {
     private boolean dispatchInProgress = false;
 
     public static final int STEP_PERMISSION_REQUEST_CODE = 7414;
+    private static final String STEP_PREFS = "meu_treino_step_counter_v2";
     private static SensorManager stepSensorManager;
-    private static Sensor stepCounterSensor;
-    private static boolean stepCounterRegistered = false;
-    // Listener estático evita reter a Activity; permanece ativo em segundo plano enquanto o processo vive.
-    private static final SensorEventListener STEP_COUNTER_LISTENER = new SensorEventListener() {
+    private static Sensor stepSensor;
+    private static int stepSensorType = -1;
+    private static boolean stepSensorRegistered = false;
+    private static final SensorEventListener STEP_SENSOR_LISTENER = new SensorEventListener() {
         @Override public void onSensorChanged(SensorEvent event) {
-            if (event == null || event.sensor == null || event.sensor.getType() != Sensor.TYPE_STEP_COUNTER || event.values.length == 0) return;
+            if (event == null || event.sensor == null || event.values.length == 0) return;
             MainActivity activity = activeActivity.get();
-            if (activity != null) activity.onDailyStepCounterSample(event.values[0]);
+            if (activity != null) activity.onDailyStepSensorSample(event.sensor.getType(), event.values[0]);
         }
         @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
     };
@@ -80,6 +81,7 @@ public class MainActivity extends BridgeActivity {
     public void requestStepCounterPermission() {
         SensorManager manager = (SensorManager) getSystemService(SENSOR_SERVICE);
         Sensor sensor = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        if (sensor == null && manager != null) sensor = manager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR);
         if (sensor == null) { dispatchStepCounterStatus(false, false, false, "Este celular não disponibiliza um sensor de passos compatível."); return; }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
@@ -96,39 +98,68 @@ public class MainActivity extends BridgeActivity {
         }
         if (stepSensorManager == null) {
             stepSensorManager = (SensorManager) getApplicationContext().getSystemService(SENSOR_SERVICE);
-            stepCounterSensor = stepSensorManager == null ? null : stepSensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+            stepSensor = stepSensorManager == null ? null : stepSensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+            if (stepSensor == null && stepSensorManager != null) stepSensor = stepSensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR);
+            stepSensorType = stepSensor == null ? -1 : stepSensor.getType();
         }
-        if (stepCounterSensor == null || stepSensorManager == null) {
+        if (stepSensor == null || stepSensorManager == null) {
             dispatchStepCounterStatus(false, true, false, "Este celular não disponibiliza um sensor de passos compatível."); return;
         }
-        if (!stepCounterRegistered) stepCounterRegistered = stepSensorManager.registerListener(STEP_COUNTER_LISTENER, stepCounterSensor, SensorManager.SENSOR_DELAY_NORMAL);
-        dispatchStepCounterStatus(true, true, stepCounterRegistered,
-            stepCounterRegistered ? "Sensor ativado. Os passos serão atualizados automaticamente." : "Não foi possível iniciar a leitura do sensor de passos.");
+        if (!stepSensorRegistered) stepSensorRegistered = stepSensorManager.registerListener(STEP_SENSOR_LISTENER, stepSensor, SensorManager.SENSOR_DELAY_UI);
+        dispatchStepCounterStatus(true, true, stepSensorRegistered,
+            stepSensorRegistered ? "Sensor ativo. Caminhe alguns passos para confirmar a leitura." : "Não foi possível iniciar a leitura do sensor de passos.");
+        dispatchStoredDailySteps();
+        mainHandler.postDelayed(this::dispatchStoredDailySteps, 900);
+        mainHandler.postDelayed(this::dispatchStoredDailySteps, 2200);
     }
 
-    private void onDailyStepCounterSample(float cumulativeSteps) {
-        if (!Float.isFinite(cumulativeSteps) || cumulativeSteps < 0f) return;
+    private void onDailyStepSensorSample(int sensorType, float sensorValue) {
+        if (!Float.isFinite(sensorValue) || sensorValue < 0f) return;
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         int bootCount = 0;
         try { bootCount = Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, 0); } catch (Exception ignored) { }
-        SharedPreferences prefs = getSharedPreferences("meu_treino_step_counter", MODE_PRIVATE);
+        SharedPreferences prefs = getSharedPreferences(STEP_PREFS, MODE_PRIVATE);
         String savedDate = prefs.getString("date", "");
         int savedBoot = prefs.getInt("boot", -1);
-        float baseline = prefs.getFloat("baseline", -1f);
-        if (!today.equals(savedDate) || savedBoot != bootCount || baseline < 0f || cumulativeSteps < baseline) {
-            baseline = cumulativeSteps;
-            prefs.edit().putString("date", today).putInt("boot", bootCount).putFloat("baseline", baseline).apply();
-        }
-        int dailySteps = Math.max(0, Math.round(cumulativeSteps - baseline));
-        final String payload;
+        int dailySteps = prefs.getInt("daily_steps", 0);
+        long lastTotal = prefs.getLong("last_total", -1L);
+        if (sensorType == Sensor.TYPE_STEP_COUNTER) {
+            if (!today.equals(savedDate)) { dailySteps = 0; lastTotal = -1L; }
+            if (savedBoot != bootCount || lastTotal < 0L || sensorValue < lastTotal) lastTotal = Math.round(sensorValue);
+            else {
+                long currentTotal = Math.round(sensorValue);
+                long delta = Math.max(0L, currentTotal - lastTotal);
+                dailySteps = Math.min(100000, dailySteps + (int) Math.min(delta, 100000L));
+                lastTotal = currentTotal;
+            }
+        } else if (sensorType == Sensor.TYPE_STEP_DETECTOR) {
+            if (!today.equals(savedDate)) dailySteps = 0;
+            dailySteps = Math.min(100000, dailySteps + Math.max(1, Math.round(sensorValue)));
+        } else return;
+        int count = Math.max(0, dailySteps);
+        long readAt = System.currentTimeMillis();
+        prefs.edit().putString("date", today).putInt("boot", bootCount).putInt("daily_steps", count)
+            .putLong("last_total", lastTotal).putLong("last_reading_at", readAt).putInt("sensor_type", sensorType).apply();
+        dispatchDailyStepSnapshot(today, count, readAt);
+    }
+
+    private void dispatchStoredDailySteps() {
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        SharedPreferences prefs = getSharedPreferences(STEP_PREFS, MODE_PRIVATE);
+        int count = prefs.getString("date", "").equals(today) ? prefs.getInt("daily_steps", 0) : 0;
+        dispatchDailyStepSnapshot(today, count, prefs.getLong("last_reading_at", 0L));
+    }
+
+    private void dispatchDailyStepSnapshot(String date, int dailySteps, long readAt) {
+        JSONObject snapshot = new JSONObject();
         try {
-            JSONObject snapshot = new JSONObject();
-            snapshot.put("date", today);
+            snapshot.put("date", date);
             snapshot.put("metrics", new JSONObject().put("steps", dailySteps));
-            snapshot.put("source", "android-step-counter");
+            snapshot.put("source", "android-step-sensor");
             snapshot.put("updatedAt", System.currentTimeMillis());
-            payload = JSONObject.quote(snapshot.toString());
+            snapshot.put("lastReadingAt", readAt);
         } catch (Exception ignored) { return; }
+        final String payload = JSONObject.quote(snapshot.toString());
         runOnUiThread(() -> {
             Bridge currentBridge = getBridge();
             if (currentBridge == null) return;
@@ -139,17 +170,25 @@ public class MainActivity extends BridgeActivity {
 
     private void dispatchStepCounterStatus(boolean available, boolean permissionGranted, boolean active, String message) {
         JSONObject status = new JSONObject();
+        SharedPreferences prefs = getSharedPreferences(STEP_PREFS, MODE_PRIVATE);
         try {
-            status.put("available", available); status.put("permissionGranted", permissionGranted);
-            status.put("active", active); status.put("message", message == null ? "" : message);
+            status.put("available", available);
+            status.put("permissionGranted", permissionGranted);
+            status.put("active", active);
+            status.put("message", message == null ? "" : message);
+            status.put("sensorType", stepSensorType == Sensor.TYPE_STEP_COUNTER ? "STEP_COUNTER" :
+                stepSensorType == Sensor.TYPE_STEP_DETECTOR ? "STEP_DETECTOR" : "unavailable");
+            status.put("lastReadingAt", prefs.getLong("last_reading_at", 0L));
+            status.put("dailySteps", prefs.getInt("daily_steps", 0));
             status.put("updatedAt", System.currentTimeMillis());
         } catch (Exception ignored) { return; }
-        Bridge currentBridge = getBridge();
-        if (currentBridge != null) {
-            String payload = JSONObject.quote(status.toString());
+        final String payload = JSONObject.quote(status.toString());
+        runOnUiThread(() -> {
+            Bridge currentBridge = getBridge();
+            if (currentBridge == null) return;
             currentBridge.getWebView().evaluateJavascript(
                 "if(typeof window.handleStepCounterStatus==='function'){window.handleStepCounterStatus(" + payload + ");}", null);
-        }
+        });
     }
 
     public void dispatchGpsPermissionResult(boolean granted, String message) {

@@ -346,6 +346,7 @@ let freeActivityLog=safeRead('freeActivityLogV1',[]);
 let activityStopwatchSession=safeRead('activityStopwatchV1',null);
 let gpsTrackingSession=safeRead('gpsTrackingSessionV1',null);
 let pendingGpsActivityType=null,gpsTrackingUiInterval=null;
+let gpsTrackingStartedFromWatch=false,gpsTrackingAutoSaveFromWatch=false;
 if(!activityStopwatchSession||typeof activityStopwatchSession!=='object'||!Number.isFinite(Number(activityStopwatchSession.startedAtMs)))activityStopwatchSession=null;
 let activityStopwatchInterval=null;
 function gpsActivityLabel(type){
@@ -460,7 +461,7 @@ function saveGpsActivityToHistory(){
 }
 window.handleGpsPermissionResult=raw=>{
  let result=raw;try{if(typeof raw==='string')result=JSON.parse(raw);}catch(error){result={granted:false,message:'Não foi possível confirmar a permissão de localização.'};}
- if(!result?.granted){pendingGpsActivityType=null;showAppToast(result?.message||'A localização precisa é necessária para monitorar o percurso.','error');return;}
+ if(!result?.granted){pendingGpsActivityType=null;showAppToast(result?.message||'A localização precisa é necessária para monitorar o percurso.','error');if(gpsTrackingStartedFromWatch){gpsTrackingStartedFromWatch=false;syncGpsActivityStateToWatch(true);}return;}
  const type=pendingGpsActivityType||'corrida';pendingGpsActivityType=null;
  window.NativeBridge?.startGpsTracking?.(type);
 };
@@ -481,6 +482,8 @@ window.handleGpsTrackingUpdate=raw=>{
  if(activitiesVisible&&(oldStatus!==(gpsTrackingSession?.status||'none')||!document.querySelector('#gpsActivityCard'))){
   renderActivities(false);
  }else updateGpsActivityCard();
+  syncGpsActivityStateToWatch();
+  if(incoming.status==='finished'&&gpsTrackingAutoSaveFromWatch){gpsTrackingAutoSaveFromWatch=false;setTimeout(()=>{saveGpsActivityToHistory();syncGpsActivityStateToWatch(true);},0);}
 };
 
 function activityStopwatchElapsedSeconds(session=activityStopwatchSession){
@@ -948,8 +951,8 @@ function dailyActivityGoalsMarkup(now=new Date()){
  const goals=dailyActivityGoals(),metrics=getDailyActivityMetrics(),sensor=safeRead('dailyStepCounterStatusV1',null)||{};
  const dateLabel=new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).format(now).replace('.','').toUpperCase();
  const minuteLabel=v=>`${Math.floor(v/60)>0?`${Math.floor(v/60)}h `:''}${Math.round(v%60)} min`;
- const status=metrics.steps===null?(sensor.active?'Sensor ativado. Aguardando a primeira leitura.':(sensor.message||'Ative o sensor para acompanhar os passos pelo celular.')):'Tempo e calorias incluem os registros do Meu Treino e uma estimativa complementar dos passos, descontando o tempo já registrado.';
- const enable=metrics.steps===null?`<button type="button" class="daily-activity-steps-enable" data-enable-step-counter>${sensor.active?'Verificar sensor de passos':'Ativar sensor de passos'}</button>`:'';
+ const lastRead=Number(sensor.lastReadingAt)>0?new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'}).format(new Date(Number(sensor.lastReadingAt))):'',status=metrics.steps===null?(sensor.active?'Sensor ativo · aguardando leitura.':(sensor.message||'Ative o sensor para acompanhar os passos pelo celular.')):sensor.active?`Sensor ativo${lastRead?` · última leitura ${lastRead}`:''}. Tempo e calorias incluem registros do app e estimativa complementar dos passos.`:'Leitura salva do sensor. Ative novamente para atualizar.';
+ const enable=`<button type="button" class="daily-activity-steps-enable" data-enable-step-counter>${sensor.active?'Atualizar passos':'Ativar sensor de passos'}</button>`;
  return `<section class="home-daily-goals" aria-labelledby="homeDailyGoalsTitle"><div class="home-daily-goals-head"><div><span class="eyebrow">ACOMPANHAMENTO DIÁRIO · ${dateLabel}</span><h2 id="homeDailyGoalsTitle">Metas diárias</h2></div><button type="button" class="home-daily-goals-edit" data-edit-daily-goals>Editar metas</button></div><div class="home-daily-goals-list">
  ${dailyActivityMetricCard({key:'steps',title:'Passos',unit:'passos',goal:goals.steps,value:metrics.steps,formatter:v=>Math.round(v).toLocaleString('pt-BR'),color:'#31df58',icon:'<svg viewBox="0 0 24 24"><path d="M7.2 3.5c1.2 1.1 1.4 3.1.5 4.6-.8 1.4-2.4 2-3.4 1.3-1-.7-.9-2.6.2-4.3 1-1.5 1.8-2.1 2.7-1.6ZM17 11.2c1.4.1 2.8 1.4 3.1 3 .3 1.5-.6 2.8-1.8 2.7-1.2-.1-2.2-1.6-2.3-3.4-.1-1.4.2-2.4 1-2.3ZM9.7 9.5c1.5.2 2.6 1.7 2.5 3.3-.1 1.5-1.2 2.5-2.4 2.2-1.2-.3-1.9-2-1.5-3.7.3-1.3.8-2 1.4-1.8Z"/></svg>'})}
  ${dailyActivityMetricCard({key:'activeMinutes',title:'Tempo ativo',unit:'min/dia',goal:goals.activeMinutes,value:metrics.activeMinutes,formatter:minuteLabel,color:'#12aef0',icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg>'})}
@@ -964,7 +967,7 @@ function requestStepCounterActivation(){
 }
 window.handleStepCounterStatus=function(raw){
  try{const state=typeof raw==='string'?JSON.parse(raw):raw;if(!state||typeof state!=='object')return false;
- localStorage.setItem('dailyStepCounterStatusV1',JSON.stringify({available:!!state.available,permissionGranted:!!state.permissionGranted,active:!!state.active,message:String(state.message||''),updatedAt:Number(state.updatedAt)||Date.now()}));
+ localStorage.setItem('dailyStepCounterStatusV1',JSON.stringify({available:!!state.available,permissionGranted:!!state.permissionGranted,active:!!state.active,message:String(state.message||''),sensorType:String(state.sensorType||''),lastReadingAt:Number(state.lastReadingAt)||0,dailySteps:Number(state.dailySteps)||0,updatedAt:Number(state.updatedAt)||Date.now()}));
  if(state.active)showAppToast('Sensor de passos ativado no celular.','success');
  else if(!state.available)showAppToast(state.message||'Este aparelho não disponibiliza um sensor de passos compatível.','warning');
  else if(!state.permissionGranted)showAppToast(state.message||'Permita o acesso à atividade física para contar os passos.','info');
@@ -973,7 +976,7 @@ window.handleStepCounterStatus=function(raw){
  }catch(error){console.warn('Não foi possível atualizar o estado do sensor de passos.',error);return false;}
 };
 
-window.handleDailyActivitySnapshot=function(raw){try{const p=typeof raw==='string'?JSON.parse(raw):raw;if(!p||typeof p!=='object'||p.date!==localDateValue())return false;const src=p.metrics&&typeof p.metrics==='object'?p.metrics:p,n=Number(src.steps);if(src.steps===null||src.steps===undefined||src.steps===''||!Number.isFinite(n)||n<0)return false;localStorage.setItem('dailyActivitySnapshotV1',JSON.stringify({date:localDateValue(),status:'partial',metrics:{steps:n},source:String(p.source||'device'),updatedAt:Number(p.updatedAt)||Date.now()}));window.__meuTreinoDailyActivitySyncSignature='';syncDailyActivityGoalsToWatch();if(homeView&&!homeView.classList.contains('hidden'))renderHome();return true;}catch(e){console.warn('Não foi possível atualizar indicadores.',e);return false;}};
+window.handleDailyActivitySnapshot=function(raw){try{const p=typeof raw==='string'?JSON.parse(raw):raw;if(!p||typeof p!=='object'||p.date!==localDateValue())return false;const src=p.metrics&&typeof p.metrics==='object'?p.metrics:p,n=Number(src.steps);if(src.steps===null||src.steps===undefined||src.steps===''||!Number.isFinite(n)||n<0)return false;const readAt=Number(p.lastReadingAt)||Number(p.updatedAt)||Date.now(),counter=safeRead('dailyStepCounterStatusV1',null)||{};localStorage.setItem('dailyActivitySnapshotV1',JSON.stringify({date:localDateValue(),status:'partial',metrics:{steps:n},source:String(p.source||'device'),updatedAt:Number(p.updatedAt)||Date.now()}));localStorage.setItem('dailyStepCounterStatusV1',JSON.stringify({...counter,active:true,lastReadingAt:readAt,dailySteps:Math.round(n),sensorType:String(p.source||counter.sensorType||''),message:'Sensor ativo. Leitura atualizada.',updatedAt:readAt}));window.__meuTreinoDailyActivitySyncSignature='';syncDailyActivityGoalsToWatch();if(homeView&&!homeView.classList.contains('hidden'))renderHome();return true;}catch(e){console.warn('Não foi possível atualizar indicadores.',e);return false;}};
 (()=>{if(document.getElementById('daily-activity-goals-styles'))return;const style=document.createElement('style');style.id='daily-activity-goals-styles';style.textContent=
 '.home-daily-goals{margin:0 0 18px;padding:15px;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:19px;background:linear-gradient(145deg,var(--accent-soft),var(--panel) 78%);box-shadow:0 10px 28px #0002}'+
 '.home-daily-goals-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 13px}'+
@@ -1308,7 +1311,7 @@ window.handleWearConnectionStatus=window.handleWearConnectionStatus||function(ra
  if(!status)return;
  if(result?.error){status.textContent='Não foi possível consultar o relógio.';return;}
  const devices=Array.isArray(result?.devices)?result.devices:[];
- if(devices.length){status.textContent=devices.map(item=>String(item.name||'Galaxy Watch')).join(', ')+' · disponível agora';if(title)title.textContent='Galaxy Watch disponível';}
+ if(devices.length){status.textContent=devices.map(item=>String(item.name||'Wear OS')).join(', ')+' · disponível agora';if(title)title.textContent='Wear OS disponível';}
  else{status.textContent='Nenhum relógio Wear OS conectado no momento.';if(title)title.textContent='Relógio não conectado';}
 };
 /* Sincronização com o complemento Meu Treino Watch (Android nativo). */
@@ -1351,7 +1354,7 @@ function watchExerciseThumbnail(item){
   const timeout=setTimeout(()=>finish(''),5000);
   img.onload=()=>{
    try{
-    const targetWidth=80,targetHeight=52;
+    const targetWidth=216,targetHeight=122;
     const canvas=document.createElement('canvas');
     canvas.width=targetWidth;canvas.height=targetHeight;
     const context=canvas.getContext('2d');
@@ -1360,7 +1363,7 @@ function watchExerciseThumbnail(item){
     const sourceWidth=targetWidth/scale,sourceHeight=targetHeight/scale;
     const sourceX=(img.naturalWidth-sourceWidth)/2,sourceY=(img.naturalHeight-sourceHeight)/2;
     context.drawImage(img,sourceX,sourceY,sourceWidth,sourceHeight,0,0,targetWidth,targetHeight);
-    const dataUrl=canvas.toDataURL('image/jpeg',0.28);
+    const dataUrl=canvas.toDataURL('image/jpeg',0.56);
     clearTimeout(timeout);
     finish(dataUrl.slice(dataUrl.indexOf(',')+1));
    }catch(error){clearTimeout(timeout);finish('');}
@@ -1447,6 +1450,13 @@ async function syncWorkoutCatalogToWatch(){
   }
   window.NativeBridge.updateWorkoutCatalog(json);
  }catch(error){console.warn('Falha ao sincronizar a programação com o relógio.',error);}
+}
+function syncGpsActivityStateToWatch(clearOnWatch=false){
+ if(!window.NativeBridge||typeof window.NativeBridge.updateActivityState!=='function')return;
+ const session=gpsTrackingSession;if(!session&&!clearOnWatch)return;
+ const status=String(session?.status||'none');
+ const payload={clear:Boolean(!session&&clearOnWatch),active:['running','paused'].includes(status),activityType:String(session?.activityType||'corrida'),startedAtMs:Number(session?.startedAtMs)||0,finishedAtMs:status==='finished'?Number(session?.finishedAtMs)||Date.now():null,source:'gps-monitor'};
+ try{window.NativeBridge.updateActivityState(JSON.stringify(payload));}catch(error){console.warn('Falha ao sincronizar atividade monitorada com o Wear OS.',error);}
 }
 function syncActivityStateToWatch(clearOnWatch=false){
  if(!window.NativeBridge||typeof window.NativeBridge.updateActivityState!=='function')return;
@@ -1698,7 +1708,25 @@ window.handleWearCommand=function(raw){
   openWorkout(target.id,{startTimer:true,startedAtMs:Number(command.startedAtMs)||Date.now(),exerciseIndex:Number(command.exerciseIndex)||0});
   return;
  }
- if(action==='start_activity'){
+ if(action==='start_gps_activity'){
+   const type=['corrida','caminhada','bicicleta','trilha','patins'].includes(String(command.activityType||''))?String(command.activityType):'corrida';
+   if(gpsTrackingSession&&['running','paused','finished'].includes(gpsTrackingSession.status)){showAppToast('Já existe uma atividade monitorada no celular.','warning');syncGpsActivityStateToWatch();return;}
+   if(!window.NativeBridge||typeof window.NativeBridge.requestGpsPermission!=='function'){showAppToast('O monitoramento GPS está indisponível nesta versão do celular.','error');syncGpsActivityStateToWatch(true);return;}
+   pendingGpsActivityType=type;gpsTrackingStartedFromWatch=true;gpsTrackingAutoSaveFromWatch=false;showMain('atividades');window.NativeBridge.requestGpsPermission();return;
+  }
+  if(action==='finish_gps_activity'){
+   if(!gpsTrackingSession||!['running','paused','finished'].includes(gpsTrackingSession.status)){showAppToast('Não encontrei uma atividade monitorada em andamento.','warning');return;}
+   gpsTrackingAutoSaveFromWatch=true;
+   if(gpsTrackingSession.status==='finished'){gpsTrackingAutoSaveFromWatch=false;saveGpsActivityToHistory();syncGpsActivityStateToWatch(true);}else window.NativeBridge?.finishGpsTracking?.();
+   return;
+  }
+  if(action==='discard_gps_activity'){
+   gpsTrackingAutoSaveFromWatch=false;gpsTrackingStartedFromWatch=false;pendingGpsActivityType=null;window.NativeBridge?.discardGpsTracking?.();
+   gpsTrackingSession=null;localStorage.removeItem('gpsTrackingSessionV1');syncGpsActivityStateToWatch(true);
+   if(gpsTrackingUiInterval){clearInterval(gpsTrackingUiInterval);gpsTrackingUiInterval=null;}
+   renderActivities(false);renderHome();return;
+  }
+  if(action==='start_activity'){
   if(activityStopwatchSession&&!activityStopwatchSession.finishedAtMs){
    showAppToast('Já existe uma atividade em andamento no celular.','error');return;
   }
@@ -5595,10 +5623,10 @@ function renderSettings(){
  const dataContent=`<div class="setting-row"><div><strong>Redefinir progresso</strong><p>Apaga treinos concluídos, séries, cargas, peso, medidas e histórico de atividades.</p></div><button class="danger-btn" id="resetProgress">Zerar</button></div><div class="backup-actions"><button class="setting-btn" type="button" id="exportLocalBackup">Exportar backup</button><button class="setting-btn" type="button" id="importLocalBackup">Importar backup</button></div><input id="localBackupFile" type="file" accept=".json,application/json" class="visually-hidden"><p class="note">O backup local inclui os dados e registros armazenados neste aparelho.</p>`;
  const footerOrder=[...footerMenus,...FOOTER_MODULES.map(item=>item.view).filter(view=>!footerMenus.includes(view))];
  const footerNavigationContent=`<p class="note">Escolha quais módulos aparecem nos atalhos rápidos. Use as setas para definir a ordem de exibição. Os demais continuam disponíveis no Menu Principal.</p><div class="footer-menu-options">${footerOrder.map(view=>{const item=FOOTER_MODULES.find(entry=>entry.view===view);const selectedIndex=footerMenus.indexOf(view);return `<div class="footer-menu-row"><label class="footer-menu-option"><input type="checkbox" data-footer-view="${item.view}" ${selectedIndex>=0?'checked':''}><span>${item.label}</span></label><div class="footer-menu-reorder"><button type="button" data-footer-move="${item.view}" data-delta="-1" ${selectedIndex<=0?'disabled':''} aria-label="Mover ${item.label} para cima" title="Mover para cima">↑</button><button type="button" data-footer-move="${item.view}" data-delta="1" ${selectedIndex<0||selectedIndex===footerMenus.length-1?'disabled':''} aria-label="Mover ${item.label} para baixo" title="Mover para baixo">↓</button></div></div>`;}).join('')}</div><p class="note">A foto do cabeçalho permanece como acesso direto ao Perfil.</p>`;
- const watchPanel=window.NativeBridge&&typeof window.NativeBridge.checkConnectedWearables==='function'
-  ?settingsPanel('watch','Meu Treino Watch',`<div class="setting-row"><div><strong id="watchConnectionTitle">Galaxy Watch</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div><p class="note">A extensão permite iniciar treinos e atividades, acompanhar o cronômetro, concluir séries e receber avisos de descanso no pulso. Não é necessário manter uma conexão contínua: os dados aguardam e sincronizam quando celular e relógio ficam disponíveis.</p><div class="backup-actions"><button class="setting-btn" type="button" id="watchInstallGuide">Como instalar no relógio</button></div><p class="note">Nesta versão de testes, a instalação do APK do relógio é manual. O app do celular e a extensão precisam estar instalados e pareados.</p>`)
-  :'';
- extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${watchPanel}${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${settingsPanel('data','Dados e backup',dataContent)}`;
+  const watchPanel=window.NativeBridge&&typeof window.NativeBridge.checkConnectedWearables==='function'
+   ?settingsPanel('watch','Wear OS',`<div class="setting-row"><div><strong id="watchConnectionTitle">Wear OS</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div><p class="note">Acompanhe treinos e atividades monitoradas, conclua séries e receba avisos de descanso no pulso. Os dados sincronizam quando celular e relógio ficam disponíveis.</p>`)
+   :'';
+ extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${watchPanel}${settingsPanel('data','Dados e backup',dataContent)}`;
  updateDriveAccountUI();
  bindAppSelects();
  document.querySelectorAll('[data-footer-view]').forEach(input=>input.addEventListener('change',()=>{
@@ -5621,12 +5649,12 @@ function renderSettings(){
   if(result?.error){status.textContent='Não foi possível consultar o relógio. Confira se o Google Play Services está atualizado.';title&&(title.textContent='Conexão indisponível');return;}
   const devices=Array.isArray(result?.devices)?result.devices:[];
   if(!devices.length){
-   status.textContent='Nenhum relógio Wear OS conectado no momento. Confira se o Galaxy Watch está ligado, pareado e com Bluetooth/Wi-Fi ativos.';
+   status.textContent='Nenhum relógio Wear OS conectado no momento. Confira se o Wear OS está ligado, pareado e com Bluetooth/Wi-Fi ativos.';
    if(title)title.textContent='Relógio não conectado';
    return;
   }
-  status.textContent=devices.map(device=>String(device.name||'Galaxy Watch')).join(', ')+' · disponível agora';
-  if(title)title.textContent='Galaxy Watch disponível';
+  status.textContent=devices.map(device=>String(device.name||'Wear OS')).join(', ')+' · disponível agora';
+  if(title)title.textContent='Wear OS disponível';
  };
  bindProfileClick('#checkWatchConnection',()=>{
   const status=$('#watchConnectionStatus');
@@ -5634,11 +5662,6 @@ function renderSettings(){
   try{window.NativeBridge.checkConnectedWearables();}
   catch(error){if(status)status.textContent='Não foi possível consultar o relógio agora.';}
  });
- bindProfileClick('#watchInstallGuide',()=>showAppDialog({
-  title:'Instalar Meu Treino Watch',
-  message:'Nesta versão de testes, a instalação é manual. Precisaremos instalar o APK do celular no telefone e o APK wear-debug.apk no Galaxy Watch Ultra. No relógio, ative as Opções do desenvolvedor, habilite Depuração ADB e Depuração sem fio. Depois faremos o pareamento ADB pelo código exibido no relógio e instalaremos o APK Wear OS. Mantenha o celular e o relógio pareados pelo Galaxy Wearable. Quando a instalação estiver concluída, toque em Verificar para confirmar a conexão.',
-  confirmLabel:'Entendi'
- }));
  bindProfileClick('#saveDisplayName',()=>{const input=$('#displayNameInput');if(!input)return;const name=input.value.trim().slice(0,32);if(!name){showAppToast('Informe como gostaria de ser chamado.','error');input.focus();return;}prefs.displayName=name;localStorage.removeItem('displayNameEditingV1');savePrefs();renderSettings();renderHome();showAppToast('Nome de preferência salvo.','success');});
  bindProfileClick('#editDisplayName',()=>{localStorage.setItem('displayNameEditingV1','true');renderSettings();$('#displayNameInput')?.focus();});
  bindDateTextInput(extraView,'birthDateInputText','birthDateInput');

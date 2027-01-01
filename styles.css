@@ -7394,3 +7394,8 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 
 /* Botão monitorado no mesmo padrão temático do registro manual. */
 .activity-cta-row .gps-activity-open-entry{background:var(--accent-soft)!important;color:var(--accent-ink)!important;border:1px solid var(--accent)!important;box-shadow:none!important;}
+
+/* Metas diárias: ação do sensor sempre visível e alinhada no card. */
+.home-daily-goals-footer{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px}
+.home-daily-goals-footer .home-daily-goals-status{margin:0}
+.daily-activity-steps-enable{min-height:36px;padding:8px 13px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft);color:var(--accent-ink);font-size:calc(11px * var(--font-scale,1));font-weight:900}
