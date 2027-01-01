@@ -542,6 +542,22 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession) {
     val restRemaining = session.restEndAtMs
         ?.let { ((it - now).coerceAtLeast(0L) / 1000L).toInt() }
         ?: if (session.restPaused) session.restRemainingSeconds else 0
+
+    // End the active rest state when the countdown reaches zero.
+    LaunchedEffect(session.workoutId, session.restEndAtMs, session.restPaused, restRemaining) {
+        if (session.restEndAtMs != null && !session.restPaused && restRemaining <= 0) {
+            val current = WatchStateStore.state.value.workout ?: session
+            if (current.restEndAtMs == session.restEndAtMs && !current.restPaused) {
+                WatchStateStore.setLocalWorkout(context, current.copy(
+                    restEndAtMs = null,
+                    restPaused = false,
+                    restRemainingSeconds = 0,
+                    awaitingExerciseStart = false
+                ))
+                TrainingSessionService.sync(context)
+            }
+        }
+    }
     val nextSet = session.activeSetIndex
         ?.takeIf { it in 0 until item.series && it !in item.doneSets }
         ?: (0 until item.series).firstOrNull { it !in item.doneSets }
@@ -772,7 +788,7 @@ private fun ExerciseSetScreen(
                     .fillMaxWidth(0.90f)
                     .widthIn(max = 276.dp)
                     .padding(bottom = 9.dp)
-                    .height(58.dp)
+                    .height(64.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onCompleteSet),
@@ -999,9 +1015,9 @@ private fun RestTimerScreen(
         Button(
             onClick = onSkip,
             modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 276.dp)
-                .padding(bottom = 9.dp).height(64.dp)
+                .padding(bottom = 9.dp).height(48.dp)
         ) {
-            Text("Pular", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text("Pular descanso", fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
