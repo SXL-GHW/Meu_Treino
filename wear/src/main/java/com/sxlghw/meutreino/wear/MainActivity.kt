@@ -392,11 +392,11 @@ private fun WorkoutExerciseListScreen(
             val doneCount = exercise.doneSets.distinct().size
             val isComplete = doneCount >= exercise.series
             val isSelected = index == session.exerciseIndex && !isComplete
-            val cardShape = RoundedCornerShape(36.dp)
+            val cardShape = RoundedCornerShape(40.dp)
 
             Column(
                 modifier = Modifier.fillMaxSize()
-                    .padding(horizontal = 2.dp, vertical = 3.dp)
+                    .padding(horizontal = 8.dp, vertical = 9.dp)
                     .clip(cardShape)
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .border(
@@ -466,18 +466,26 @@ private fun WorkoutExerciseListScreen(
                             val firstPending = (0 until currentExercise.series)
                                 .firstOrNull { it !in currentExercise.doneSets }
                                 ?: return@clickable
+                            val startedAt = System.currentTimeMillis()
+                            val updatedExercise = if (currentExercise.kind == "cardio") {
+                                currentExercise.copy(
+                                    cardioStartedAtMs = currentExercise.cardioStartedAtMs ?: startedAt
+                                )
+                            } else currentExercise
+                            val updatedItems = current.items.toMutableList().also { it[index] = updatedExercise }
                             WatchStateStore.setLocalWorkout(
                                 context,
                                 current.copy(
+                                    items = updatedItems,
                                     exerciseIndex = index,
                                     awaitingExerciseStart = false,
                                     activeSetIndex = firstPending,
-                                    activeSetReps = if (current.exerciseIndex == index)
-                                        current.activeSetReps ?: currentExercise.reps
-                                    else currentExercise.reps,
-                                    activeSetLoad = if (current.exerciseIndex == index)
-                                        current.activeSetLoad ?: currentExercise.load
-                                    else currentExercise.load,
+                                    activeSetReps = if (updatedExercise.kind == "cardio") null else if (current.exerciseIndex == index)
+                                        current.activeSetReps ?: updatedExercise.reps
+                                    else updatedExercise.reps,
+                                    activeSetLoad = if (updatedExercise.kind == "cardio") null else if (current.exerciseIndex == index)
+                                        current.activeSetLoad ?: updatedExercise.load
+                                    else updatedExercise.load,
                                     restEndAtMs = null,
                                     restPaused = false,
                                     restRemainingSeconds = 0
@@ -488,7 +496,9 @@ private fun WorkoutExerciseListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (isComplete) "Concluído" else "Iniciar exercício",
+                        if (isComplete) "Concluído"
+                        else if (exercise.kind == "cardio" && exercise.cardioStartedAtMs != null) "Continuar exercício"
+                        else "Iniciar exercício",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isComplete) MaterialTheme.colorScheme.onSurfaceVariant
@@ -549,6 +559,22 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession, onNavigateBack: () -
     val index = session.exerciseIndex.coerceIn(0, (session.items.size - 1).coerceAtLeast(0))
     val item = session.items.getOrNull(index) ?: return
     val elapsed = ((now - session.startedAtMs).coerceAtLeast(0L) / 1000L).toInt()
+    val isCardio = item.kind == "cardio"
+    LaunchedEffect(session.workoutId, item.uid, isCardio, item.cardioStartedAtMs, session.awaitingExerciseStart) {
+        if (isCardio && !session.awaitingExerciseStart && item.cardioStartedAtMs == null) {
+            val current = WatchStateStore.state.value.workout ?: session
+            val currentItem = current.items.getOrNull(index) ?: return@LaunchedEffect
+            if (currentItem.cardioStartedAtMs == null) {
+                val updatedItems = current.items.toMutableList().also {
+                    it[index] = currentItem.copy(cardioStartedAtMs = System.currentTimeMillis())
+                }
+                WatchStateStore.setLocalWorkout(context, current.copy(items = updatedItems))
+                TrainingSessionService.sync(context)
+            }
+        }
+    }
+    val cardioStartedAt = item.cardioStartedAtMs ?: now
+    val exerciseElapsed = if (isCardio) ((now - cardioStartedAt).coerceAtLeast(0L) / 1000L).toInt() else elapsed
     val isResting = session.restEndAtMs != null || session.restPaused
     val leaveRestScreen: () -> Unit = {
         val current = WatchStateStore.state.value.workout ?: session
@@ -622,8 +648,8 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession, onNavigateBack: () -
                 restRemainingSeconds = 0,
                 awaitingExerciseStart = false,
                 activeSetIndex = pendingSet,
-                activeSetReps = current.activeSetReps ?: selectedItem.reps,
-                activeSetLoad = current.activeSetLoad ?: selectedItem.load
+                activeSetReps = if (selectedItem.kind == "cardio") null else current.activeSetReps ?: selectedItem.reps,
+                activeSetLoad = if (selectedItem.kind == "cardio") null else current.activeSetLoad ?: selectedItem.load
             ))
         } else {
             WatchStateStore.setLocalWorkout(context, current.copy(
@@ -639,14 +665,26 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession, onNavigateBack: () -
         isResting -> RestTimerScreen(item, session, restRemaining, adjustRest, skipRest, leaveRestScreen)
         session.awaitingExerciseStart -> WorkoutExerciseListScreen(session, onNavigateBack)
         else -> ExerciseSetScreen(
-            item = item, index = index, totalExercises = session.items.size, elapsedSeconds = elapsed,
-            nextSet = nextSet, initialReps = session.activeSetReps ?: item.reps,
-            initialLoad = session.activeSetLoad ?: item.load,
-            onSaveValues = { repsValue, loadValue ->
+            item = item,
+            index = index,
+            totalExercises = session.items.size,
+            elapsedSeconds = exerciseElapsed,
+            nextSet = nextSet,
+            initialReps = if (isCardio) item.cardioDistanceKm else session.activeSetReps ?: item.reps,
+            initialLoad = if (isCardio) item.cardioEffort else session.activeSetLoad ?: item.load,
+            onSaveValues = { firstValue, secondValue ->
                 val current = WatchStateStore.state.value.workout ?: session
-                WatchStateStore.setLocalWorkout(context, current.copy(
-                    activeSetIndex = nextSet, activeSetReps = repsValue, activeSetLoad = loadValue
-                ))
+                if (isCardio) {
+                    val currentItem = current.items.getOrNull(index) ?: return@ExerciseSetScreen
+                    val updatedItems = current.items.toMutableList().also {
+                        it[index] = currentItem.copy(cardioDistanceKm = firstValue, cardioEffort = secondValue)
+                    }
+                    WatchStateStore.setLocalWorkout(context, current.copy(items = updatedItems))
+                } else {
+                    WatchStateStore.setLocalWorkout(context, current.copy(
+                        activeSetIndex = nextSet, activeSetReps = firstValue, activeSetLoad = secondValue
+                    ))
+                }
                 TrainingSessionService.sync(context)
             },
             onCompleteSet = { if (nextSet != null) completeSeries(context, session, index, nextSet) },
@@ -654,6 +692,7 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession, onNavigateBack: () -
         )
     }
 }
+
 private fun completedWorkoutCommand(
     session: WatchWorkoutSession,
     completedAtMs: Long
@@ -672,6 +711,23 @@ private fun completedWorkoutCommand(
                     .put("bodyweight", record.bodyweight)
             )
         }
+        val cardio = exercise.cardioDetails?.let { details ->
+            val distance = details.distanceKm.replace(',', '.').toDoubleOrNull()
+            val effort = details.effortValue.replace(',', '.').toDoubleOrNull()
+            JSONObject()
+                .put("durationSeconds", details.durationSeconds)
+                .put("durationMinutes", details.durationMinutes)
+                .put("distanceKm", distance ?: JSONObject.NULL)
+                .put("effortField", details.effortField)
+                .put("effortValue", effort ?: details.effortValue)
+                .apply {
+                    when (details.effortField) {
+                        "incline" -> put("incline", effort ?: JSONObject.NULL)
+                        "level" -> put("level", effort ?: JSONObject.NULL)
+                        else -> put("resistance", effort ?: JSONObject.NULL)
+                    }
+                }
+        } ?: JSONObject.NULL
         items.put(
             JSONObject()
                 .put("uid", exercise.uid)
@@ -683,6 +739,8 @@ private fun completedWorkoutCommand(
                 .put("load", exercise.load)
                 .put("bodyweight", exercise.bodyweight)
                 .put("kind", exercise.kind)
+                .put("equipment", exercise.equipment)
+                .put("cardioDetails", cardio)
         )
     }
     val sessionId = "watch:" + session.workoutId + ":" + session.startedAtMs
@@ -707,17 +765,33 @@ private fun completeSeries(
     val current = WatchStateStore.state.value.workout ?: session
     val item = current.items.getOrNull(exerciseIndex) ?: return
     if (setIndex in item.doneSets) return
+    val now = System.currentTimeMillis()
     val done = (item.doneSets + setIndex).distinct().sorted()
-    val setRecord = WatchSetRecord(
-        setIndex = setIndex,
-        reps = current.activeSetReps ?: item.reps,
-        load = current.activeSetLoad ?: item.load,
-        bodyweight = item.bodyweight
-    )
-    val updatedItem = item.copy(
-        doneSets = done,
-        setRecords = (item.setRecords.filterNot { it.setIndex == setIndex } + setRecord).sortedBy { it.setIndex }
-    )
+    val isCardio = item.kind == "cardio"
+    val cardioDetails = if (isCardio) {
+        val durationSeconds = ((now - (item.cardioStartedAtMs ?: now)).coerceAtLeast(0L) / 1000L).toInt()
+        WatchCardioDetails(
+            durationSeconds = durationSeconds,
+            durationMinutes = durationSeconds / 60.0,
+            distanceKm = item.cardioDistanceKm,
+            effortField = cardioEffortField(item),
+            effortValue = item.cardioEffort
+        )
+    } else item.cardioDetails
+    val updatedItem = if (isCardio) {
+        item.copy(doneSets = done, cardioDetails = cardioDetails)
+    } else {
+        val setRecord = WatchSetRecord(
+            setIndex = setIndex,
+            reps = current.activeSetReps ?: item.reps,
+            load = current.activeSetLoad ?: item.load,
+            bodyweight = item.bodyweight
+        )
+        item.copy(
+            doneSets = done,
+            setRecords = (item.setRecords.filterNot { it.setIndex == setIndex } + setRecord).sortedBy { it.setIndex }
+        )
+    }
     val updatedItems = current.items.toMutableList().also { it[exerciseIndex] = updatedItem }
     val exerciseComplete = done.size >= item.series
     val workoutComplete = updatedItems.isNotEmpty() && updatedItems.all { exercise ->
@@ -727,8 +801,8 @@ private fun completeSeries(
         updatedItems.indices.firstOrNull { it != exerciseIndex && updatedItems[it].doneSets.distinct().size < updatedItems[it].series }
             ?: exerciseIndex
     } else exerciseIndex
-    val restEnd = if (!exerciseComplete && item.restSeconds > 0) {
-        System.currentTimeMillis() + item.restSeconds * 1000L
+    val restEnd = if (!isCardio && !exerciseComplete && item.restSeconds > 0) {
+        now + item.restSeconds * 1000L
     } else null
     val updatedSession = current.copy(
         items = updatedItems,
@@ -782,9 +856,15 @@ private fun ExerciseSetScreen(
     onCompleteSet: () -> Unit,
     onBack: () -> Unit
 ) {
+    val isCardio = item.kind == "cardio"
+    val effortField = if (isCardio) cardioEffortField(item) else "resistance"
+    val effortLabel = if (isCardio) cardioEffortLabel(item) else "CARGA"
     var selectedField by remember(item.uid, nextSet) { mutableStateOf<String?>(null) }
     var currentReps by remember(item.uid, nextSet, initialReps) {
-        mutableStateOf(initialReps.filter { it.isDigit() }.ifBlank { "10" })
+        mutableStateOf(
+            if (isCardio) initialReps.filter { it.isDigit() || it == '.' || it == ',' }.replace('.', ',')
+            else initialReps.filter { it.isDigit() }.ifBlank { "10" }
+        )
     }
     var currentLoad by remember(item.uid, nextSet, initialLoad) {
         mutableStateOf(initialLoad.filter { it.isDigit() || it == '.' || it == ',' }.replace('.', ','))
@@ -803,16 +883,48 @@ private fun ExerciseSetScreen(
             }
         }
     }
+    val distanceOptions = remember {
+        (0..5000).map { hundredths ->
+            String.format(Locale.getDefault(), "%.2f", hundredths / 100.0).replace('.', ',')
+        }
+    }
+    val inclineOptions = remember {
+        (0..60).map { halfSteps ->
+            if (halfSteps % 2 == 0) (halfSteps / 2).toString()
+            else (halfSteps / 2).toString() + ",5"
+        }
+    }
+    val levelOptions = remember { (1..20).map { it.toString() } }
+    val effortOptions = when (effortField) {
+        "incline" -> inclineOptions
+        "level" -> levelOptions
+        else -> levelOptions
+    }
     val repsIndex = ((currentReps.toIntOrNull() ?: 10) - 1).coerceIn(0, 99)
     val loadNumber = currentLoad.replace(',', '.').toDoubleOrNull() ?: 0.0
     val loadIndex = (loadNumber * 2.0).roundToInt().coerceIn(0, 500)
-    val displayedLoad = when {
-        item.bodyweight -> "Corporal"
-        currentLoad.isNotBlank() -> currentLoad + " kg"
-        loadWasSelected -> "Sem carga"
-        else -> "CARGA"
+    val distanceNumber = currentReps.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val distanceIndex = (distanceNumber * 100.0).roundToInt().coerceIn(0, 5000)
+    val effortNumber = currentLoad.replace(',', '.').toDoubleOrNull() ?: 0.0
+    val effortIndex = if (effortField == "incline") {
+        (effortNumber * 2.0).roundToInt().coerceIn(0, 60)
+    } else {
+        (effortNumber.toInt() - 1).coerceIn(0, 19)
     }
-    val displayedReps = currentReps.ifBlank { "REPS" }
+
+    val displayedPrimary = if (isCardio) {
+        if (currentReps.isBlank()) "KM" else currentReps + " km"
+    } else {
+        when {
+            item.bodyweight -> "Corporal"
+            currentLoad.isNotBlank() -> currentLoad + " kg"
+            loadWasSelected -> "Sem carga"
+            else -> "CARGA"
+        }
+    }
+    val displayedSecondary = if (isCardio) {
+        if (currentLoad.isBlank()) effortLabel else currentLoad + if (effortField == "incline") "%" else ""
+    } else currentReps.ifBlank { "REPS" }
 
     BackHandler(enabled = selectedField != null) { selectedField = null }
 
@@ -823,8 +935,8 @@ private fun ExerciseSetScreen(
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
-                .padding(horizontal = 9.dp, vertical = 8.dp)
-                .padding(bottom = 62.dp),
+                .padding(horizontal = 9.dp, vertical = 7.dp)
+                .padding(bottom = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -848,7 +960,8 @@ private fun ExerciseSetScreen(
                     maxLines = 2
                 )
                 Text(
-                    "Série " + (nextSet?.plus(1) ?: item.series).toString() + " de " + item.series.toString() +
+                    if (isCardio) "Duração · " + formatClock(elapsedSeconds)
+                    else "Série " + (nextSet?.plus(1) ?: item.series).toString() + " de " + item.series.toString() +
                         "  ·  " + formatClock(elapsedSeconds),
                     fontSize = 9.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -861,18 +974,22 @@ private fun ExerciseSetScreen(
                 modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 270.dp)
             ) {
                 WatchMetricCard(
-                    displayedLoad,
+                    displayedPrimary,
                     Modifier.weight(1f)
-                        .heightIn(min = 100.dp)
-                        .clickable(enabled = nextSet != null && !item.bodyweight) { selectedField = "load" },
-                    isPlaceholder = displayedLoad == "CARGA"
+                        .heightIn(min = 96.dp)
+                        .clickable(enabled = nextSet != null && if (isCardio) true else !item.bodyweight) {
+                            selectedField = if (isCardio) "distance" else "load"
+                        },
+                    isPlaceholder = displayedPrimary == "CARGA" || displayedPrimary == "KM"
                 )
                 WatchMetricCard(
-                    displayedReps,
+                    displayedSecondary,
                     Modifier.weight(1f)
-                        .heightIn(min = 100.dp)
-                        .clickable(enabled = nextSet != null) { selectedField = "reps" },
-                    isPlaceholder = displayedReps == "REPS"
+                        .heightIn(min = 96.dp)
+                        .clickable(enabled = nextSet != null) {
+                            selectedField = if (isCardio) "effort" else "reps"
+                        },
+                    isPlaceholder = displayedSecondary == "REPS" || (isCardio && currentLoad.isBlank())
                 )
             }
         }
@@ -880,9 +997,8 @@ private fun ExerciseSetScreen(
         if (nextSet != null) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.90f)
-                    .widthIn(max = 276.dp)
-                    .padding(bottom = 2.dp)
+                    .fillMaxWidth(0.92f)
+                    .widthIn(max = 280.dp)
                     .height(56.dp)
                     .clip(RoundedCornerShape(28.dp))
                     .background(MaterialTheme.colorScheme.primary)
@@ -890,7 +1006,7 @@ private fun ExerciseSetScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (item.kind == "cardio") "Concluir cardio" else "Concluir série",
+                    if (isCardio) "Concluir cardio" else "Concluir série",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary
@@ -900,8 +1016,30 @@ private fun ExerciseSetScreen(
 
         val field = selectedField
         if (field != null && nextSet != null) {
-            val values = if (field == "reps") repsOptions else loadOptions
-            val selectedIndex = if (field == "reps") repsIndex else loadIndex
+            val values = when (field) {
+                "distance" -> distanceOptions
+                "effort" -> effortOptions
+                "reps" -> repsOptions
+                else -> loadOptions
+            }
+            val selectedIndex = when (field) {
+                "distance" -> distanceIndex
+                "effort" -> effortIndex
+                "reps" -> repsIndex
+                else -> loadIndex
+            }
+            val fieldTitle = when (field) {
+                "distance" -> "DISTÂNCIA · KM"
+                "effort" -> effortLabel
+                "reps" -> "REPETIÇÕES"
+                else -> "CARGA"
+            }
+            val selectedValue = when (field) {
+                "distance" -> if (currentReps.isBlank()) "Selecione a distância" else currentReps + " km"
+                "effort" -> if (currentLoad.isBlank()) "Selecione o valor" else currentLoad + if (effortField == "incline") "%" else ""
+                "reps" -> currentReps + " reps"
+                else -> if (currentLoad.isBlank()) "Sem carga" else currentLoad + " kg"
+            }
             Box(
                 modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.88f)),
                 contentAlignment = Alignment.Center
@@ -916,32 +1054,38 @@ private fun ExerciseSetScreen(
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
-                        if (field == "reps") "REPETIÇÕES" else "CARGA",
+                        fieldTitle,
                         fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        if (field == "reps") currentReps + " reps"
-                        else if (currentLoad.isBlank()) "Sem carga" else currentLoad + " kg",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(selectedValue, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     WatchValueWheel(
-                        label = if (field == "reps") "1 a 100" else "Passos de 0,5 kg",
+                        label = when (field) {
+                            "distance" -> "0 a 50 km · passos de 0,01"
+                            "effort" -> if (effortField == "incline") "Inclinação em passos de 0,5%" else "Níveis de 1 a 20"
+                            "reps" -> "1 a 100"
+                            else -> "Passos de 0,5 kg"
+                        },
                         values = values,
                         selectedIndex = selectedIndex,
                         modifier = Modifier.fillMaxWidth(),
                         onSelect = { optionIndex ->
-                            if (field == "reps") {
-                                currentReps = (optionIndex + 1).toString()
-                            } else {
-                                currentLoad = when {
-                                    optionIndex == 0 -> ""
-                                    optionIndex % 2 == 0 -> (optionIndex / 2).toString()
-                                    else -> (optionIndex / 2).toString() + ",5"
+                            when (field) {
+                                "distance" -> currentReps = distanceOptions[optionIndex]
+                                "effort" -> {
+                                    currentLoad = effortOptions[optionIndex]
+                                    loadWasSelected = true
                                 }
-                                loadWasSelected = true
+                                "reps" -> currentReps = (optionIndex + 1).toString()
+                                else -> {
+                                    currentLoad = when {
+                                        optionIndex == 0 -> ""
+                                        optionIndex % 2 == 0 -> (optionIndex / 2).toString()
+                                        else -> (optionIndex / 2).toString() + ",5"
+                                    }
+                                    loadWasSelected = true
+                                }
                             }
                             onSaveValues(currentReps, currentLoad)
                             selectedField = null
@@ -1059,7 +1203,7 @@ private fun RestTimerScreen(
         Column(
             modifier = Modifier.fillMaxSize()
                 .padding(horizontal = 5.dp, vertical = 8.dp)
-                .padding(bottom = 62.dp),
+                .padding(bottom = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -1119,7 +1263,7 @@ private fun RestTimerScreen(
             modifier = Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 276.dp)
-                .padding(bottom = 2.dp)
+                .padding(bottom = 0.dp)
                 .height(56.dp)
                 .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.primary)
@@ -1272,6 +1416,19 @@ private fun Modifier.swipeRightToBack(onBack: () -> Unit): Modifier = pointerInp
             }
         } while (event.changes.any { it.id == down.id && it.pressed })
     }
+}
+
+private fun cardioEffortField(item: WatchExercise): String {
+    val text = (item.name + " " + item.equipment).lowercase(Locale.ROOT)
+    return when {
+        text.contains("esteira") || text.contains("treadmill") -> "incline"
+        text.contains("escada") || text.contains("stair") -> "level"
+        else -> "resistance"
+    }
+}
+
+private fun cardioEffortLabel(item: WatchExercise): String {
+    return if (cardioEffortField(item) == "incline") "INCLINAÇÃO" else "NÍVEL"
 }
 
 private fun contrastOn(color: Color): Color {
