@@ -178,10 +178,37 @@ public final class PrepareAndroidIcons {
         Graphics2D g = qualityGraphics(out);
         g.setColor(BRAND_BACKGROUND);
         g.fillRect(0, 0, width, height);
-        int sourceSize = (int) Math.round(Math.min(width * 0.78, height * 1.65));
-        int x = (width - sourceSize) / 2;
-        int y = (height - sourceSize) / 2;
-        g.drawImage(source, x, y, sourceSize, sourceSize, null);
+
+        // Enlarge the visible mark, not the transparent canvas around the monochrome source.
+        int minX = source.getWidth(), minY = source.getHeight();
+        int maxX = -1, maxY = -1;
+        for (int y = 0; y < source.getHeight(); y++) {
+            for (int x = 0; x < source.getWidth(); x++) {
+                if ((source.getRGB(x, y) >>> 24) > 24) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+
+        int targetSize = (int) Math.round(Math.min(width * 0.86, height * 1.70));
+        if (maxX < minX || maxY < minY) {
+            int x = (width - targetSize) / 2;
+            int y = (height - targetSize) / 2;
+            g.drawImage(source, x, y, targetSize, targetSize, null);
+        } else {
+            int sourceWidth = maxX - minX + 1;
+            int sourceHeight = maxY - minY + 1;
+            double scale = Math.min((double) targetSize / sourceWidth, (double) targetSize / sourceHeight);
+            int drawWidth = (int) Math.round(sourceWidth * scale);
+            int drawHeight = (int) Math.round(sourceHeight * scale);
+            int x = (width - drawWidth) / 2;
+            int y = (height - drawHeight) / 2;
+            g.drawImage(source, x, y, x + drawWidth, y + drawHeight,
+                    minX, minY, maxX + 1, maxY + 1, null);
+        }
         g.dispose();
         return out;
     }
