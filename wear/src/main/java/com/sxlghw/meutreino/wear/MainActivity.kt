@@ -436,20 +436,6 @@ private fun WorkoutPager(workout: WatchWorkoutSession) {
                         .addOnFailureListener {
                             Toast.makeText(context, "Não foi possível descartar. O treino continua salvo no relógio.", Toast.LENGTH_LONG).show()
                         }
-                },
-                onRestart = {
-                    WearCommandSender.send(context, JSONObject().put("action", "reset_workout_session")
-                        .put("workoutId", session.workoutId).put("startedAtMs", session.startedAtMs))
-                        .addOnSuccessListener {
-                            TrainingSessionService.stop(context)
-                            // A reset must also clear a stale completion marker; otherwise HomePager
-                            // can keep "Iniciar treino" disabled for this same workout.
-                            WatchStateStore.clearLocalWorkout(context, clearCompleted = true)
-                            Toast.makeText(context, "Sessão reiniciada. Toque em Iniciar treino para começar novamente.", Toast.LENGTH_SHORT).show()
-                        }
-                        .addOnFailureListener {
-                            Toast.makeText(context, "Não foi possível reiniciar. Verifique a conexão com o celular.", Toast.LENGTH_LONG).show()
-                        }
                 }
             )
         }
@@ -962,10 +948,8 @@ private fun RestAdjustButton(label: String, onClick: () -> Unit) {
 @Composable
 private fun WorkoutFinishOptions(
     onFinish: () -> Unit,
-    onDiscard: () -> Unit,
-    onRestart: () -> Unit
+    onDiscard: () -> Unit
 ) {
-    var showRestartConfirmation by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -984,50 +968,6 @@ private fun WorkoutFinishOptions(
             modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White)
         ) { Text("Descartar treino", fontSize = 9.sp) }
-        Button(
-            onClick = { showRestartConfirmation = true },
-            modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA8A16), contentColor = Color.White)
-        ) { Text("Reiniciar treino", fontSize = 9.sp) }
-    }
-    if (showRestartConfirmation) {
-        Box(
-            modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)).padding(14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 280.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                Text("Reiniciar treino?", fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text(
-                    "Todo o progresso dos exercícios já executados será apagado e a sessão voltará ao início.",
-                    fontSize = 10.sp, textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = { showRestartConfirmation = false },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) { Text("Cancelar", fontSize = 10.sp) }
-                Button(
-                    onClick = {
-                        showRestartConfirmation = false
-                        onRestart()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA8A16), contentColor = Color.White)
-                ) { Text("Reiniciar treino", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-            }
-        }
     }
 }
 
