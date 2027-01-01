@@ -344,8 +344,145 @@ let activityLog=safeRead('activityLogV1',[]);
 let runLog=safeRead('runLogV1',[]);
 let freeActivityLog=safeRead('freeActivityLogV1',[]);
 let activityStopwatchSession=safeRead('activityStopwatchV1',null);
+let gpsTrackingSession=safeRead('gpsTrackingSessionV1',null);
+let pendingGpsActivityType=null,gpsTrackingUiInterval=null;
 if(!activityStopwatchSession||typeof activityStopwatchSession!=='object'||!Number.isFinite(Number(activityStopwatchSession.startedAtMs)))activityStopwatchSession=null;
 let activityStopwatchInterval=null;
+function gpsActivityLabel(type){
+ const labels={corrida:'Corrida',caminhada:'Caminhada',bicicleta:'Ciclismo',trilha:'Trilha',patins:'Patins'};
+ return labels[type]||'Atividade monitorada';
+}
+function gpsTrackingElapsedSeconds(session=gpsTrackingSession){
+ if(!session)return 0;
+ const stored=Math.max(0,Number(session.elapsedMs)||((Number(session.elapsedSeconds)||0)*1000));
+ const runningSince=Number(session.runningSinceMs)||0;
+ const elapsed=String(session.status)==='running'&&runningSince>0?stored+Math.max(0,Date.now()-runningSince):stored;
+ return Math.max(0,Math.floor(elapsed/1000));
+}
+function gpsTrackingDistanceKm(session=gpsTrackingSession){
+ return Math.max(0,Number(session?.distanceMeters)||0)/1000;
+}
+function gpsTrackingAverageSpeed(session=gpsTrackingSession){
+ const seconds=gpsTrackingElapsedSeconds(session),km=gpsTrackingDistanceKm(session);
+ return seconds>0?km/(seconds/3600):0;
+}
+function updateGpsActivityCard(){
+ const session=gpsTrackingSession,card=document.querySelector('#gpsActivityCard');
+ if(!session||!card)return;
+ const elapsed=document.querySelector('#gpsActivityDuration');
+ const distance=document.querySelector('#gpsActivityDistance');
+ const speed=document.querySelector('#gpsActivitySpeed');
+ const pace=document.querySelector('#gpsActivityPace');
+ const signal=document.querySelector('#gpsActivitySignal');
+ if(elapsed)elapsed.textContent=activityStopwatchDisplay(gpsTrackingElapsedSeconds(session));
+ if(distance)distance.textContent=gpsTrackingDistanceKm(session).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
+ const avg=gpsTrackingAverageSpeed(session);
+ if(speed)speed.textContent=avg.toLocaleString('pt-BR',{maximumFractionDigits:1})+' km/h';
+ if(pace)pace.textContent=avg>0?formatPace(3600/avg):'—';
+ if(signal)signal.textContent=session.gpsMessage||(session.gpsSignal==='good'?'GPS conectado':session.gpsSignal==='paused'?'Monitoramento pausado':'Procurando sinal de GPS...');
+}
+function startGpsActivityTicker(){
+ if(gpsTrackingUiInterval){clearInterval(gpsTrackingUiInterval);gpsTrackingUiInterval=null;}
+ if(gpsTrackingSession?.status==='running')gpsTrackingUiInterval=setInterval(updateGpsActivityCard,1000);
+ updateGpsActivityCard();
+}
+function openGpsActivityPicker(){
+ if(!window.NativeBridge||typeof window.NativeBridge.requestGpsPermission!=='function'){
+  showAppToast('O monitoramento por GPS está disponível na versão nativa para Android.','error');return;
+ }
+ document.querySelectorAll('.gps-activity-picker-modal').forEach(node=>node.remove());
+ const choices=[
+  {id:'corrida',title:'Corrida',description:'Distância, velocidade e ritmo'},
+  {id:'caminhada',title:'Caminhada',description:'Percurso e distância ao ar livre'},
+  {id:'bicicleta',title:'Ciclismo',description:'Distância e velocidade média'},
+  {id:'trilha',title:'Trilha',description:'Percurso e ganho de altitude'},
+  {id:'patins',title:'Patins',description:'Distância e velocidade'}
+ ];
+ const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay gps-activity-picker-modal is-visible';
+ modal.innerHTML=`<section class="modal-sheet app-dialog-sheet gps-activity-picker-sheet" role="dialog" aria-modal="true" aria-label="Iniciar atividade monitorada">
+  <div class="modal-head"><div><small>MONITORAMENTO POR GPS</small><h2>Qual atividade você vai fazer?</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
+  <p class="note gps-picker-intro">Escolha uma atividade ao ar livre. O celular registrará o percurso mesmo com a tela bloqueada.</p>
+  <div class="gps-activity-choice-list">${choices.map((choice,index)=>`<button type="button" class="gps-activity-choice ${index===0?'is-selected':''}" data-gps-activity-type="${choice.id}" aria-pressed="${index===0?'true':'false'}"><span class="gps-activity-choice-icon">${choice.id==='corrida'?'↗':choice.id==='caminhada'?'⌁':choice.id==='bicicleta'?'⌖':choice.id==='trilha'?'⌁':'⌁'}</span><span><b>${choice.title}</b><small>${choice.description}</small></span><span class="gps-choice-check">✓</span></button>`).join('')}</div>
+  <button type="button" class="primary-btn gps-picker-start" id="gpsPickerStart">Continuar</button>
+  <p class="note gps-picker-permission-note">O Meu Treino solicitará localização precisa apenas para esta atividade. Não é necessário liberar localização permanente em segundo plano.</p>
+ </section>`;
+ document.body.appendChild(modal);
+ let selected='corrida';
+ modal.querySelectorAll('[data-gps-activity-type]').forEach(button=>button.onclick=()=>{
+  selected=button.dataset.gpsActivityType;
+  modal.querySelectorAll('[data-gps-activity-type]').forEach(item=>{
+   const active=item===button;item.classList.toggle('is-selected',active);item.setAttribute('aria-pressed',String(active));
+  });
+ });
+ const close=()=>closeAppDialog(modal);
+ modal.querySelector('.modal-close').onclick=close;
+ modal.addEventListener('click',event=>{if(event.target===modal)close();});
+ modal.querySelector('#gpsPickerStart').onclick=()=>{
+  pendingGpsActivityType=selected;close();
+  window.NativeBridge.requestGpsPermission();
+ };
+}
+function saveGpsActivityToHistory(){
+ const session=gpsTrackingSession;
+ if(!session||session.status!=='finished'){showAppToast('Finalize o monitoramento antes de salvar.','error');return;}
+ const durationSeconds=gpsTrackingElapsedSeconds(session);
+ if(durationSeconds<60){showAppToast('A atividade precisa ter pelo menos 1 minuto para ser salva.','error');return;}
+ const distanceKm=gpsTrackingDistanceKm(session);
+ const speedKmh=gpsTrackingAverageSpeed(session);
+ const activityType=String(session.activityType||'corrida');
+ const estimateType=activityType==='trilha'?'caminhada':activityType;
+ const durationMinutes=durationSeconds/60;
+ const estimate=estimateFreeActivity(estimateType,durationMinutes,speedKmh);
+ const name=gpsActivityLabel(activityType);
+ const startedAt=Number(session.startedAtMs)||Date.now();
+ const routePoints=Array.isArray(session.routePoints)?session.routePoints:[];
+ const record={
+  id:uid('activity-gps'),date:localDateValue(new Date(startedAt)),activityType:activityType==='trilha'?'caminhada':activityType,
+  name,environment:'outdoor',equipment:'',durationMinutes:Math.max(1,Math.round(durationSeconds/60)),
+  durationSeconds,distanceKm:distanceKm>0?Math.round(distanceKm*1000)/1000:null,distanceEstimated:false,
+  speedKmh:speedKmh>0?Math.round(speedKmh*100)/100:null,
+  caloriesActive:estimate.caloriesActive,caloriesEstimated:estimate.caloriesActive!=null,
+  caloriesMet:estimate.met||null,caloriesEstimateBasis:'gps-session',caloriesEstimateAssumption:'',
+  weightAtEstimate:estimate.weightKg||null,notes:'Atividade monitorada pelo GPS.',
+  trackingSource:'gps',routePoints,gpsAccuracyMeters:Number(session.accuracyMeters)||null,
+  gpsStartedAtMs:startedAt,gpsFinishedAtMs:Number(session.finishedAtMs)||Date.now()
+ };
+ try{
+  const nextLog=[...freeActivityLog,record];
+  localStorage.setItem('freeActivityLogV1',JSON.stringify(nextLog));
+  freeActivityLog=nextLog;
+ }catch(error){showAppToast('Não foi possível salvar o percurso. Verifique o espaço disponível no aplicativo.','error');return;}
+ if(gpsTrackingUiInterval){clearInterval(gpsTrackingUiInterval);gpsTrackingUiInterval=null;}
+ gpsTrackingSession=null;localStorage.removeItem('gpsTrackingSessionV1');
+ window.NativeBridge?.discardGpsTracking?.();
+ renderActivities(false);renderHome();renderProgress();
+ showAppToast('Atividade monitorada salva no histórico.','success');
+}
+window.handleGpsPermissionResult=raw=>{
+ let result=raw;try{if(typeof raw==='string')result=JSON.parse(raw);}catch(error){result={granted:false,message:'Não foi possível confirmar a permissão de localização.'};}
+ if(!result?.granted){pendingGpsActivityType=null;showAppToast(result?.message||'A localização precisa é necessária para monitorar o percurso.','error');return;}
+ const type=pendingGpsActivityType||'corrida';pendingGpsActivityType=null;
+ window.NativeBridge?.startGpsTracking?.(type);
+};
+window.handleGpsTrackingUpdate=raw=>{
+ let incoming=raw;try{if(typeof raw==='string')incoming=JSON.parse(raw);}catch(error){return;}
+ if(!incoming||typeof incoming!=='object')return;
+ if(incoming.status==='error'){showAppToast(incoming.message||'Falha no monitoramento por GPS.','error');return;}
+ const oldStatus=gpsTrackingSession?.status||'none';
+ if(incoming.status==='none'){
+  gpsTrackingSession=null;localStorage.removeItem('gpsTrackingSessionV1');
+ }else{
+  const previous=gpsTrackingSession||{};
+  gpsTrackingSession={...previous,...incoming};
+  if(!Array.isArray(incoming.routePoints)&&Array.isArray(previous.routePoints))gpsTrackingSession.routePoints=previous.routePoints;
+  try{localStorage.setItem('gpsTrackingSessionV1',JSON.stringify(gpsTrackingSession));}catch(error){console.warn('Não foi possível atualizar a sessão GPS local:',error);}
+ }
+ const activitiesVisible=!extraView.classList.contains('hidden')&&!!extraView.querySelector('.activity-history-card');
+ if(activitiesVisible&&(oldStatus!==(gpsTrackingSession?.status||'none')||!document.querySelector('#gpsActivityCard'))){
+  renderActivities(false);
+ }else updateGpsActivityCard();
+};
+
 function activityStopwatchElapsedSeconds(session=activityStopwatchSession){
  if(!session)return 0;
  if(Number.isFinite(Number(session.elapsedSeconds))&&session.finishedAtMs)return Math.max(0,Math.floor(Number(session.elapsedSeconds)));
@@ -948,7 +1085,7 @@ function calculateMETCalories(met,weightKg,durationMinutes){
  return {gross:Math.round(gross),active:Math.round(active),met:m,weightKg:w,durationMinutes:minutes};
 }
 function activityTypeLabel(type){
- const labels={corrida:'Corrida',caminhada:'Caminhada',bicicleta:'Bicicleta',natacao:'Natação',eliptico:'Elíptico',patins:'Patins',outra:'Outra atividade'};
+ const labels={corrida:'Corrida',caminhada:'Caminhada',bicicleta:'Bicicleta',natacao:'Natação',eliptico:'Elíptico',patins:'Patins',trilha:'Trilha',outra:'Outra atividade'};
  return labels[type]||'Outra atividade';
 }
 function estimateFreeActivity(type,durationMinutes,speedKmh){
@@ -5115,7 +5252,7 @@ function bindActivityHistoryControls(container,rows){
  });
 }
 
-function renderActivities(){
+function renderActivities(refreshNativeState=true){
  // A troca de semana/data re-renderiza a tela; remova o modal antigo para evitar IDs duplicados.
  document.querySelectorAll('.activity-entry-modal').forEach(modal=>modal.remove());
  const rows=activityRows().filter(row=>row.recordType!=='workout');
@@ -5143,7 +5280,7 @@ function renderActivities(){
   return `<article class="run-record activity-record"><div class="run-record-icon">${activityRecordIcon(row)}</div><div class="run-record-main"><strong>${escapeHtml(row.name||row.sourceLabel||'Atividade')}</strong><span>${escapeHtml(meta)}</span>${row.recordType==='free-activity'&&row.environment?`<small>${escapeHtml(environmentLabel(row.environment))}${row.equipment?` · ${escapeHtml(row.equipment)}`:''}</small>`:''}${row.activityType==='corrida'||row.recordType==='legacy-run'?`<small>${formatPace(row.paceSecondsPerKm||((Number(row.durationMinutes)||0)*60/(Number(row.distanceKm)||0)))}</small>`:''}${extra}</div><div class="run-record-energy"><b>${calories}</b><small>${row.caloriesActive==null?'sem estimativa':row.caloriesEstimated?(row.caloriesEstimateBasis==='moderate-default'?'estimadas · intensidade padrão':'estimadas'):'informadas'}</small>${del}</div></article>`;
  }).join('');
  extraView.innerHTML=`
- <div class="view-heading"><small>MOVIMENTO E EVOLUÇÃO</small><h2>Atividades Livres</h2></div><button type="button" class="workout-generator-shortcut activity-open-entry" id="activityStartButton">${!activityStopwatchSession?'＋ Iniciar atividade':activityStopwatchSession.finishedAtMs?'Completar registro':'Finalizar atividade'}</button>${activityStopwatchSession?`<section class="view-card activity-stopwatch-card ${activityStopwatchSession.finishedAtMs?'is-finished':'is-running'}"><span class="eyebrow">${activityStopwatchSession.finishedAtMs?'ATIVIDADE FINALIZADA':'ATIVIDADE EM ANDAMENTO'}</span><strong id="activityStopwatchDisplay">${activityStopwatchDisplay(activityStopwatchElapsedSeconds())}</strong><small>${activityStopwatchSession.finishedAtMs?'Complete os detalhes para salvar no histórico.':'O tempo continua contando mesmo com a tela bloqueada.'}</small><button type="button" class="setting-btn activity-stopwatch-discard" id="activityDiscardSession">Descartar atividade</button></section>`:''}<section class="view-card activity-intro-card">${inlineMoreDetailsMarkup('app-more-details','Registre corrida, caminhada, bicicleta e outras atividades.',`<p class="note">Também é possível registrar patins, natação, elíptico e outras modalidades. Seus registros aparecem no Progresso e no dia correspondente da semana.</p>`)}</section>
+ <div class="view-heading"><small>MOVIMENTO E EVOLUÇÃO</small><h2>Atividades Livres</h2></div><div class="activity-cta-row"><button type="button" class="workout-generator-shortcut activity-open-entry" id="activityStartButton">${!activityStopwatchSession?'＋ Registrar atividade manual':activityStopwatchSession.finishedAtMs?'Completar registro manual':'Finalizar atividade manual'}</button><button type="button" class="workout-generator-shortcut gps-activity-open-entry" id="gpsActivityStartButton">◎ Iniciar atividade monitorada</button></div>${gpsTrackingSession&&['running','paused','finished'].includes(gpsTrackingSession.status)?`<section class="view-card gps-activity-card ${gpsTrackingSession.status==='finished'?'is-finished':gpsTrackingSession.status==='paused'?'is-paused':'is-running'}" id="gpsActivityCard"><div class="gps-activity-card-head"><div><span class="eyebrow">ATIVIDADE MONITORADA</span><h3>${gpsActivityLabel(gpsTrackingSession.activityType)}</h3></div><span class="gps-live-indicator">${gpsTrackingSession.status==='finished'?'Concluída':gpsTrackingSession.status==='paused'?'Pausada':'GPS ativo'}</span></div><strong class="gps-activity-time" id="gpsActivityDuration">${activityStopwatchDisplay(gpsTrackingElapsedSeconds())}</strong><div class="gps-activity-metrics"><div><b id="gpsActivityDistance">${gpsTrackingDistanceKm().toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} km</b><small>Distância</small></div><div><b id="gpsActivitySpeed">${gpsTrackingAverageSpeed().toLocaleString('pt-BR',{maximumFractionDigits:1})} km/h</b><small>Velocidade média</small></div><div><b id="gpsActivityPace">${gpsTrackingAverageSpeed()>0?formatPace(3600/gpsTrackingAverageSpeed()):'—'}</b><small>Ritmo médio</small></div></div><small class="gps-activity-signal" id="gpsActivitySignal">${escapeHtml(gpsTrackingSession.gpsMessage||'Procurando sinal de GPS...')}</small><div class="gps-activity-controls">${gpsTrackingSession.status==='running'?'<button type="button" class="setting-btn" id="gpsPauseButton">Pausar</button>':gpsTrackingSession.status==='paused'?'<button type="button" class="setting-btn" id="gpsResumeButton">Retomar</button>':'<button type="button" class="primary-btn" id="gpsSaveButton">Salvar no histórico</button>'}${gpsTrackingSession.status!=='finished'?'<button type="button" class="primary-btn" id="gpsFinishButton">Finalizar atividade</button>':''}<button type="button" class="setting-btn gps-discard-button" id="gpsDiscardButton">Descartar</button></div></section>`:''}${activityStopwatchSession?`<section class="view-card activity-stopwatch-card ${activityStopwatchSession.finishedAtMs?'is-finished':'is-running'}"><span class="eyebrow">${activityStopwatchSession.finishedAtMs?'ATIVIDADE FINALIZADA':'ATIVIDADE EM ANDAMENTO'}</span><strong id="activityStopwatchDisplay">${activityStopwatchDisplay(activityStopwatchElapsedSeconds())}</strong><small>${activityStopwatchSession.finishedAtMs?'Complete os detalhes para salvar no histórico.':'O tempo continua contando mesmo com a tela bloqueada.'}</small><button type="button" class="setting-btn activity-stopwatch-discard" id="activityDiscardSession">Descartar atividade</button></section>`:''}<section class="view-card activity-intro-card">${inlineMoreDetailsMarkup('app-more-details','Registre corrida, caminhada, bicicleta e outras atividades.',`<p class="note">Também é possível registrar patins, natação, elíptico e outras modalidades. Seus registros aparecem no Progresso e no dia correspondente da semana.</p>`)}</section>
  <div class="run-stats-grid activity-stats-grid">
   <div class="run-stat"><span>Atividades registradas</span><strong>${freeRows.length}</strong></div>
   <div class="run-stat"><span>Tempo total</span><strong>${runDurationLabel(totalMinutes*60)}</strong></div>
@@ -5200,6 +5337,12 @@ function renderActivities(){
   if(!activityStopwatchSession.finishedAtMs){activityStopwatchSession.elapsedSeconds=activityStopwatchElapsedSeconds();activityStopwatchSession.finishedAtMs=Date.now();persistActivityStopwatch();stopActivityStopwatchTicker();renderActivities();const modalNow=document.querySelector('.activity-entry-modal');if(modalNow){modalNow.classList.add('is-visible');const elapsed=Math.max(1,Math.round(activityStopwatchElapsedSeconds()/60));modalNow.querySelector('#activityDate').value=activityStopwatchSession.startedDate||localDateValue();modalNow.querySelector('#activityDateText').value=dateInputDisplay(modalNow.querySelector('#activityDate').value);modalNow.querySelector('#activityHours').value=Math.floor(elapsed/60);modalNow.querySelector('#activityMinutes').value=elapsed%60;modalNow.querySelector('#activityType')?.focus();syncActivityMetrics('duration');}return;}
   openActivityDetails();
  };
+ const gpsStartButton=extraView.querySelector('#gpsActivityStartButton');if(gpsStartButton)gpsStartButton.onclick=openGpsActivityPicker;
+ const gpsPauseButton=extraView.querySelector('#gpsPauseButton');if(gpsPauseButton)gpsPauseButton.onclick=()=>window.NativeBridge?.pauseGpsTracking?.();
+ const gpsResumeButton=extraView.querySelector('#gpsResumeButton');if(gpsResumeButton)gpsResumeButton.onclick=()=>window.NativeBridge?.resumeGpsTracking?.();
+ const gpsFinishButton=extraView.querySelector('#gpsFinishButton');if(gpsFinishButton)gpsFinishButton.onclick=()=>showAppDialog({title:'Finalizar atividade monitorada?',message:'O GPS será encerrado e o percurso ficará pronto para salvar no histórico.',confirmLabel:'Finalizar',cancelLabel:'Continuar',onConfirm:()=>window.NativeBridge?.finishGpsTracking?.()});
+ const gpsSaveButton=extraView.querySelector('#gpsSaveButton');if(gpsSaveButton)gpsSaveButton.onclick=saveGpsActivityToHistory;
+ const gpsDiscardButton=extraView.querySelector('#gpsDiscardButton');if(gpsDiscardButton)gpsDiscardButton.onclick=()=>showAppDialog({title:'Descartar atividade monitorada?',message:'O tempo, a distância e o percurso registrado pelo GPS serão descartados.',confirmLabel:'Descartar',cancelLabel:'Manter atividade',onConfirm:()=>{gpsTrackingSession=null;localStorage.removeItem('gpsTrackingSessionV1');if(gpsTrackingUiInterval){clearInterval(gpsTrackingUiInterval);gpsTrackingUiInterval=null;}window.NativeBridge?.discardGpsTracking?.();renderActivities(false);showAppToast('Atividade monitorada descartada.','success');}});
  const discardActivity=extraView.querySelector('#activityDiscardSession');if(discardActivity)discardActivity.onclick=()=>showAppDialog({title:'Descartar atividade?',message:'O tempo registrado até agora e os detalhes ainda não salvos serão descartados.',confirmLabel:'Descartar',cancelLabel:'Continuar',onConfirm:()=>{activityStopwatchSession=null;persistActivityStopwatch(true);stopActivityStopwatchTicker();renderActivities();showAppToast('Atividade descartada.','success');}});
  activityModal.querySelector('.modal-close').onclick=closeActivityModal;activityModal.querySelector('.activity-cancel-btn').onclick=closeActivityModal;activityModal.addEventListener('click',event=>{if(event.target===activityModal)closeActivityModal();});bindDateTextInput(activityModal,'activityDateText','activityDate');
  activityModal.querySelector('#activityDateTrigger').onclick=showActivityDatePicker;
@@ -5263,6 +5406,8 @@ function renderActivities(){
   const index=Number(button.dataset.deleteActivityIndex),row=freeActivityLog[index];if(!Number.isInteger(index)||!row)return;
   showAppDialog({title:'Excluir atividade?',message:`O registro de ${row.name||activityTypeLabel(row.activityType)} em ${dateLabel(row.date)} será removido.`,confirmLabel:'Excluir',cancelLabel:'Manter',onConfirm:()=>{freeActivityLog.splice(index,1);localStorage.setItem('freeActivityLogV1',JSON.stringify(freeActivityLog));renderActivities();renderHome();renderProgress();showAppToast('Atividade removida.','success');}});
  });
+ if(refreshNativeState&&window.NativeBridge&&typeof window.NativeBridge.getGpsTrackingState==='function')window.NativeBridge.getGpsTrackingState();
+ startGpsActivityTicker();
  document.querySelectorAll('[data-delete-run-index]').forEach(button=>button.onclick=()=>{
   const index=Number(button.dataset.deleteRunIndex),row=runLog[index];if(!Number.isInteger(index)||!row)return;
   showAppDialog({title:'Excluir corrida antiga?',message:`O registro de ${Number(row.distanceKm).toLocaleString('pt-BR')} km será removido do histórico.`,confirmLabel:'Excluir',cancelLabel:'Manter',onConfirm:()=>{runLog.splice(index,1);localStorage.setItem('runLogV1',JSON.stringify(runLog));renderActivities();renderHome();renderProgress();showAppToast('Corrida removida.','success');}});
