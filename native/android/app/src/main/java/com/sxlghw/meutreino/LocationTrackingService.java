@@ -56,7 +56,17 @@ public final class LocationTrackingService extends Service implements LocationLi
             return;
         }
         saveState();
-        MainActivity.dispatchGpsTrackingUpdate(this, session.toString());
+        try {
+            JSONObject visible = new JSONObject(session.toString());
+            if (!"finished".equals(session.optString("status"))) {
+                JSONArray points = session.optJSONArray("routePoints");
+                visible.remove("routePoints");
+                visible.put("routePointCount", points == null ? 0 : points.length());
+            }
+            MainActivity.dispatchGpsTrackingUpdate(this, visible.toString());
+        } catch (Exception ignored) {
+            MainActivity.dispatchGpsTrackingUpdate(this, session.toString());
+        }
     }
 
     private void publishError(String message) {
@@ -313,21 +323,24 @@ public final class LocationTrackingService extends Service implements LocationLi
             double distanceMeters = session.optDouble("distanceMeters", 0.0);
             double currentSpeedKmh = location.hasSpeed() ? Math.max(0.0, location.getSpeed() * 3.6) : 0.0;
 
-            if (previous != null) {
-                Location from = new Location("saved");
-                from.setLatitude(previous.optDouble("lat"));
-                from.setLongitude(previous.optDouble("lon"));
+            boolean hasPreviousFix = session.has("lastCalcLat") && session.has("lastCalcLon");
+            if (hasPreviousFix) {
+                double previousLat = session.optDouble("lastCalcLat");
+                double previousLon = session.optDouble("lastCalcLon");
                 float[] result = new float[1];
-                Location.distanceBetween(from.getLatitude(), from.getLongitude(),
+                Location.distanceBetween(previousLat, previousLon,
                     location.getLatitude(), location.getLongitude(), result);
                 double segment = result[0];
-                long previousTime = previous.optLong("timeMs", now);
+                long previousTime = session.optLong("lastCalcTimeMs", now);
                 double seconds = Math.max(0.5, (now - previousTime) / 1000.0);
                 if (segment >= 2.0 && segment <= 250.0) {
                     distanceMeters += segment;
                     if (currentSpeedKmh <= 0.1) currentSpeedKmh = segment / seconds * 3.6;
                 }
             }
+            session.put("lastCalcLat", location.getLatitude());
+            session.put("lastCalcLon", location.getLongitude());
+            session.put("lastCalcTimeMs", now);
 
             boolean addPoint = previous == null;
             if (previous != null) {
@@ -345,7 +358,6 @@ public final class LocationTrackingService extends Service implements LocationLi
                 point.put("timeMs", now);
                 points.put(point);
             }
-
             long elapsed = currentElapsedMs();
             double distanceKm = distanceMeters / 1000.0;
             double averageSpeed = elapsed > 0 ? distanceKm / (elapsed / 3600000.0) : 0.0;
