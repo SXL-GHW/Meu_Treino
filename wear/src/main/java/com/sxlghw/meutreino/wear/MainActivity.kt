@@ -3,6 +3,8 @@ package com.sxlghw.meutreino.wear
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.util.Base64
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -16,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +44,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
@@ -876,6 +881,7 @@ private fun ExerciseSetScreen(
     val effortField = if (isCardio) cardioEffortField(item) else "resistance"
     val effortLabel = if (isCardio) cardioEffortLabel(item) else "CARGA"
     var selectedField by remember(item.uid, nextSet) { mutableStateOf<String?>(null) }
+    var showExerciseDetails by remember(item.uid) { mutableStateOf(false) }
     var currentReps by remember(item.uid, nextSet, initialReps) {
         mutableStateOf(
             if (isCardio) initialReps.filter { it.isDigit() || it == '.' || it == ',' }.replace('.', ',')
@@ -942,12 +948,35 @@ private fun ExerciseSetScreen(
         if (currentLoad.isBlank()) effortLabel else currentLoad + if (effortField == "incline") "%" else ""
     } else currentReps.ifBlank { "REPS" }
 
-    BackHandler(enabled = selectedField != null) { selectedField = null }
+    BackHandler(enabled = showExerciseDetails || selectedField != null) {
+        when {
+            showExerciseDetails -> showExerciseDetails = false
+            selectedField != null -> selectedField = null
+        }
+    }
+
+    val thumbnail = remember(item.uid, item.thumbnailBase64) {
+        try {
+            val encoded = item.thumbnailBase64.substringAfter(',', item.thumbnailBase64)
+            if (encoded.isBlank()) null else {
+                val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            }
+        } catch (_: Exception) { null }
+    }
 
     Box(
-        Modifier.fillMaxSize().swipeRightToBack {
-            if (selectedField != null) selectedField = null else onBack()
-        }
+        Modifier.fillMaxSize()
+            .swipeRightToBack {
+                when {
+                    showExerciseDetails -> showExerciseDetails = false
+                    selectedField != null -> selectedField = null
+                    else -> onBack()
+                }
+            }
+            .swipeUpToDetails {
+                if (selectedField == null && !showExerciseDetails) showExerciseDetails = true
+            }
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -1013,7 +1042,7 @@ private fun ExerciseSetScreen(
         if (nextSet != null) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .width(176.dp)
+                    .width(150.dp)
                     .height(44.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(MaterialTheme.colorScheme.primary)
@@ -1114,6 +1143,81 @@ private fun ExerciseSetScreen(
                     )
                 }
             }
+        }
+
+        if (showExerciseDetails) {
+            ExerciseDetailsOverlay(
+                item = item,
+                thumbnail = thumbnail,
+                onClose = { showExerciseDetails = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExerciseDetailsOverlay(
+    item: WatchExercise,
+    thumbnail: androidx.compose.ui.graphics.ImageBitmap?,
+    onClose: () -> Unit
+) {
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.96f))
+            .swipeRightToBack(onClose)
+            .swipeDownToClose(onClose),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .padding(horizontal = 8.dp, vertical = 7.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 13.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                item.name,
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 17.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            if (thumbnail != null) {
+                Image(
+                    bitmap = thumbnail,
+                    contentDescription = item.name,
+                    modifier = Modifier.fillMaxWidth()
+                        .height(104.dp)
+                        .clip(RoundedCornerShape(18.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                        .height(82.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Imagem indisponível",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Text(
+                item.tip.ifBlank { "Descrição não disponível." },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Start
+            )
         }
     }
 }
@@ -1276,7 +1380,7 @@ private fun RestTimerScreen(
 
         Box(
             modifier = Modifier.align(Alignment.BottomCenter)
-                .width(176.dp)
+                .width(150.dp)
                 .padding(bottom = 0.dp)
                 .height(44.dp)
                 .clip(RoundedCornerShape(22.dp))
@@ -1447,6 +1551,52 @@ private fun Modifier.swipeRightToBack(onBack: () -> Unit): Modifier = pointerInp
                     triggered = true
                     change.consume()
                     onBack()
+                }
+            }
+        } while (event.changes.any { it.id == down.id && it.pressed })
+    }
+}
+
+private fun Modifier.swipeUpToDetails(onOpen: () -> Unit): Modifier = pointerInput(onOpen) {
+    val thresholdPx = 68.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var triggered = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!triggered && change.pressed) {
+                val deltaX = change.position.x - down.position.x
+                val deltaY = change.position.y - down.position.y
+                if (
+                    down.position.y >= size.height * 0.52f &&
+                    deltaY <= -thresholdPx &&
+                    abs(deltaX) <= thresholdPx
+                ) {
+                    triggered = true
+                    change.consume()
+                    onOpen()
+                }
+            }
+        } while (event.changes.any { it.id == down.id && it.pressed })
+    }
+}
+
+private fun Modifier.swipeDownToClose(onClose: () -> Unit): Modifier = pointerInput(onClose) {
+    val thresholdPx = 68.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var triggered = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!triggered && change.pressed) {
+                val deltaX = change.position.x - down.position.x
+                val deltaY = change.position.y - down.position.y
+                if (deltaY >= thresholdPx && abs(deltaX) <= thresholdPx) {
+                    triggered = true
+                    change.consume()
+                    onClose()
                 }
             }
         } while (event.changes.any { it.id == down.id && it.pressed })
