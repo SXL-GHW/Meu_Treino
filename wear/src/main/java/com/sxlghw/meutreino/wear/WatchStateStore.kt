@@ -8,19 +8,13 @@ import org.json.JSONObject
 data class WatchExercise(
     val uid: String,
     val name: String,
-    val muscle: String,
     val reps: String,
     val series: Int,
     val doneSets: List<Int>,
     val load: String,
     val bodyweight: Boolean,
     val restSeconds: Int,
-    val tip: String,
-    val equipment: String,
-    val secondary: String,
-    val difficulty: String,
     val kind: String,
-    val imageKey: String = "",
     val setRecords: List<WatchSetRecord> = emptyList()
 )
 
@@ -354,19 +348,13 @@ object WatchStateStore {
                 WatchExercise(
                     uid = item.optString("uid", "exercise-$i"),
                     name = item.optString("name", "Exercício"),
-                    muscle = item.optString("muscle", ""),
                     reps = item.optString("reps", "—"),
                     series = item.optInt("series", 3).coerceIn(1, 12),
                     doneSets = doneSets,
                     load = item.optString("load", ""),
                     bodyweight = item.optBoolean("bodyweight", false),
                     restSeconds = item.optInt("restSeconds", 0).coerceAtLeast(0),
-                    tip = item.optString("tip", ""),
-                    equipment = item.optString("equipment", ""),
-                    secondary = item.optString("secondary", ""),
-                    difficulty = item.optString("difficulty", ""),
                     kind = item.optString("kind", "strength"),
-                    imageKey = item.optString("imageKey", ""),
                     setRecords = setRecords
                 )
             )
@@ -431,7 +419,6 @@ object WatchStateStore {
                 JSONObject()
                     .put("uid", exercise.uid)
                     .put("name", exercise.name)
-                    .put("muscle", exercise.muscle)
                     .put("reps", exercise.reps)
                     .put("series", exercise.series)
                     .put("doneSets", done)
@@ -439,12 +426,7 @@ object WatchStateStore {
                     .put("load", exercise.load)
                     .put("bodyweight", exercise.bodyweight)
                     .put("restSeconds", exercise.restSeconds)
-                    .put("tip", exercise.tip)
-                    .put("equipment", exercise.equipment)
-                    .put("secondary", exercise.secondary)
-                    .put("difficulty", exercise.difficulty)
                     .put("kind", exercise.kind)
-                    .put("imageKey", exercise.imageKey)
             )
         }
         return JSONObject()
