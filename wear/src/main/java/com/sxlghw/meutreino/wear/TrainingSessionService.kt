@@ -232,18 +232,22 @@ class TrainingSessionService : Service() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun legacyVibrator(): Vibrator? =
+        getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+
     private fun vibrate() {
         val vibrator: Vibrator? = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                getSystemService(VibratorManager::class.java)?.defaultVibrator
+                getSystemService(VibratorManager::class.java)?.defaultVibrator ?: legacyVibrator()
             } else {
-                @Suppress("DEPRECATION")
-                (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
+                legacyVibrator()
             }
         } catch (_: Exception) {
             null
         }
         if (vibrator?.hasVibrator() != true) return
+        try { vibrator.cancel() } catch (_: Exception) { }
 
         val effect = VibrationEffect.createWaveform(
             longArrayOf(0, 420, 160, 420, 160, 620),
