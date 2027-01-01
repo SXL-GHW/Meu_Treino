@@ -47,7 +47,7 @@ O repositório também contém o módulo nativo Wear OS em `wear/`, conectado ao
 
 Instale os dois APKs da mesma execução. O relógio recebe a programação e a sessão ativa; os comandos do relógio (iniciar treino/atividade, concluir série, avançar exercício, concluir ou descartar) são sincronizados com o celular. O cronômetro do relógio usa timestamps locais e o descanso dispara vibração no pulso. Comandos feitos sem conexão ficam na fila da Data Layer e são entregues ao celular quando a sincronização voltar.
 
-A extensão desta etapa controla treinos e atividades; ainda não coleta frequência cardíaca, GPS ou dados do Samsung Health. Essa integração permanece para uma fase posterior.
+O app Android do celular também pode registrar atividades monitoradas por GPS (corrida, caminhada, ciclismo, trilha e patins). O registro usa um serviço de localização em primeiro plano, com notificação persistente, para continuar quando a tela é bloqueada. A permissão de localização precisa é solicitada no início da atividade; não é solicitada permissão permanente de localização em segundo plano. O percurso é salvo junto ao registro da atividade. A captura de GPS diretamente no Wear OS e a integração com frequência cardíaca/Samsung Health continuam em etapas futuras.
 
 ## Instalação manual no Galaxy Watch Ultra (versão de testes)
 
@@ -87,7 +87,8 @@ Depois, abra o Meu Treino no celular e o Meu Treino Watch no relógio. Em **Perf
 
 - O APK é de depuração; ainda não é a versão de publicação.
 - O relógio controla sessões e séries, cronômetro e descanso. A confirmação final de atividade livre é concluída no celular para preservar a estimativa de distância/calorias e os campos específicos.
-- GPS, frequência cardíaca e Samsung Health não estão incluídos nesta etapa.
+- A captura de GPS é feita pelo celular Android nesta etapa; o Watch ainda não registra percursos por conta própria.
+- Frequência cardíaca e Samsung Health ainda não estão integrados.
 - Não desinstale o PWA nem limpe seus dados enquanto validamos a migração para Android.
 
 ## Build automatizado
