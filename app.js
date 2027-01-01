@@ -445,7 +445,7 @@ function saveGpsActivityToHistory(){
   caloriesActive:estimate.caloriesActive,caloriesEstimated:estimate.caloriesActive!=null,
   caloriesMet:estimate.met||null,caloriesEstimateBasis:'gps-session',caloriesEstimateAssumption:'',
   weightAtEstimate:estimate.weightKg||null,notes:'Atividade monitorada pelo GPS.',
-  trackingSource:'gps',routePoints,gpsAccuracyMeters:Number(session.accuracyMeters)||null,
+  trackingSource:'gps',startedFromWatch:gpsTrackingStartedFromWatch===true,routePoints,gpsAccuracyMeters:Number(session.accuracyMeters)||null,
   gpsStartedAtMs:startedAt,gpsFinishedAtMs:Number(session.finishedAtMs)||Date.now()
  };
  try{
@@ -453,6 +453,7 @@ function saveGpsActivityToHistory(){
   localStorage.setItem('freeActivityLogV1',JSON.stringify(nextLog));
   freeActivityLog=nextLog;
  }catch(error){showAppToast('Não foi possível salvar o percurso. Verifique o espaço disponível no aplicativo.','error');return;}
+ syncDailyGoalsCompletionHistory();gpsTrackingStartedFromWatch=false;
  if(gpsTrackingUiInterval){clearInterval(gpsTrackingUiInterval);gpsTrackingUiInterval=null;}
  gpsTrackingSession=null;localStorage.removeItem('gpsTrackingSessionV1');
  window.NativeBridge?.discardGpsTracking?.();
@@ -946,10 +947,32 @@ function getDailyActivityMetrics(){
  const stepEstimatedCalories=Math.max(0,Number(walking?.caloriesActive)||0);
  return {steps,activeMinutes:Math.round(recorded.activeMinutes+stepEstimatedMinutes),activeCalories:Math.round(recorded.activeCalories+stepEstimatedCalories),stepEstimatedMinutes:Math.round(stepEstimatedMinutes),stepEstimatedCalories};
 }
+const DAILY_GOALS_COMPLETION_TARGET=25;
+function dailyGoalsCompletionDates(){
+ const saved=safeRead('dailyGoalsCompletionDatesV1',[]);
+ return Array.isArray(saved)?[...new Set(saved.map(value=>String(value||'')).filter(value=>/^\d{4}-\d{2}-\d{2}$/.test(value)))].sort():[];
+}
+function syncDailyGoalsCompletionHistory(dateKey=localDateValue()){
+ const dates=dailyGoalsCompletionDates();
+ if(dateKey!==localDateValue())return dates;
+ const metrics=getDailyActivityMetrics(),goals=dailyActivityGoals();
+ const completed=metrics.steps!==null&&metrics.steps>=goals.steps&&metrics.activeMinutes>=goals.activeMinutes&&metrics.activeCalories>=goals.activeCalories;
+ if(completed&&!dates.includes(dateKey)){
+  dates.push(dateKey);dates.sort();
+  try{localStorage.setItem('dailyGoalsCompletionDatesV1',JSON.stringify(dates));}catch(error){console.warn('Não foi possível salvar o histórico de metas concluídas.',error);}
+ }
+ return dates;
+}
+function dailyGoalsMonthlyCompletionEvents(dates=dailyGoalsCompletionDates()){
+ const months=new Map();
+ dates.forEach(date=>{const key=date.slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(date);});
+ return [...months.values()].map(items=>items.sort()).filter(items=>items.length>=DAILY_GOALS_COMPLETION_TARGET).map(items=>({date:items[DAILY_GOALS_COMPLETION_TARGET-1]})).sort((a,b)=>a.date.localeCompare(b.date));
+}
 function dailyActivityMetricCard({key,title,unit,goal,value,formatter,color,icon}){const valid=value!==null&&value!==undefined&&Number.isFinite(Number(value)),amount=valid?Math.max(0,Number(value)):null,percent=valid?Math.round(amount/Math.max(1,goal)*100):null,ring=Math.min(100,Math.max(0,percent||0));return `<article class="home-daily-goal-metric" data-daily-metric="${key}" style="--daily-progress:${ring}%;--daily-color:${color}"><div class="home-daily-goal-ring" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${valid?amount:0}" aria-valuetext="${valid?`${percent}% da meta`:'Aguardando sensor'}"><div class="home-daily-goal-ring-content"><span class="home-daily-goal-ring-icon" aria-hidden="true">${icon}</span><b>${valid?formatter(amount):'—'}</b><small>${valid?`${percent}%`:'Aguardando'}</small></div></div><strong>${title}</strong><small class="home-daily-goal-target">Meta ${Number(goal).toLocaleString('pt-BR')} ${unit}</small></article>`;}
 function dailyActivityGoalsMarkup(now=new Date()){
  const goals=dailyActivityGoals(),metrics=getDailyActivityMetrics(),sensor=safeRead('dailyStepCounterStatusV1',null)||{};
  const dateLabel=new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).format(now).replace('.','').toUpperCase();
+ const completedDates=syncDailyGoalsCompletionHistory(localDateValue(now)),monthKey=localDateValue(now).slice(0,7),completedThisMonth=completedDates.filter(date=>date.slice(0,7)===monthKey).length,monthlyPercent=Math.min(100,Math.round(completedThisMonth/DAILY_GOALS_COMPLETION_TARGET*100));
  const minuteLabel=v=>`${Math.floor(v/60)>0?`${Math.floor(v/60)}h `:''}${Math.round(v%60)} min`;
  const lastRead=Number(sensor.lastReadingAt)>0?new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'}).format(new Date(Number(sensor.lastReadingAt))):'',status=metrics.steps===null?(sensor.active?'Sensor ativo · aguardando leitura.':(sensor.message||'Ative o sensor para acompanhar os passos pelo celular.')):sensor.active?`Sensor ativo${lastRead?` · última leitura ${lastRead}`:''}. Tempo e calorias incluem registros do app e estimativa complementar dos passos.`:'Leitura salva do sensor. Ative novamente para atualizar.';
  const enable=`<button type="button" class="daily-activity-steps-enable" data-enable-step-counter>${sensor.active?'Atualizar passos':'Ativar sensor de passos'}</button>`;
@@ -957,9 +980,9 @@ function dailyActivityGoalsMarkup(now=new Date()){
  ${dailyActivityMetricCard({key:'steps',title:'Passos',unit:'passos',goal:goals.steps,value:metrics.steps,formatter:v=>Math.round(v).toLocaleString('pt-BR'),color:'#31df58',icon:'<svg viewBox="0 0 24 24"><path d="M7.2 3.5c1.2 1.1 1.4 3.1.5 4.6-.8 1.4-2.4 2-3.4 1.3-1-.7-.9-2.6.2-4.3 1-1.5 1.8-2.1 2.7-1.6ZM17 11.2c1.4.1 2.8 1.4 3.1 3 .3 1.5-.6 2.8-1.8 2.7-1.2-.1-2.2-1.6-2.3-3.4-.1-1.4.2-2.4 1-2.3ZM9.7 9.5c1.5.2 2.6 1.7 2.5 3.3-.1 1.5-1.2 2.5-2.4 2.2-1.2-.3-1.9-2-1.5-3.7.3-1.3.8-2 1.4-1.8Z"/></svg>'})}
  ${dailyActivityMetricCard({key:'activeMinutes',title:'Tempo ativo',unit:'min/dia',goal:goals.activeMinutes,value:metrics.activeMinutes,formatter:minuteLabel,color:'#12aef0',icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg>'})}
  ${dailyActivityMetricCard({key:'activeCalories',title:'Calorias ativas',unit:'kcal',goal:goals.activeCalories,value:metrics.activeCalories,formatter:v=>`${Math.round(v).toLocaleString('pt-BR')} kcal`,color:'#ff9900',icon:'<svg viewBox="0 0 24 24"><path d="M13.2 2.8c.6 3.1-1.1 4.3-2.3 5.8-1.1 1.4-1.5 2.6-.8 4.1.4-1.4 1.4-2.2 2.4-2.8-.1 2.2 2 3 2 5.1 0 1.5-1 2.7-2.5 2.7-1.9 0-3.1-1.4-3.1-3.3 0-.7.2-1.5.6-2.3-2.3 1.2-3.7 3.2-3.7 5.4 0 2.8 2.2 4.7 5.2 4.7 3.6 0 6-2.4 6-5.8-3.1-8-5.8-13.6Z"/></svg>'})}
- </div><div class="home-daily-goals-footer"><p class="home-daily-goals-status" role="status">${status}</p>${enable}</div></section>`;
+ </div><div class="home-daily-goals-monthly"><div class="home-daily-goals-monthly-top"><strong>Metas concluídas no mês</strong><b>${completedThisMonth} / ${DAILY_GOALS_COMPLETION_TARGET} dias</b></div><div class="home-daily-goals-monthly-track" role="progressbar" aria-label="Meta mensal de dias com as três metas concluídas" aria-valuemin="0" aria-valuemax="${DAILY_GOALS_COMPLETION_TARGET}" aria-valuenow="${Math.min(completedThisMonth,DAILY_GOALS_COMPLETION_TARGET)}"><i style="width:${monthlyPercent}%"></i></div><p>${completedThisMonth>=DAILY_GOALS_COMPLETION_TARGET?'Meta mensal atingida!':'Conte um dia quando atingir as três metas diárias. Objetivo: 25 dias por mês.'}</p></div><div class="home-daily-goals-footer"><p class="home-daily-goals-status" role="status">${status}</p>${enable}</div></section>`;
 }
-function syncDailyActivityGoalsToWatch(){if(!window.NativeBridge||typeof window.NativeBridge.updateDailyActivityState!=='function')return;const p={schemaVersion:1,date:localDateValue(),goals:dailyActivityGoals(),metrics:getDailyActivityMetrics(),source:'meu-treino-app',updatedAt:Date.now()},raw=JSON.stringify(p);if(window.__meuTreinoDailyActivitySyncSignature===raw)return;window.__meuTreinoDailyActivitySyncSignature=raw;try{window.NativeBridge.updateDailyActivityState(raw);}catch(e){console.warn('Falha ao sincronizar metas diárias com o relógio.',e);window.__meuTreinoDailyActivitySyncSignature='';}}
+function syncDailyActivityGoalsToWatch(){syncDailyGoalsCompletionHistory();if(!window.NativeBridge||typeof window.NativeBridge.updateDailyActivityState!=='function')return;const p={schemaVersion:1,date:localDateValue(),goals:dailyActivityGoals(),metrics:getDailyActivityMetrics(),source:'meu-treino-app',updatedAt:Date.now()},raw=JSON.stringify(p);if(window.__meuTreinoDailyActivitySyncSignature===raw)return;window.__meuTreinoDailyActivitySyncSignature=raw;try{window.NativeBridge.updateDailyActivityState(raw);}catch(e){console.warn('Falha ao sincronizar metas diárias com o relógio.',e);window.__meuTreinoDailyActivitySyncSignature='';}}
 function openDailyActivityGoalsModal(){const g=dailyActivityGoals(),modal=document.createElement('div');modal.className='app-modal app-dialog-overlay daily-activity-goals-modal';modal.innerHTML=`<section class="modal-sheet app-dialog-sheet daily-activity-goals-sheet" role="dialog" aria-modal="true" aria-label="Editar metas diárias"><div class="modal-head"><div><small>ACOMPANHAMENTO DIÁRIO</small><h2>Definir metas</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div><p class="app-dialog-message">Escolha o que deseja alcançar diariamente. Você poderá alterar essas metas quando quiser.</p><div class="daily-activity-goal-fields"><label for="dailyGoalSteps"><span>Passos por dia</span><div><input id="dailyGoalSteps" type="number" min="100" max="100000" step="100" inputmode="numeric" value="${g.steps}"><small>passos</small></div></label><label for="dailyGoalMinutes"><span>Tempo ativo por dia</span><div><input id="dailyGoalMinutes" type="number" min="1" max="1440" step="5" inputmode="numeric" value="${g.activeMinutes}"><small>minutos</small></div></label><label for="dailyGoalCalories"><span>Calorias ativas por dia</span><div><input id="dailyGoalCalories" type="number" min="1" max="20000" step="10" inputmode="numeric" value="${g.activeCalories}"><small>kcal</small></div></label></div><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Cancelar</button><button type="button" class="primary-btn app-dialog-confirm">Salvar metas</button></div></section>`;document.body.append(modal);requestAnimationFrame(()=>modal.classList.add('is-visible'));const close=()=>closeAppDialog(modal);modal.querySelector('.modal-close').onclick=close;modal.querySelector('.app-dialog-cancel').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close();});modal.onkeydown=e=>{if(e.key==='Escape')close();};modal.querySelector('.app-dialog-confirm').onclick=()=>{const steps=Number(modal.querySelector('#dailyGoalSteps').value),activeMinutes=Number(modal.querySelector('#dailyGoalMinutes').value),activeCalories=Number(modal.querySelector('#dailyGoalCalories').value);if(!Number.isInteger(steps)||steps<100||steps>100000||!Number.isInteger(activeMinutes)||activeMinutes<1||activeMinutes>1440||!Number.isInteger(activeCalories)||activeCalories<1||activeCalories>20000){showAppToast('Confira os valores das três metas antes de salvar.','warning');return;}prefs.dailyActivityGoals={steps,activeMinutes,activeCalories};savePrefs();window.__meuTreinoDailyActivitySyncSignature='';close();renderHome();showAppToast('Metas diárias atualizadas.','success');};}
 function requestStepCounterActivation(){
  if(!window.NativeBridge||typeof window.NativeBridge.requestStepCounterPermission!=='function'){showAppToast('A ativação do sensor está disponível na versão Android do Meu Treino.','info');return;}
@@ -995,7 +1018,14 @@ window.handleDailyActivitySnapshot=function(raw){try{const p=typeof raw==='strin
 '.home-daily-goal-ring-content small{font-size:calc(9px * var(--font-scale,1));line-height:1.1;font-weight:900;color:var(--daily-color)}'+
 '.home-daily-goal-metric>strong{font-size:calc(11px * var(--font-scale,1));line-height:1.15;color:var(--txt);font-weight:900}'+
 '.home-daily-goal-target{font-size:calc(9px * var(--font-scale,1));line-height:1.2;color:var(--muted);white-space:normal}'+
-'.home-daily-goals-status{margin:11px 2px 0;font-size:calc(9px * var(--font-scale,1));line-height:1.35;color:var(--muted);text-align:center}'+
+'.home-daily-goals-monthly{margin:13px 1px 0;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}'+
+ '.home-daily-goals-monthly-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:calc(10px * var(--font-scale,1));line-height:1.25}'+
+ '.home-daily-goals-monthly-top strong{color:var(--txt);font-weight:900}'+
+ '.home-daily-goals-monthly-top b{color:var(--accent);font-weight:950;font-variant-numeric:tabular-nums;white-space:nowrap}'+
+ '.home-daily-goals-monthly-track{height:6px;margin-top:8px;overflow:hidden;border-radius:99px;background:var(--panel2)}'+
+ '.home-daily-goals-monthly-track i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .25s ease}'+
+ '.home-daily-goals-monthly p{margin:6px 0 0;color:var(--muted);font-size:calc(9px * var(--font-scale,1));line-height:1.3}'+
+ '.home-daily-goals-status{margin:11px 2px 0;font-size:calc(9px * var(--font-scale,1));line-height:1.35;color:var(--muted);text-align:center}'+
 '.daily-activity-goals-sheet{padding-bottom:calc(19px + env(safe-area-inset-bottom,0px))}'+
 '.daily-activity-goal-fields{display:grid;gap:10px;margin:14px 0 20px}'+
 '.daily-activity-goal-fields label{display:grid;gap:6px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}'+
@@ -1620,6 +1650,7 @@ function finishWorkoutFromWatch(command){
  });
  activityLog=saveResult.records;
  localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+ syncDailyGoalsCompletionHistory();
  exerciseSnapshot.forEach(item=>{
   const series=Array.isArray(item.sets)?item.sets:[];
   checks[item.uid]=(Array.isArray(item.doneSets)?item.doneSets:series.map(row=>Number(row.series)-1))
@@ -3572,6 +3603,7 @@ function openWorkoutFinishDialog(){
   activityLog=saveResult.records;
   if(saveResult.updated)showAppToast('Registro do treino planejado atualizado, sem criar duplicata.','success');
   localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
+  syncDailyGoalsCompletionHistory();
   syncCompletedWorkoutToWatch(nextRecord);
   if(!completed.includes(current.id))completed.push(current.id);
   localStorage.setItem('doneDays',JSON.stringify(completed));workoutStartedAt=null;workoutStopwatchSession=null;persistWorkoutStopwatch();stopWorkoutStopwatchTicker();if(!$('#timer').classList.contains('hidden'))skipTimer();close();
@@ -4948,7 +4980,7 @@ function openDietOptionEditor(mealId){
 
 // --- Conquistas: insígnias colecionáveis calculadas a partir dos registros do Meu Treino ---
 const ACHIEVEMENT_RARITIES={bronze:{label:'Bronze',points:10},silver:{label:'Prata',points:25},gold:{label:'Ouro',points:50},diamond:{label:'Diamante',points:100}};
-const ACHIEVEMENT_CATEGORIES=['Todas','Treinamento','Cardio e atividades','Constância','Alimentação','Evolução pessoal','Explorador','Distância','Versatilidade'];
+const ACHIEVEMENT_CATEGORIES=['Todas','Treinamento','Cardio e atividades','Constância','Alimentação','Evolução pessoal','Metas diárias','Wear OS','Explorador','Distância','Versatilidade'];
 function achievementDateKey(value){
  if(!value)return '';
  const raw=String(value);
@@ -4997,6 +5029,11 @@ function buildAchievementCatalog(){
  })).map(item=>({date:item.date}));
  const cardioEvents=achievementSortedEvents([...cardioWorkoutEvents,...freeEvents]).map(item=>({date:item.date}));
  const activityEvents=achievementSortedEvents([...activityLog,...runLog,...freeActivityLog]).map(item=>({date:item.date}));
+ const watchActivityEvents=achievementSortedEvents(freeActivityLog.filter(row=>row.startedFromWatch===true)).map(item=>({date:item.date}));
+ const watchWorkoutEvents=achievementSortedEvents(activityLog.filter(row=>row.completedOnDevice==='watch')).map(item=>({date:item.date}));
+ const completedGoalDates=syncDailyGoalsCompletionHistory();
+ const completedGoalEvents=achievementSortedEvents(completedGoalDates.map(date=>({date}))).map(item=>({date:item.date}));
+ const completedGoalMonthEvents=dailyGoalsMonthlyCompletionEvents(completedGoalDates);
  const streak=achievementLongestWeeklyStreak(activityEvents);
  const meals=typeof dietConsumptionRecords==='function'?dietConsumptionRecords():[];
  const mealEvents=achievementSortedEvents(meals).map(item=>({date:item.date}));
@@ -5022,6 +5059,10 @@ function buildAchievementCatalog(){
  entries.push(...achievementMilestones({prefix:'weight',category:'Evolução pessoal',title:t=>`${t} registros de peso`,description:t=>`Registre seu peso em ${t} semanas de acompanhamento (sem contar o dado inicial).`,icon:'⚖️',events:weeklyWeights,targets:[2,4,12,24,52],unit:'registros'}));
  entries.push(...achievementMilestones({prefix:'measures',category:'Evolução pessoal',title:t=>t===1?'Primeiras medidas':`${t} registros de medidas`,description:t=>t===1?'Registre suas primeiras medidas corporais.':`Atualize suas medidas corporais em ${t} semanas diferentes.`,icon:'📏',events:measurementEvents,targets:[1,4,12,24,52],unit:'registros'}));
  entries.push(...achievementMilestones({prefix:'workout-variety',category:'Versatilidade',title:t=>`${t} treinos diferentes`,description:t=>`Conclua ${t} planos de treino diferentes da sua programação.`,icon:'🧩',events:workoutVarietyEvents,targets:[3,5],unit:'planos'}));
+ entries.push(...achievementMilestones({prefix:'daily-goal-days',category:'Metas diárias',title:t=>t===1?'Primeiro dia completo':`${t} dias com as 3 metas`,description:t=>t===1?'Atinga passos, tempo ativo e calorias ativas no mesmo dia.':`Atinga as três metas diárias em ${t} dias diferentes.`,icon:'🎯',events:completedGoalEvents,targets:[1,7,25,50,100,250,500],unit:'dias completos'}));
+ entries.push(...achievementMilestones({prefix:'daily-goal-months',category:'Metas diárias',title:t=>t===1?'Desafio mensal concluído':`${t} meses com metas completas`,description:t=>`Atinga as três metas em pelo menos 25 dias dentro de ${t} mês(es).`,icon:'📅',events:completedGoalMonthEvents,targets:[1,3,6,12],unit:'meses'}));
+ entries.push(...achievementMilestones({prefix:'watch-gps-activities',category:'Wear OS',title:t=>t===1?'Primeira atividade no relógio':`${t} atividades pelo relógio`,description:t=>t===1?'Inicie e salve uma atividade monitorada pelo Meu Treino Watch.':`Inicie e salve ${t} atividades monitoradas pelo relógio.`,icon:'⌚',events:watchActivityEvents,targets:[1,5,10,25],unit:'atividades'}));
+ entries.push(...achievementMilestones({prefix:'watch-workouts',category:'Wear OS',title:t=>t===1?'Primeiro treino no relógio':`${t} treinos concluídos no relógio`,description:t=>t===1?'Conclua e sincronize seu primeiro treino pelo Meu Treino Watch.':`Conclua e sincronize ${t} treinos pelo relógio.`,icon:'🏋️',events:watchWorkoutEvents,targets:[1,5,10,25],unit:'treinos'}));
  const profileReady=typeof isDietProfileComplete==='function'&&isDietProfileComplete();
  const explorer=[
   {id:'explorer-profile',title:'Perfil completo',description:'Preencha e salve os dados essenciais do seu Perfil.',icon:'🪪',done:profileReady,date:localDateValue()},
@@ -5034,6 +5075,8 @@ function buildAchievementCatalog(){
   {id:'explorer-food-stock',title:'Despensa diversificada',description:'Cadastre cinco ou mais alimentos personalizados no seu catálogo.',icon:'🥦',done:Array.isArray(DIET_CUSTOM_FOODS)&&DIET_CUSTOM_FOODS.length>=5,date:localDateValue()}
  ];
  explorer.forEach((item,index)=>{const rarity=achievementRarity(index,explorer.length);entries.push({...item,category:'Explorador',rarity,points:ACHIEVEMENT_RARITIES[rarity].points,current:item.done?1:0,target:1,progressText:item.done?'Concluído':'Aguardando',unlockedAt:item.done?item.date:null});});
+ const stepSensor=safeRead('dailyStepCounterStatusV1',null)||{},stepSensorReady=!!(stepSensor.available&&(stepSensor.active||Number(stepSensor.lastReadingAt)>0||Number(stepSensor.dailySteps)>0));
+ entries.push({id:'step-sensor-activated',category:'Metas diárias',title:'Passos conectados',description:'Ative o sensor de passos do celular e registre sua primeira leitura.',icon:'👣',rarity:'bronze',points:ACHIEVEMENT_RARITIES.bronze.points,current:stepSensorReady?1:0,target:1,progressText:stepSensorReady?'Concluído':'Aguardando',unlockedAt:stepSensorReady?achievementDateKey(stepSensor.updatedAt?new Date(Number(stepSensor.updatedAt)).toISOString():localDateValue()):null});
  const distanceMilestoneEvents=distanceMilestones.map(item=>({date:item.achievedAt})).filter(item=>item.date);
  [10,50,100,250,500,1000].forEach((target,index)=>{const rarity=achievementRarity(index,6),milestone=distanceMilestones[index]||(()=>{let cumulative=0,achievedAt=null;for(const item of distanceRows){cumulative+=Number(item.row.distanceKm)||0;if(cumulative>=target){achievedAt=item.date;break;}}return {target,achievedAt};})();entries.push({id:`distance-${target}`,category:'Distância',title:`${target} km acumulados`,description:`Some ${target} km em corridas e atividades livres registradas.`,icon:'🛣️',rarity,points:ACHIEVEMENT_RARITIES[rarity].points,current:totalDistance,target,progressText:`${Math.min(totalDistance,target).toLocaleString('pt-BR',{maximumFractionDigits:1})} de ${target} km`,unlockedAt:milestone?.achievedAt||null});});
  return entries;
@@ -5052,10 +5095,10 @@ function syncAchievementUnlocks(showNotice=false){
  return catalog.map(item=>({...item,unlocked:!!unlocks[item.id],unlockedAt:unlocks[item.id]?.unlockedAt||item.unlockedAt||null}));
 }
 function syncAchievementCompletionBadge(items){
- const key='achievementCompletionBadgeV1',saved=safeRead(key,null),allUnlocked=items.length===60&&items.every(item=>item.unlocked);
- if(allUnlocked&&!saved){localStorage.setItem(key,JSON.stringify({unlockedAt:localDateValue()}));setTimeout(()=>showAppToast('Insígnia especial desbloqueada: Lenda do Meu Treino!','success'),180);}
- const stored=safeRead(key,null);
- return {unlocked:!!stored,unlockedAt:stored?.unlockedAt||null,current:items.filter(item=>item.unlocked).length,target:60};
+ const key='achievementCompletionBadgeV1',saved=safeRead(key,null),allUnlocked=items.length>0&&items.every(item=>item.unlocked);
+ if(allUnlocked&&!saved){localStorage.setItem(key,JSON.stringify({unlockedAt:localDateValue(),achievementCount:items.length}));setTimeout(()=>showAppToast('Insígnia especial desbloqueada: Lenda do Meu Treino!','success'),180);}
+ const stored=safeRead(key,null),previousCollection=!!stored&&Number(stored.achievementCount||60)<items.length;
+ return {unlocked:!!stored,unlockedAt:stored?.unlockedAt||null,current:items.filter(item=>item.unlocked).length,target:items.length,previousCollection};
 }
 function renderAchievements(activeCategory='Todas',sortMode='default'){
  const items=syncAchievementUnlocks(),unlocked=items.filter(item=>item.unlocked),points=unlocked.reduce((sum,item)=>sum+item.points,0),categories=ACHIEVEMENT_CATEGORIES;
@@ -5081,7 +5124,7 @@ function renderAchievements(activeCategory='Todas',sortMode='default'){
   <label class="achievement-sort-control"><span>Ordenar por situação</span><select id="achievementSort"><option value="default" ${sortMode==='default'?'selected':''}>Ordem original</option><option value="locked" ${sortMode==='locked'?'selected':''}>Bloqueadas primeiro</option><option value="progress" ${sortMode==='progress'?'selected':''}>Em andamento primeiro</option><option value="unlocked" ${sortMode==='unlocked'?'selected':''}>Desbloqueadas primeiro</option></select></label>
   <div class="achievement-collection-heading"><h3>${activeCategory==='Todas'?'Todas as conquistas':escapeHtml(activeCategory)}</h3><span>${visible.filter(item=>item.unlocked).length} desbloqueada(s)</span></div>
   <div class="achievement-grid">${cards||'<div class="workout-history-empty"><strong>Nenhuma conquista nesta categoria.</strong></div>'}</div>
-  <section class="achievement-grand-badge ${completionBadge.unlocked?'is-earned':''}"><div class="achievement-grand-medal" aria-hidden="true">👑</div><div class="achievement-grand-copy"><span class="eyebrow">INSÍGNIA ESPECIAL</span><h3>Lenda do Meu Treino</h3><p>${completionBadge.unlocked?'Você completou todas as 60 conquistas. Esta insígnia especial é sua!':'Desbloqueie as 60 conquistas para receber a insígnia especial.'}</p><div class="achievement-grand-progress"><i style="width:${Math.round(completionBadge.current/completionBadge.target*100)}%"></i></div><small>${completionBadge.unlocked?`Conquistada em ${dateLabel(completionBadge.unlockedAt)}`:`${completionBadge.current} de 60 conquistas`}</small></div></section>
+  <section class="achievement-grand-badge ${completionBadge.unlocked?'is-earned':''}"><div class="achievement-grand-medal" aria-hidden="true">👑</div><div class="achievement-grand-copy"><span class="eyebrow">INSÍGNIA ESPECIAL</span><h3>Lenda do Meu Treino</h3><p>${completionBadge.previousCollection?'Insígnia conquistada na coleção original de 60 conquistas. Complete as novas conquistas para alcançar o total atualizado.':completionBadge.unlocked?`Você completou todas as ${items.length} conquistas. Esta insígnia especial é sua!`:`Desbloqueie as ${items.length} conquistas para receber a insígnia especial.`}</p><div class="achievement-grand-progress"><i style="width:${Math.round(completionBadge.current/completionBadge.target*100)}%"></i></div><small>${completionBadge.unlocked?`Conquistada em ${dateLabel(completionBadge.unlockedAt)}`:`${completionBadge.current} de ${items.length} conquistas`}</small></div></section>
   <p class="note achievement-footnote">As conquistas usam seus registros salvos neste aparelho, incluindo o histórico anterior. Uma insígnia já desbloqueada permanece na sua coleção mesmo se você alterar a programação ou remover registros posteriormente.</p>`;
  const back=$('#achievementsBack');if(back)back.onclick=()=>showMain('progresso');
  extraView.querySelectorAll('[data-achievement-filter]').forEach(button=>button.onclick=()=>renderAchievements(button.dataset.achievementFilter,sortMode));
@@ -5599,7 +5642,8 @@ function settingsSectionIcon(name){
   generator:'<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>',
   appearance:'<path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.6-3.2 1.8 1.8 0 0 1 1.4-2.9H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/>',
   data:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
-  navigation:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="7" cy="6" r="1"/><circle cx="17" cy="12" r="1"/><circle cx="10" cy="18" r="1"/>'
+  navigation:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="7" cy="6" r="1"/><circle cx="17" cy="12" r="1"/><circle cx="10" cy="18" r="1"/>',
+  watch:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 7V3.5h6V7M9 17v3.5h6V17M10 11h4M10 13.5h4"/>'
  };
  return `<span class="settings-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.data}</svg></span>`;
 }
@@ -5624,7 +5668,7 @@ function renderSettings(){
  const footerOrder=[...footerMenus,...FOOTER_MODULES.map(item=>item.view).filter(view=>!footerMenus.includes(view))];
  const footerNavigationContent=`<p class="note">Escolha quais módulos aparecem nos atalhos rápidos. Use as setas para definir a ordem de exibição. Os demais continuam disponíveis no Menu Principal.</p><div class="footer-menu-options">${footerOrder.map(view=>{const item=FOOTER_MODULES.find(entry=>entry.view===view);const selectedIndex=footerMenus.indexOf(view);return `<div class="footer-menu-row"><label class="footer-menu-option"><input type="checkbox" data-footer-view="${item.view}" ${selectedIndex>=0?'checked':''}><span>${item.label}</span></label><div class="footer-menu-reorder"><button type="button" data-footer-move="${item.view}" data-delta="-1" ${selectedIndex<=0?'disabled':''} aria-label="Mover ${item.label} para cima" title="Mover para cima">↑</button><button type="button" data-footer-move="${item.view}" data-delta="1" ${selectedIndex<0||selectedIndex===footerMenus.length-1?'disabled':''} aria-label="Mover ${item.label} para baixo" title="Mover para baixo">↓</button></div></div>`;}).join('')}</div><p class="note">A foto do cabeçalho permanece como acesso direto ao Perfil.</p>`;
   const watchPanel=window.NativeBridge&&typeof window.NativeBridge.checkConnectedWearables==='function'
-   ?settingsPanel('watch','Wear OS',`<div class="setting-row"><div><strong id="watchConnectionTitle">Wear OS</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div><p class="note">Acompanhe treinos e atividades monitoradas, conclua séries e receba avisos de descanso no pulso. Os dados sincronizam quando celular e relógio ficam disponíveis.</p>`)
+   ?settingsPanel('watch','Meu Treino Watch',`<div class="setting-row"><div><strong id="watchConnectionTitle">Wear OS</strong><p id="watchConnectionStatus" role="status">Verifique a conexão com seu relógio Wear OS.</p></div><button class="setting-btn" type="button" id="checkWatchConnection">Verificar</button></div>${inlineMoreDetailsMarkup('watch-more-details','Conecte seu relógio ao Wear OS para acompanhar treinos e atividades monitoradas.', '<p class="note">No relógio, você pode acompanhar o treino do dia, concluir séries, usar o cronômetro de descanso e registrar atividades com GPS pelo celular pareado.</p><p class="note">O botão Verificar consulta a conexão com o relógio. Para sincronizar, mantenha o celular e o relógio pareados e conectados.</p>')}`)
    :'';
  extraView.innerHTML=`<div class="view-heading"><small>PREFERÊNCIAS</small><h2>Perfil e ajustes</h2><p>Seus dados, preferências e atalhos rápidos.</p></div>${settingsPanel('profile','Perfil',displayNameContent+profileIdentityContent+'<div class="profile-body-section"><h3>Dados corporais</h3>'+ (bodyProfileEditing?bodyEditForm:bodySummary) + '</div>')}${settingsPanel('navigation','Atalhos rápidos',footerNavigationContent)}${settingsPanel('appearance','Aparência',appearanceContent)}${watchPanel}${settingsPanel('data','Dados e backup',dataContent)}`;
  updateDriveAccountUI();

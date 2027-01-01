@@ -334,13 +334,12 @@ private fun HomePager(
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(7.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("ATIVIDADES MONITORADAS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Text("Iniciar atividade", fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text("O celular pareado registra o percurso por GPS.", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text("Escolha uma atividade", fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 listOf(
                     "corrida" to "Corrida",
                     "caminhada" to "Caminhada",
@@ -348,29 +347,36 @@ private fun HomePager(
                     "trilha" to "Trilha",
                     "patins" to "Patins"
                 ).forEach { (type, label) ->
-                    Button(
-                        onClick = {
-                            startAfterNotificationPermission {
-                                val startedAt = System.currentTimeMillis()
-                                onResumeActivity()
-                                WatchStateStore.setLocalActivity(context, WatchActivitySession(true, type, startedAt, null))
-                                TrainingSessionService.sync(context)
-                                WearCommandSender.send(
-                                    context,
-                                    JSONObject().put("action", "start_gps_activity")
-                                        .put("activityType", type)
-                                        .put("startedAtMs", startedAt)
-                                ).addOnFailureListener {
-                                    WatchStateStore.clearLocalActivity(context)
-                                    TrainingSessionService.stop(context)
-                                    Toast.makeText(context, "Não foi possível iniciar o GPS no celular. Verifique a conexão.", Toast.LENGTH_LONG).show()
+                    WatchInfoCard {
+                        Text(label, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Button(
+                            onClick = {
+                                startAfterNotificationPermission {
+                                    val startedAt = System.currentTimeMillis()
+                                    onResumeActivity()
+                                    WatchStateStore.setLocalActivity(context, WatchActivitySession(true, type, startedAt, null))
+                                    TrainingSessionService.sync(context)
+                                    WearCommandSender.send(
+                                        context,
+                                        JSONObject().put("action", "start_gps_activity")
+                                            .put("activityType", type)
+                                            .put("startedAtMs", startedAt)
+                                    ).addOnFailureListener {
+                                        WatchStateStore.clearLocalActivity(context)
+                                        TrainingSessionService.stop(context)
+                                        Toast.makeText(context, "Não foi possível iniciar o GPS no celular. Verifique a conexão.", Toast.LENGTH_LONG).show()
+                                    }
                                 }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(label, fontSize = 11.sp) }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) { Text("Iniciar atividade", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    }
                 }
-                Text("GPS e distância registrados pelo celular pareado.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("O GPS e a distância são registrados pelo celular pareado.", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
     }
@@ -1475,7 +1481,8 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
                     WearCommandSender.send(context, JSONObject().put("action", "finish_gps_activity"))
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Concluir atividade", fontSize = 11.sp) }
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White)
+            ) { Text("Concluir atividade", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = {
@@ -1484,7 +1491,8 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
                     WatchStateStore.clearLocalActivity(context)
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Descartar", fontSize = 10.sp) }
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White)
+            ) { Text("Descartar", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
         } else {
             Text("Atividade concluída", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
