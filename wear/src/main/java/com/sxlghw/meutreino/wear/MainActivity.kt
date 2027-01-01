@@ -1480,7 +1480,7 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
                     TrainingSessionService.stop(context)
                     WearCommandSender.send(context, JSONObject().put("action", "finish_gps_activity"))
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White)
             ) { Text("Concluir atividade", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             Spacer(Modifier.height(4.dp))
@@ -1490,7 +1490,7 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
                     TrainingSessionService.stop(context)
                     WatchStateStore.clearLocalActivity(context)
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White)
             ) { Text("Descartar", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
         } else {
