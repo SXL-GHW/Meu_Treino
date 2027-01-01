@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -135,7 +137,7 @@ private fun MeuTreinoWatchApp() {
         androidx.compose.foundation.layout.Box(
             Modifier.fillMaxSize().background(background).padding(horizontal = 8.dp, vertical = 10.dp)
         ) {
-            var showHomeForActiveSession by remember { mutableStateOf(false) }
+            var showHomeForActiveSession by remember { mutableStateOf(true) }
             LaunchedEffect(activeWorkout?.active, activeActivity?.active) {
                 if (activeWorkout?.active != true && activeActivity?.active != true) {
                     showHomeForActiveSession = false
@@ -233,7 +235,13 @@ private fun HomePager(
     }
     HorizontalPager(
         state = pager,
-        modifier = Modifier.fillMaxSize().swipeRightToBack(handleHomeBack)
+        modifier = Modifier.fillMaxSize()
+            .swipeRightToBack(handleHomeBack)
+            .swipeLeftToExit {
+                if (pager.currentPage == 0) {
+                    (context as? android.app.Activity)?.finishAndRemoveTask()
+                }
+            }
     ) { page ->
         if (page == 0) {
             Column(
@@ -301,6 +309,7 @@ private fun HomePager(
                                             restRemainingSeconds = 0,
                                             awaitingExerciseStart = true
                                         )
+                                        onResumeWorkout()
                                         WatchStateStore.setLocalWorkout(context, session)
                                         TrainingSessionService.sync(context)
                                     }
@@ -336,6 +345,7 @@ private fun HomePager(
                         onClick = {
                             startAfterNotificationPermission {
                                 val startedAt = System.currentTimeMillis()
+                                onResumeActivity()
                                 WatchStateStore.setLocalActivity(context, WatchActivitySession(true, type, startedAt, null))
                                 TrainingSessionService.sync(context)
                                 WearCommandSender.send(
@@ -398,116 +408,130 @@ private fun WorkoutExerciseListScreen(
             val isSelected = index == session.exerciseIndex && !isComplete
             val cardShape = RoundedCornerShape(36.dp)
 
-            Column(
-                modifier = Modifier.fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
-                    .clip(cardShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.42f else 0.22f),
-                        cardShape
-                    )
-                    .padding(horizontal = 18.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                horizontalAlignment = Alignment.CenterHorizontally
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    (index + 1).toString() + "/" + session.items.size.toString(),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-
-                Text(
-                    exercise.name,
-                    fontSize = 21.sp,
-                    lineHeight = 25.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isComplete) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 3
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(exercise.series) { setIndex ->
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 3.dp)
-                                .size(11.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (setIndex in exercise.doneSets) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceContainerHigh
-                                )
-                                .border(
-                                    1.dp,
-                                    if (setIndex in exercise.doneSets) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
-                                    CircleShape
-                                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(0.88f)
+                        .widthIn(max = 156.dp)
+                        .height(158.dp)
+                        .clip(cardShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.42f else 0.22f),
+                            cardShape
                         )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier.fillMaxWidth()
-                        .height(54.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            if (isComplete) MaterialTheme.colorScheme.surfaceContainerHigh
-                            else MaterialTheme.colorScheme.primary
-                        )
-                        .clickable(enabled = !isComplete) {
-                            val current = WatchStateStore.state.value.workout ?: session
-                            val currentExercise = current.items.getOrNull(index) ?: return@clickable
-                            val firstPending = (0 until currentExercise.series)
-                                .firstOrNull { it !in currentExercise.doneSets }
-                                ?: return@clickable
-                            val startedAt = System.currentTimeMillis()
-                            val updatedExercise = if (currentExercise.kind == "cardio") {
-                                currentExercise.copy(
-                                    cardioStartedAtMs = currentExercise.cardioStartedAtMs ?: startedAt
-                                )
-                            } else currentExercise
-                            val updatedItems = current.items.toMutableList().also { it[index] = updatedExercise }
-                            WatchStateStore.setLocalWorkout(
-                                context,
-                                current.copy(
-                                    items = updatedItems,
-                                    exerciseIndex = index,
-                                    awaitingExerciseStart = false,
-                                    activeSetIndex = firstPending,
-                                    activeSetReps = if (updatedExercise.kind == "cardio") null else if (current.exerciseIndex == index)
-                                        current.activeSetReps ?: updatedExercise.reps
-                                    else updatedExercise.reps,
-                                    activeSetLoad = if (updatedExercise.kind == "cardio") null else if (current.exerciseIndex == index)
-                                        current.activeSetLoad ?: updatedExercise.load
-                                    else updatedExercise.load,
-                                    restEndAtMs = null,
-                                    restPaused = false,
-                                    restRemainingSeconds = 0
-                                )
-                            )
-                            TrainingSessionService.sync(context)
-                        },
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        if (isComplete) "Concluído"
-                        else if (exercise.kind == "cardio" && exercise.cardioStartedAtMs != null) "Continuar exercício"
-                        else "Iniciar exercício",
-                        fontSize = 12.sp,
+                        (index + 1).toString() + "/" + session.items.size.toString(),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+
+                    Text(
+                        exercise.name,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = if (exercise.name.length > 25) 16.sp else 18.sp,
+                        lineHeight = 19.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isComplete) MaterialTheme.colorScheme.onSurfaceVariant
-                            else MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(exercise.series) { setIndex ->
+                            Box(
+                                modifier = Modifier
+                                    .padding(horizontal = 3.dp)
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (setIndex in exercise.doneSets) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (setIndex in exercise.doneSets) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f),
+                                        CircleShape
+                                    )
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                if (isComplete) MaterialTheme.colorScheme.surfaceContainerHigh
+                                else MaterialTheme.colorScheme.primary
+                            )
+                            .clickable(enabled = !isComplete) {
+                                val current = WatchStateStore.state.value.workout ?: session
+                                val currentExercise = current.items.getOrNull(index) ?: return@clickable
+                                val firstPending = (0 until currentExercise.series)
+                                    .firstOrNull { it !in currentExercise.doneSets }
+                                    ?: return@clickable
+                                val startedAt = System.currentTimeMillis()
+                                val updatedExercise = if (currentExercise.kind == "cardio") {
+                                    currentExercise.copy(
+                                        cardioStartedAtMs = currentExercise.cardioStartedAtMs ?: startedAt
+                                    )
+                                } else currentExercise
+                                val updatedItems = current.items.toMutableList().also { it[index] = updatedExercise }
+                                WatchStateStore.setLocalWorkout(
+                                    context,
+                                    current.copy(
+                                        items = updatedItems,
+                                        exerciseIndex = index,
+                                        awaitingExerciseStart = false,
+                                        activeSetIndex = firstPending,
+                                        activeSetReps = if (updatedExercise.kind == "cardio") null else if (current.exerciseIndex == index)
+                                            current.activeSetReps ?: updatedExercise.reps
+                                        else updatedExercise.reps,
+                                        activeSetLoad = if (updatedExercise.kind == "cardio") null else if (current.exerciseIndex == index)
+                                            current.activeSetLoad ?: updatedExercise.load
+                                        else updatedExercise.load,
+                                        restEndAtMs = null,
+                                        restPaused = false,
+                                        restRemainingSeconds = 0
+                                    )
+                                )
+                                TrainingSessionService.sync(context)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (isComplete) "Concluído"
+                            else if (exercise.kind == "cardio" && exercise.cardioStartedAtMs != null) "Continuar exercício"
+                            else "Iniciar exercício",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isComplete) MaterialTheme.colorScheme.onSurfaceVariant
+                                else MaterialTheme.colorScheme.onPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -610,21 +634,6 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession, onNavigateBack: () -
     val restRemaining = session.restEndAtMs
         ?.let { ((it - now).coerceAtLeast(0L) / 1000L).toInt() }
         ?: if (session.restPaused) session.restRemainingSeconds else 0
-    LaunchedEffect(session.workoutId, session.restEndAtMs, session.restPaused, restRemaining) {
-        val expectedEnd = session.restEndAtMs
-        if (expectedEnd != null && !session.restPaused && restRemaining <= 0) {
-            val current = WatchStateStore.state.value.workout ?: session
-            if (current.restEndAtMs == expectedEnd && !current.restPaused) {
-                WatchStateStore.setLocalWorkout(context, current.copy(
-                    restEndAtMs = null,
-                    restPaused = false,
-                    restRemainingSeconds = 0,
-                    awaitingExerciseStart = false
-                ))
-                TrainingSessionService.sync(context)
-            }
-        }
-    }
     val nextSet = session.activeSetIndex
         ?.takeIf { it in 0 until item.series && it !in item.doneSets }
         ?: (0 until item.series).firstOrNull { it !in item.doneSets }
@@ -1003,10 +1012,9 @@ private fun ExerciseSetScreen(
         if (nextSet != null) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .widthIn(max = 176.dp)
-                    .padding(horizontal = 18.dp)
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .width(136.dp)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(22.dp))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onCompleteSet),
                 contentAlignment = Alignment.Center
@@ -1267,11 +1275,10 @@ private fun RestTimerScreen(
 
         Box(
             modifier = Modifier.align(Alignment.BottomCenter)
-                .widthIn(max = 176.dp)
-                .padding(horizontal = 18.dp)
+                .width(136.dp)
                 .padding(bottom = 0.dp)
-                .height(40.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onSkip),
             contentAlignment = Alignment.Center
@@ -1400,6 +1407,27 @@ private fun WatchBrandMark(modifier: Modifier = Modifier) {
         drawLine(accent, Offset(size.width * 0.49f, size.height * 0.08f), Offset(size.width * 0.55f, size.height * 0.92f), stroke, cap)
         drawLine(accent, Offset(size.width * 0.55f, size.height * 0.92f), Offset(size.width * 0.61f, midY), stroke, cap)
         drawLine(accent, Offset(size.width * 0.61f, midY), Offset(size.width * 0.70f, midY), stroke, cap)
+    }
+}
+
+private fun Modifier.swipeLeftToExit(onExit: () -> Unit): Modifier = pointerInput(onExit) {
+    val thresholdPx = 72.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var triggered = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!triggered && change.pressed) {
+                val deltaX = change.position.x - down.position.x
+                val deltaY = change.position.y - down.position.y
+                if (deltaX <= -thresholdPx && abs(deltaY) <= thresholdPx) {
+                    triggered = true
+                    change.consume()
+                    onExit()
+                }
+            }
+        } while (event.changes.any { it.id == down.id && it.pressed })
     }
 }
 
