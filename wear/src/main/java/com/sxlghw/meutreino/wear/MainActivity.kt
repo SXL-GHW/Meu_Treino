@@ -392,11 +392,11 @@ private fun WorkoutExerciseListScreen(
             val doneCount = exercise.doneSets.distinct().size
             val isComplete = doneCount >= exercise.series
             val isSelected = index == session.exerciseIndex && !isComplete
-            val cardShape = RoundedCornerShape(40.dp)
+            val cardShape = CircleShape
 
             Column(
                 modifier = Modifier.fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 9.dp)
+                    .padding(horizontal = 18.dp, vertical = 18.dp)
                     .clip(cardShape)
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .border(
@@ -404,7 +404,7 @@ private fun WorkoutExerciseListScreen(
                         MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.42f else 0.22f),
                         cardShape
                     )
-                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                    .padding(horizontal = 30.dp, vertical = 26.dp),
                 verticalArrangement = Arrangement.SpaceEvenly,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -938,7 +938,7 @@ private fun ExerciseSetScreen(
         Column(
             modifier = Modifier.fillMaxSize()
                 .padding(horizontal = 9.dp, vertical = 7.dp)
-                .padding(bottom = 56.dp),
+                .padding(bottom = 44.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -999,17 +999,17 @@ private fun ExerciseSetScreen(
         if (nextSet != null) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.92f)
-                    .widthIn(max = 280.dp)
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .fillMaxWidth(0.82f)
+                    .widthIn(max = 236.dp)
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(22.dp))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onCompleteSet),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (isCardio) "Concluir cardio" else "Concluir série",
-                    fontSize = 12.sp,
+                    "Concluir",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
@@ -1125,12 +1125,12 @@ private fun WatchValueWheel(
         Text(label, fontSize = 7.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().height(150.dp),
+            modifier = Modifier.fillMaxWidth().height(158.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             items(values.size) { optionIndex ->
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(29.dp)
+                    modifier = Modifier.fillMaxWidth().height(34.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(
                             if (optionIndex == selectedIndex) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
@@ -1141,7 +1141,7 @@ private fun WatchValueWheel(
                 ) {
                     Text(
                         values[optionIndex],
-                        fontSize = if (optionIndex == selectedIndex) 11.sp else 9.sp,
+                        fontSize = if (optionIndex == selectedIndex) 15.sp else 12.sp,
                         fontWeight = if (optionIndex == selectedIndex) FontWeight.Bold else FontWeight.Normal,
                         color = if (optionIndex == selectedIndex) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1205,7 +1205,7 @@ private fun RestTimerScreen(
         Column(
             modifier = Modifier.fillMaxSize()
                 .padding(horizontal = 5.dp, vertical = 8.dp)
-                .padding(bottom = 56.dp),
+                .padding(bottom = 44.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -1263,18 +1263,18 @@ private fun RestTimerScreen(
 
         Box(
             modifier = Modifier.align(Alignment.BottomCenter)
-                .fillMaxWidth(0.94f)
-                .widthIn(max = 276.dp)
+                .fillMaxWidth(0.82f)
+                .widthIn(max = 236.dp)
                 .padding(bottom = 0.dp)
-                .height(56.dp)
-                .clip(RoundedCornerShape(28.dp))
+                .height(42.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onSkip),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                "Pular descanso",
-                fontSize = 12.sp,
+                "Pular",
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary
             )
