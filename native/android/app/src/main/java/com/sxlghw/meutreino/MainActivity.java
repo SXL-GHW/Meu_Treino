@@ -45,6 +45,51 @@ public class MainActivity extends BridgeActivity {
         super.onDestroy();
     }
 
+    public static final int GPS_PERMISSION_REQUEST_CODE = 7413;
+
+    public void dispatchGpsPermissionResult(boolean granted, String message) {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("granted", granted);
+            if (message != null) result.put("message", message);
+        } catch (Exception ignored) { }
+        String payload = JSONObject.quote(result.toString());
+        Bridge currentBridge = getBridge();
+        if (currentBridge != null) {
+            currentBridge.getWebView().evaluateJavascript(
+                "if(typeof window.handleGpsPermissionResult==='function'){window.handleGpsPermissionResult(" + payload + ");}",
+                null
+            );
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != GPS_PERMISSION_REQUEST_CODE) return;
+        boolean preciseGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.ACCESS_FINE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        dispatchGpsPermissionResult(
+            preciseGranted,
+            preciseGranted ? null : "O monitoramento precisa da permissão de localização precisa. Ative a opção de localização exata nas permissões do Meu Treino."
+        );
+    }
+
+    public static void dispatchGpsTrackingUpdate(android.content.Context context, String json) {
+        MainActivity activity = activeActivity.get();
+        if (activity == null) return;
+        final String payload = JSONObject.quote(json == null ? "{\"status\":\"none\"}" : json);
+        activity.runOnUiThread(() -> {
+            Bridge currentBridge = activity.getBridge();
+            if (currentBridge == null) return;
+            currentBridge.getWebView().evaluateJavascript(
+                "if(typeof window.handleGpsTrackingUpdate==='function'){window.handleGpsTrackingUpdate(" + payload + ");}",
+                null
+            );
+        });
+    }
+
     public static void dispatchPendingCommands(android.content.Context context) {
         MainActivity activity = activeActivity.get();
         if (activity != null) activity.scheduleCommandDelivery(100);
