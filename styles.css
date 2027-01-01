@@ -7351,3 +7351,43 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 
 /* Build 67 — ação de reinício em largura total, com o mesmo padrão de descarte. */
 .workout-restart-btn{display:block;width:100%;min-height:44px;margin:8px 0 0;padding:11px 15px;border:0;border-radius:12px;background:var(--danger,#b3261e);color:#fff;font-weight:900;text-align:center}
+
+
+/* Monitoramento GPS nativo — separação entre registro manual e atividade monitorada. */
+.activity-cta-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 0 14px;}
+.activity-cta-row .activity-open-entry,.activity-cta-row .gps-activity-open-entry{width:100%!important;min-width:0!important;min-height:58px!important;margin:0!important;padding:10px 11px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important;border-radius:13px!important;font-size:calc(12px * var(--font-scale,1))!important;font-weight:900!important;}
+.activity-cta-row .gps-activity-open-entry{background:var(--panel)!important;color:var(--txt)!important;border:1px solid var(--accent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent)!important;}
+.gps-activity-card{display:flex;flex-direction:column;gap:13px;margin:0 0 14px!important;padding:15px!important;border-color:var(--accent)!important;}
+.gps-activity-card.is-running{background:color-mix(in srgb,var(--accent) 7%,var(--panel));}
+.gps-activity-card.is-paused{background:color-mix(in srgb,var(--warn,var(--accent)) 7%,var(--panel));}
+.gps-activity-card.is-finished{background:color-mix(in srgb,var(--accent) 10%,var(--panel));}
+.gps-activity-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.gps-activity-card-head h3{margin:3px 0 0;font-size:calc(16px * var(--font-scale,1));}
+.gps-live-indicator{flex:0 0 auto;padding:5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:calc(10px * var(--font-scale,1));font-weight:850;}
+.gps-activity-time{display:block;text-align:center;color:var(--accent);font-size:clamp(32px,9vw,46px);font-weight:950;line-height:1.05;letter-spacing:.04em;font-variant-numeric:tabular-nums;}
+.gps-activity-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.gps-activity-metrics>div{min-width:0;padding:10px 6px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);text-align:center;}
+.gps-activity-metrics b{display:block;color:var(--txt);font-size:calc(13px * var(--font-scale,1));font-weight:900;overflow-wrap:anywhere;}
+.gps-activity-metrics small{display:block;margin-top:4px;color:var(--muted);font-size:calc(9px * var(--font-scale,1));}
+.gps-activity-signal{display:block;color:var(--muted);font-size:calc(11px * var(--font-scale,1));text-align:center;}
+.gps-activity-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.gps-activity-controls button{min-width:0;min-height:42px;margin:0!important;}
+.gps-activity-controls .gps-discard-button{grid-column:1/-1;color:var(--muted)!important;}
+.gps-activity-picker-sheet{max-height:min(88vh,760px)!important;overflow-y:auto!important;}
+.gps-picker-intro{margin:0 0 12px!important;}
+.gps-activity-choice-list{display:grid;gap:8px;margin:10px 0 14px;}
+.gps-activity-choice{width:100%;min-height:65px;display:grid;grid-template-columns:42px minmax(0,1fr) 24px;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);color:var(--txt);text-align:left;}
+.gps-activity-choice.is-selected{border-color:var(--accent);background:var(--accent-soft);}
+.gps-activity-choice-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--panel);color:var(--accent);font-size:22px;font-weight:900;}
+.gps-activity-choice b,.gps-activity-choice small{display:block;}
+.gps-activity-choice b{font-size:calc(13px * var(--font-scale,1));}
+.gps-activity-choice small{margin-top:3px;color:var(--muted);font-size:calc(10px * var(--font-scale,1));}
+.gps-choice-check{opacity:0;color:var(--accent);font-weight:950;text-align:center;}
+.gps-activity-choice.is-selected .gps-choice-check{opacity:1;}
+.gps-picker-start{width:100%;min-height:46px;}
+.gps-picker-permission-note{margin:10px 0 0!important;font-size:calc(10px * var(--font-scale,1));}
+@media(max-width:380px){
+ .activity-cta-row{gap:7px;}
+ .activity-cta-row .activity-open-entry,.activity-cta-row .gps-activity-open-entry{font-size:calc(11px * var(--font-scale,1))!important;padding:9px 7px!important;}
+ .gps-activity-metrics b{font-size:calc(11px * var(--font-scale,1));}
+}
