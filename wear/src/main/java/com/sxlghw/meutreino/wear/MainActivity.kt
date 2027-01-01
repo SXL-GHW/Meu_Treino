@@ -406,12 +406,12 @@ private fun WorkoutExerciseListScreen(
                 }
             }
 
-            items(session.items.size) { index ->
+            items(session.items.size, key = { index -> session.items[index].uid }) { index ->
                 val exercise = session.items[index]
                 val doneCount = exercise.doneSets.distinct().size
                 val isComplete = doneCount >= exercise.series
                 val isSelected = index == session.exerciseIndex && !isComplete
-                val cardShape = RoundedCornerShape(25.dp)
+                val cardShape = RoundedCornerShape(28.dp)
 
                 Column(
                     modifier = Modifier
@@ -514,8 +514,8 @@ private fun WorkoutExerciseListScreen(
                                         exerciseIndex = index,
                                         awaitingExerciseStart = false,
                                         activeSetIndex = firstPending,
-                                        activeSetReps = currentExercise.reps,
-                                        activeSetLoad = currentExercise.load,
+                                        activeSetReps = if (current.exerciseIndex == index) current.activeSetReps ?: currentExercise.reps else currentExercise.reps,
+                                        activeSetLoad = if (current.exerciseIndex == index) current.activeSetLoad ?: currentExercise.load else currentExercise.load,
                                         restEndAtMs = null,
                                         restPaused = false,
                                         restRemainingSeconds = 0
