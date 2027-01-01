@@ -95,7 +95,7 @@ const gpsPermissions = [
 ];
 for (const permission of gpsPermissions) {
   if (!manifest.includes(`android:name="${permission}"`)) {
-    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />\\n    <application`);
+    manifest = manifest.replace('<application', `    <uses-permission android:name="${permission}" />\n    <application`);
   }
 }
 if (!manifest.includes('android:name=".LocationTrackingService"')) {
