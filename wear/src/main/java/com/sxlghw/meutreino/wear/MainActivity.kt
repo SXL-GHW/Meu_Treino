@@ -235,6 +235,7 @@ private fun HomePager(
     }
     HorizontalPager(
         state = pager,
+        userScrollEnabled = activeWorkout == null,
         modifier = Modifier.fillMaxSize()
             .swipeRightToBack(handleHomeBack)
             .swipeLeftToExit {
@@ -414,8 +415,8 @@ private fun WorkoutExerciseListScreen(
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth(0.88f)
-                        .widthIn(max = 156.dp)
+                        .fillMaxWidth(0.84f)
+                        .widthIn(max = 250.dp)
                         .height(158.dp)
                         .clip(cardShape)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -424,7 +425,7 @@ private fun WorkoutExerciseListScreen(
                             MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.42f else 0.22f),
                             cardShape
                         )
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -477,7 +478,7 @@ private fun WorkoutExerciseListScreen(
 
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .width(184.dp)
                             .height(44.dp)
                             .clip(RoundedCornerShape(22.dp))
                             .background(
@@ -523,7 +524,7 @@ private fun WorkoutExerciseListScreen(
                             if (isComplete) "Concluído"
                             else if (exercise.kind == "cardio" && exercise.cardioStartedAtMs != null) "Continuar exercício"
                             else "Iniciar exercício",
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isComplete) MaterialTheme.colorScheme.onSurfaceVariant
                                 else MaterialTheme.colorScheme.onPrimary,
@@ -1012,7 +1013,7 @@ private fun ExerciseSetScreen(
         if (nextSet != null) {
             Box(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .width(136.dp)
+                    .width(176.dp)
                     .height(44.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(MaterialTheme.colorScheme.primary)
@@ -1275,7 +1276,7 @@ private fun RestTimerScreen(
 
         Box(
             modifier = Modifier.align(Alignment.BottomCenter)
-                .width(136.dp)
+                .width(176.dp)
                 .padding(bottom = 0.dp)
                 .height(44.dp)
                 .clip(RoundedCornerShape(22.dp))
