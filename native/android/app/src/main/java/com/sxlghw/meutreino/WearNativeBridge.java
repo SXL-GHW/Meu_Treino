@@ -138,7 +138,7 @@ public final class WearNativeBridge {
     public void startGpsTracking(String activityType) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) {
-            MainActivity activity = activityRef.get();
+            Activity activity = activityRef.get();
             if (activity instanceof MainActivity) {
                 ((MainActivity) activity).dispatchGpsPermissionResult(
                     false, "Permita a localização precisa antes de iniciar o monitoramento."
