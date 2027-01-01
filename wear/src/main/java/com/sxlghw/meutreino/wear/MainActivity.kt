@@ -223,7 +223,7 @@ private fun HomePager(
 
     val pager = rememberPagerState(initialPage = 0, pageCount = { 2 })
     var returnToWorkoutPage by remember { mutableStateOf(false) }
-    val handleHomeBack: () -> Unit = {
+    val handleSystemBack: () -> Unit = {
         if (pager.currentPage > 0) returnToWorkoutPage = true
         else when {
             activeWorkout != null -> onResumeWorkout()
@@ -231,7 +231,14 @@ private fun HomePager(
             else -> (context as? android.app.Activity)?.finish()
         }
     }
-    BackHandler { handleHomeBack() }
+    val handleHomeSwipeRight: () -> Unit = {
+        if (pager.currentPage > 0) {
+            returnToWorkoutPage = true
+        } else {
+            (context as? android.app.Activity)?.finishAndRemoveTask()
+        }
+    }
+    BackHandler { handleSystemBack() }
     LaunchedEffect(returnToWorkoutPage) {
         if (returnToWorkoutPage) {
             pager.scrollToPage(0)
@@ -240,14 +247,9 @@ private fun HomePager(
     }
     HorizontalPager(
         state = pager,
-        userScrollEnabled = activeWorkout == null,
+        userScrollEnabled = true,
         modifier = Modifier.fillMaxSize()
-            .swipeRightToBack(handleHomeBack)
-            .swipeLeftToExit {
-                if (pager.currentPage == 0) {
-                    (context as? android.app.Activity)?.finishAndRemoveTask()
-                }
-            }
+            .swipeRightToBack(handleHomeSwipeRight)
     ) { page ->
         if (page == 0) {
             Column(
