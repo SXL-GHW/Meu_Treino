@@ -1593,7 +1593,11 @@ private fun Modifier.swipeDownToClose(onClose: () -> Unit): Modifier = pointerIn
             if (!triggered && change.pressed) {
                 val deltaX = change.position.x - down.position.x
                 val deltaY = change.position.y - down.position.y
-                if (deltaY >= thresholdPx && abs(deltaX) <= thresholdPx) {
+                if (
+                    down.position.y <= size.height * 0.22f &&
+                    deltaY >= thresholdPx &&
+                    abs(deltaX) <= thresholdPx
+                ) {
                     triggered = true
                     change.consume()
                     onClose()
