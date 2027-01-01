@@ -127,7 +127,7 @@ public final class PrepareAndroidIcons {
         if (maxX >= minX && maxY >= minY) {
             int sourceWidth = maxX - minX + 1;
             int sourceHeight = maxY - minY + 1;
-            int imageSize = (int) Math.round(size * 0.84);
+            int imageSize = (int) Math.round(size * 0.90);
             double scale = Math.min((double) imageSize / sourceWidth, (double) imageSize / sourceHeight);
             int drawWidth = (int) Math.round(sourceWidth * scale);
             int drawHeight = (int) Math.round(sourceHeight * scale);
