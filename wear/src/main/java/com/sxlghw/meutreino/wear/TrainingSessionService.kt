@@ -10,12 +10,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
+import android.os.VibrationAttributes
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
@@ -236,7 +238,20 @@ class TrainingSessionService : Service() {
                 getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
             }
             if (vibrator?.hasVibrator() == true) {
-                vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 180, 90, 180), -1))
+                val effect = VibrationEffect.createWaveform(longArrayOf(0, 260, 120, 260, 120, 420), -1)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val attributes = VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_ALARM)
+                        .build()
+                    vibrator.vibrate(effect, attributes)
+                } else {
+                    @Suppress("DEPRECATION")
+                    val attributes = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .build()
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(effect, attributes)
+                }
             }
         } catch (_: Exception) {
             // A haptic failure must never interrupt the session.
