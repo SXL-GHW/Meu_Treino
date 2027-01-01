@@ -675,11 +675,13 @@ private fun WorkoutMainScreen(session: WatchWorkoutSession, onNavigateBack: () -
             onSaveValues = { firstValue, secondValue ->
                 val current = WatchStateStore.state.value.workout ?: session
                 if (isCardio) {
-                    val currentItem = current.items.getOrNull(index) ?: return@ExerciseSetScreen
-                    val updatedItems = current.items.toMutableList().also {
-                        it[index] = currentItem.copy(cardioDistanceKm = firstValue, cardioEffort = secondValue)
+                    val currentItem = current.items.getOrNull(index)
+                    if (currentItem != null) {
+                        val updatedItems = current.items.toMutableList().also {
+                            it[index] = currentItem.copy(cardioDistanceKm = firstValue, cardioEffort = secondValue)
+                        }
+                        WatchStateStore.setLocalWorkout(context, current.copy(items = updatedItems))
                     }
-                    WatchStateStore.setLocalWorkout(context, current.copy(items = updatedItems))
                 } else {
                     WatchStateStore.setLocalWorkout(context, current.copy(
                         activeSetIndex = nextSet, activeSetReps = firstValue, activeSetLoad = secondValue
@@ -772,7 +774,7 @@ private fun completeSeries(
         val durationSeconds = ((now - (item.cardioStartedAtMs ?: now)).coerceAtLeast(0L) / 1000L).toInt()
         WatchCardioDetails(
             durationSeconds = durationSeconds,
-            durationMinutes = durationSeconds / 60.0,
+            durationMinutes = (durationSeconds / 6).toDouble() / 10.0,
             distanceKm = item.cardioDistanceKm,
             effortField = cardioEffortField(item),
             effortValue = item.cardioEffort
@@ -977,7 +979,7 @@ private fun ExerciseSetScreen(
                     displayedPrimary,
                     Modifier.weight(1f)
                         .heightIn(min = 96.dp)
-                        .clickable(enabled = nextSet != null && if (isCardio) true else !item.bodyweight) {
+                        .clickable(enabled = nextSet != null && (isCardio || !item.bodyweight)) {
                             selectedField = if (isCardio) "distance" else "load"
                         },
                     isPlaceholder = displayedPrimary == "CARGA" || displayedPrimary == "KM"
