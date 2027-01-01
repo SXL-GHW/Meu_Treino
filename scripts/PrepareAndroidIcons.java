@@ -81,6 +81,8 @@ public final class PrepareAndroidIcons {
         Path wearNotificationDir = root.resolve("android/wear/src/main/res/drawable-nodpi");
         Files.createDirectories(wearNotificationDir);
         writePng(wearNotificationDir.resolve("ic_stat_meutreino.png"), renderNotificationIcon(monoIcon, 96));
+        // Android 12+ Wear splash uses a dedicated high-resolution mark, cropped to visible pixels.
+        writePng(wearNotificationDir.resolve("splash_mark.png"), renderWatchSplashMark(appIcon, 512));
 
         System.out.println("Ícones Meu Treino aplicados nas densidades Android.");
         System.out.println("Ícone adaptativo e monocromático Android 13+ configurados.");
@@ -127,7 +129,7 @@ public final class PrepareAndroidIcons {
         if (maxX >= minX && maxY >= minY) {
             int sourceWidth = maxX - minX + 1;
             int sourceHeight = maxY - minY + 1;
-            int imageSize = (int) Math.round(size * 0.90);
+            int imageSize = (int) Math.round(size * 0.97);
             double scale = Math.min((double) imageSize / sourceWidth, (double) imageSize / sourceHeight);
             int drawWidth = (int) Math.round(sourceWidth * scale);
             int drawHeight = (int) Math.round(sourceHeight * scale);
@@ -205,6 +207,38 @@ public final class PrepareAndroidIcons {
         return mark;
     }
 
+    private static BufferedImage renderWatchSplashMark(BufferedImage appIcon, int size) {
+        BufferedImage source = extractSplashMark(appIcon);
+        BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = qualityGraphics(out);
+        int minX = source.getWidth(), minY = source.getHeight();
+        int maxX = -1, maxY = -1;
+        for (int y = 0; y < source.getHeight(); y++) {
+            for (int x = 0; x < source.getWidth(); x++) {
+                if ((source.getRGB(x, y) >>> 24) > 18) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        if (maxX >= minX && maxY >= minY) {
+            int sourceWidth = maxX - minX + 1;
+            int sourceHeight = maxY - minY + 1;
+            int targetSize = (int) Math.round(size * 0.97);
+            double scale = Math.min((double) targetSize / sourceWidth, (double) targetSize / sourceHeight);
+            int drawWidth = (int) Math.round(sourceWidth * scale);
+            int drawHeight = (int) Math.round(sourceHeight * scale);
+            int x = (size - drawWidth) / 2;
+            int y = (size - drawHeight) / 2;
+            g.drawImage(source, x, y, x + drawWidth, y + drawHeight,
+                    minX, minY, maxX + 1, maxY + 1, null);
+        }
+        g.dispose();
+        return out;
+    }
+
     private static BufferedImage renderSplash(BufferedImage source, int width, int height) {
         BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = qualityGraphics(out);
@@ -225,7 +259,7 @@ public final class PrepareAndroidIcons {
             }
         }
 
-        int targetSize = (int) Math.round(Math.min(width * 0.86, height * 1.70));
+        int targetSize = (int) Math.round(Math.min(width * 0.96, height * 1.88));
         if (maxX < minX || maxY < minY) {
             int x = (width - targetSize) / 2;
             int y = (height - targetSize) / 2;
