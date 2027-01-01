@@ -45,6 +45,21 @@ public final class LocationTrackingService extends Service implements LocationLi
         return value == null || value.trim().isEmpty() ? "{\"status\":\"none\"}" : value;
     }
 
+    public static String readStateForUi(Context context) {
+        String value = readState(context);
+        try {
+            JSONObject state = new JSONObject(value);
+            if (!"finished".equals(state.optString("status"))) {
+                JSONArray points = state.optJSONArray("routePoints");
+                state.remove("routePoints");
+                state.put("routePointCount", points == null ? 0 : points.length());
+            }
+            return state.toString();
+        } catch (Exception ignored) {
+            return value;
+        }
+    }
+
     private void saveState() {
         if (session == null) return;
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(SESSION_KEY, session.toString()).apply();
@@ -367,7 +382,6 @@ public final class LocationTrackingService extends Service implements LocationLi
             session.put("lastFixAtMs", now);
             session.put("currentSpeedKmh", currentSpeedKmh);
             session.put("averageSpeedKmh", averageSpeed);
-            session.put("elapsedMs", elapsed);
             session.put("elapsedSeconds", elapsed / 1000L);
             session.put("gpsSignal", "good");
             session.put("gpsMessage", "GPS conectado");
