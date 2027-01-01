@@ -1098,6 +1098,8 @@ window.handleWearConnectionStatus=window.handleWearConnectionStatus||function(ra
 };
 /* Sincronização com o complemento Meu Treino Watch (Android nativo). */
 let watchExerciseIndex=0;
+const watchExerciseThumbnailCache=new Map();
+let watchCatalogSyncSequence=0;
 function watchExerciseSnapshotForDevice(item){
  const uidValue=String(item?.uid||'');
  return {
@@ -1109,16 +1111,55 @@ function watchExerciseSnapshotForDevice(item){
   load:formatLoad(exerciseLoads[uidValue]),
   bodyweight:Boolean(item?.bodyweight),
   restSeconds:isCardioExercise(item)?0:restSeconds(item?.rest),
-  tip:String(item?.tip||'').slice(0,260),
+  tip:String(item?.tip||'').slice(0,600),
   equipment:String(item?.equipment||item?.equipmentGroup||''),
   secondary:String(item?.secondary||''),
   difficulty:String(item?.difficulty||''),
   imageKey:String(item?.imageKey||item?.image||item?.imageName||''),
+  thumbnailBase64:'',
   kind:isCardioExercise(item)?'cardio':String(item?.kind||'strength')
  };
 }
-function syncWorkoutCatalogToWatch(){
+function watchExerciseThumbnail(item){
+ const imageKey=String(item?.imageKey||item?.image||item?.imageName||'');
+ if(!imageKey)return Promise.resolve('');
+ const cacheKey=[imageKey,String(prefs.gender||'')].join(':');
+ if(watchExerciseThumbnailCache.has(cacheKey))return watchExerciseThumbnailCache.get(cacheKey);
+ const promise=new Promise(resolve=>{
+  const img=new Image();
+  let settled=false;
+  const finish=value=>{
+   if(settled)return;
+   settled=true;
+   resolve(value||'');
+  };
+  const timeout=setTimeout(()=>finish(''),3500);
+  img.onload=()=>{
+   try{
+    const targetWidth=120,targetHeight=76;
+    const canvas=document.createElement('canvas');
+    canvas.width=targetWidth;canvas.height=targetHeight;
+    const context=canvas.getContext('2d');
+    if(!context){clearTimeout(timeout);finish('');return;}
+    const scale=Math.max(targetWidth/img.naturalWidth,targetHeight/img.naturalHeight);
+    const sourceWidth=targetWidth/scale,sourceHeight=targetHeight/scale;
+    const sourceX=(img.naturalWidth-sourceWidth)/2,sourceY=(img.naturalHeight-sourceHeight)/2;
+    context.drawImage(img,sourceX,sourceY,sourceWidth,sourceHeight,0,0,targetWidth,targetHeight);
+    const dataUrl=canvas.toDataURL('image/jpeg',0.38);
+    clearTimeout(timeout);
+    finish(dataUrl.slice(dataUrl.indexOf(',')+1));
+   }catch(error){clearTimeout(timeout);finish('');}
+  };
+  img.onerror=()=>{clearTimeout(timeout);finish('');};
+  img.src=imagePath(imageKey);
+  if(img.complete&&img.naturalWidth>0)img.onload();
+ });
+ watchExerciseThumbnailCache.set(cacheKey,promise);
+ return promise;
+}
+async function syncWorkoutCatalogToWatch(){
  if(!window.NativeBridge||typeof window.NativeBridge.updateWorkoutCatalog!=='function')return;
+ const sequence=++watchCatalogSyncSequence;
  try{
   const plannedIds=(Array.isArray(weekSchedule)?weekSchedule:[]).map(value=>String(value??'')).filter(Boolean);
   const seen=new Set();
@@ -1136,12 +1177,26 @@ function syncWorkoutCatalogToWatch(){
    });
   });
   const todayId=String(weekSchedule?.[new Date().getDay()]??'');
+  const imageWorkout=planned.find(workout=>workout.id===todayId)||planned[0];
+  const sourceWorkout=imageWorkout?workouts.find(item=>String(item.id)===imageWorkout.id):null;
+  if(imageWorkout&&sourceWorkout){
+   await Promise.all(imageWorkout.items.map(async(snapshot,index)=>{
+    const sourceItem=sourceWorkout.items?.[index];
+    snapshot.thumbnailBase64=await watchExerciseThumbnail(sourceItem);
+   }));
+  }
+  if(sequence!==watchCatalogSyncSequence)return;
   const payload={schemaVersion:1,updatedAt:Date.now(),todayWorkoutId:todayId,accentColor:String(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#4f8cff'),themeMode:prefs.theme==='light'?'light':'dark',workouts:planned};
-  const json=JSON.stringify(payload);
+  let json=JSON.stringify(payload);
+  if(json.length>90000&&imageWorkout){
+   imageWorkout.items.forEach(item=>{item.thumbnailBase64='';});
+   json=JSON.stringify(payload);
+  }
   if(json.length>90000){
    payload.workouts.forEach(workout=>workout.items.forEach(item=>{item.tip='';item.secondary='';}));
+   json=JSON.stringify(payload);
   }
-  window.NativeBridge.updateWorkoutCatalog(JSON.stringify(payload));
+  window.NativeBridge.updateWorkoutCatalog(json);
  }catch(error){console.warn('Falha ao sincronizar a programação com o relógio.',error);}
 }
 function syncActivityStateToWatch(clearOnWatch=false){
