@@ -639,7 +639,7 @@ private fun ExerciseSetScreen(
         Column(
             modifier = Modifier.fillMaxSize()
                 .padding(horizontal = 9.dp, vertical = 8.dp)
-                .padding(bottom = 68.dp),
+                .padding(bottom = 62.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -698,7 +698,7 @@ private fun ExerciseSetScreen(
                 modifier = Modifier.align(Alignment.BottomCenter)
                     .fillMaxWidth(0.90f)
                     .widthIn(max = 276.dp)
-                    .padding(bottom = 8.dp)
+                    .padding(bottom = 2.dp)
                     .height(60.dp)
                     .clip(RoundedCornerShape(30.dp))
                     .background(MaterialTheme.colorScheme.primary)
@@ -873,7 +873,7 @@ private fun RestTimerScreen(
         Column(
             modifier = Modifier.fillMaxSize()
                 .padding(horizontal = 5.dp, vertical = 8.dp)
-                .padding(bottom = 68.dp),
+                .padding(bottom = 62.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -928,7 +928,7 @@ private fun RestTimerScreen(
         Box(
             modifier = Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth(0.94f).widthIn(max = 276.dp)
-                .padding(bottom = 8.dp)
+                .padding(bottom = 2.dp)
                 .height(60.dp)
                 .clip(RoundedCornerShape(30.dp))
                 .background(MaterialTheme.colorScheme.primary)
