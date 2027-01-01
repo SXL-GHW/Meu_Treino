@@ -124,6 +124,30 @@ jobs:
           echo "Certificado comum e compatível confirmado: $PHONE_CERT"
           test -s "$HOME/.android/debug.keystore"
 
+      - name: Verify Watch APK excludes exercise guide images
+        run: |
+          WATCH_APK="android/wear/build/outputs/apk/debug/wear-debug.apk"
+          if unzip -Z1 "$WATCH_APK" | grep -E '^res/drawable-nodpi-v4/.*\.(webp|jpg|jpeg)
+          zip -qr android-studio-project.zip \
+            android www package.json package-lock.json capacitor.config.json \
+            scripts wear native index.html app.js styles.css manifest.webmanifest assets data ANDROID.md
+
+      - name: Upload APK and Android Studio project
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-treino-android-debug
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/wear/build/outputs/apk/debug/wear-debug.apk
+            android-studio-project.zip
+          if-no-files-found: error
+          retention-days: 14
+; then
+            echo "Imagens de exercícios não devem ser empacotadas no Wear OS."
+            exit 1
+          fi
+          echo "Validado: APK do Watch não contém imagens de guias de exercícios."
+
       - name: Package Android Studio project
         run: |
           zip -qr android-studio-project.zip \
