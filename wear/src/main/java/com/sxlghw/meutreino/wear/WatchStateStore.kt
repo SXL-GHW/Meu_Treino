@@ -15,7 +15,12 @@ data class WatchExercise(
     val bodyweight: Boolean,
     val restSeconds: Int,
     val kind: String,
-    val setRecords: List<WatchSetRecord> = emptyList()
+    val setRecords: List<WatchSetRecord> = emptyList(),
+    val equipment: String = "",
+    val cardioStartedAtMs: Long? = null,
+    val cardioDistanceKm: String = "",
+    val cardioEffort: String = "",
+    val cardioDetails: WatchCardioDetails? = null
 )
 
 data class WatchSetRecord(
@@ -23,6 +28,14 @@ data class WatchSetRecord(
     val reps: String,
     val load: String,
     val bodyweight: Boolean
+)
+
+data class WatchCardioDetails(
+    val durationSeconds: Int,
+    val durationMinutes: Double,
+    val distanceKm: String,
+    val effortField: String,
+    val effortValue: String
 )
 
 data class WatchWorkout(
@@ -241,7 +254,11 @@ object WatchStateStore {
                     .filter { it in 0 until remoteItem.series }
                     .sorted(),
                 setRecords = (remoteItem.setRecords + localItem.setRecords)
-                    .distinctBy { it.setIndex }
+                    .distinctBy { it.setIndex },
+                cardioStartedAtMs = localItem.cardioStartedAtMs ?: remoteItem.cardioStartedAtMs,
+                cardioDistanceKm = localItem.cardioDistanceKm.ifBlank { remoteItem.cardioDistanceKm },
+                cardioEffort = localItem.cardioEffort.ifBlank { remoteItem.cardioEffort },
+                cardioDetails = localItem.cardioDetails ?: remoteItem.cardioDetails
             )
         }
         // Keep the most recently updated list order, but always merge completion data by stable exercise UID.
@@ -355,7 +372,21 @@ object WatchStateStore {
                     bodyweight = item.optBoolean("bodyweight", false),
                     restSeconds = item.optInt("restSeconds", 0).coerceAtLeast(0),
                     kind = item.optString("kind", "strength"),
-                    setRecords = setRecords
+                    setRecords = setRecords,
+                    equipment = item.optString("equipment", ""),
+                    cardioStartedAtMs = if (item.isNull("cardioStartedAtMs")) null
+                        else item.optLong("cardioStartedAtMs").takeIf { it > 0L },
+                    cardioDistanceKm = item.optString("cardioDistanceKm", ""),
+                    cardioEffort = item.optString("cardioEffort", ""),
+                    cardioDetails = item.optJSONObject("cardioDetails")?.let { details ->
+                        WatchCardioDetails(
+                            durationSeconds = details.optInt("durationSeconds", 0).coerceAtLeast(0),
+                            durationMinutes = details.optDouble("durationMinutes", 0.0).coerceAtLeast(0.0),
+                            distanceKm = details.optString("distanceKm", ""),
+                            effortField = details.optString("effortField", ""),
+                            effortValue = details.optString("effortValue", "")
+                        )
+                    }
                 )
             )
         }
@@ -427,6 +458,18 @@ object WatchStateStore {
                     .put("bodyweight", exercise.bodyweight)
                     .put("restSeconds", exercise.restSeconds)
                     .put("kind", exercise.kind)
+                    .put("equipment", exercise.equipment)
+                    .put("cardioStartedAtMs", exercise.cardioStartedAtMs ?: JSONObject.NULL)
+                    .put("cardioDistanceKm", exercise.cardioDistanceKm)
+                    .put("cardioEffort", exercise.cardioEffort)
+                    .put("cardioDetails", exercise.cardioDetails?.let { details ->
+                        JSONObject()
+                            .put("durationSeconds", details.durationSeconds)
+                            .put("durationMinutes", details.durationMinutes)
+                            .put("distanceKm", details.distanceKm)
+                            .put("effortField", details.effortField)
+                            .put("effortValue", details.effortValue)
+                    } ?: JSONObject.NULL)
             )
         }
         return JSONObject()
