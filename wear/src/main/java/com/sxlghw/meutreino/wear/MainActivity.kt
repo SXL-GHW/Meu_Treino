@@ -1583,7 +1583,7 @@ private fun Modifier.swipeUpToDetails(onOpen: () -> Unit): Modifier = pointerInp
 }
 
 private fun Modifier.swipeDownToClose(onClose: () -> Unit): Modifier = pointerInput(onClose) {
-    val thresholdPx = 68.dp.toPx()
+    val thresholdPx = 52.dp.toPx()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         var triggered = false
@@ -1594,7 +1594,7 @@ private fun Modifier.swipeDownToClose(onClose: () -> Unit): Modifier = pointerIn
                 val deltaX = change.position.x - down.position.x
                 val deltaY = change.position.y - down.position.y
                 if (
-                    down.position.y <= size.height * 0.22f &&
+                    down.position.y <= size.height * 0.42f &&
                     deltaY >= thresholdPx &&
                     abs(deltaX) <= thresholdPx
                 ) {
