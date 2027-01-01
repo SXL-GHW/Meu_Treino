@@ -5333,7 +5333,7 @@ function renderActivities(refreshNativeState=true){
  };
  const activityStartButton=extraView.querySelector('#activityStartButton');
  if(activityStartButton)activityStartButton.onclick=()=>{
-  if(!activityStopwatchSession){activityStopwatchSession={startedAtMs:Date.now(),startedDate:localDateValue(),draft:{}};persistActivityStopwatch();renderActivities();startActivityStopwatchTicker();showAppToast('Cronômetro iniciado. Boa atividade!','success');return;}
+  if(!activityStopwatchSession){openActivityDetails();return;}
   if(!activityStopwatchSession.finishedAtMs){activityStopwatchSession.elapsedSeconds=activityStopwatchElapsedSeconds();activityStopwatchSession.finishedAtMs=Date.now();persistActivityStopwatch();stopActivityStopwatchTicker();renderActivities();const modalNow=document.querySelector('.activity-entry-modal');if(modalNow){modalNow.classList.add('is-visible');const elapsed=Math.max(1,Math.round(activityStopwatchElapsedSeconds()/60));modalNow.querySelector('#activityDate').value=activityStopwatchSession.startedDate||localDateValue();modalNow.querySelector('#activityDateText').value=dateInputDisplay(modalNow.querySelector('#activityDate').value);modalNow.querySelector('#activityHours').value=Math.floor(elapsed/60);modalNow.querySelector('#activityMinutes').value=elapsed%60;modalNow.querySelector('#activityType')?.focus();syncActivityMetrics('duration');}return;}
   openActivityDetails();
  };
