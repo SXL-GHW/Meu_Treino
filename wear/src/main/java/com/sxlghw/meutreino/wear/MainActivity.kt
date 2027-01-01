@@ -481,7 +481,7 @@ private fun WorkoutExerciseListScreen(
                                     .clip(CircleShape)
                                     .background(
                                         if (setIndex in exercise.doneSets) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh
                                     )
                             )
                         }
