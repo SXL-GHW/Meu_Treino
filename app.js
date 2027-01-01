@@ -1121,7 +1121,7 @@ function watchExerciseSnapshotForDevice(item){
  };
 }
 function watchExerciseThumbnail(item){
- const imageKey=String(item?.imageKey||item?.image||item?.imageName||'');
+ const imageKey=String(item?.imageKey||item?.image||item?.imageName||'').trim();
  if(!imageKey)return Promise.resolve('');
  const cacheKey=[imageKey,String(prefs.gender||'')].join(':');
  if(watchExerciseThumbnailCache.has(cacheKey))return watchExerciseThumbnailCache.get(cacheKey);
@@ -1133,10 +1133,10 @@ function watchExerciseThumbnail(item){
    settled=true;
    resolve(value||'');
   };
-  const timeout=setTimeout(()=>finish(''),3500);
+  const timeout=setTimeout(()=>finish(''),5000);
   img.onload=()=>{
    try{
-    const targetWidth=120,targetHeight=76;
+    const targetWidth=80,targetHeight=52;
     const canvas=document.createElement('canvas');
     canvas.width=targetWidth;canvas.height=targetHeight;
     const context=canvas.getContext('2d');
@@ -1145,16 +1145,25 @@ function watchExerciseThumbnail(item){
     const sourceWidth=targetWidth/scale,sourceHeight=targetHeight/scale;
     const sourceX=(img.naturalWidth-sourceWidth)/2,sourceY=(img.naturalHeight-sourceHeight)/2;
     context.drawImage(img,sourceX,sourceY,sourceWidth,sourceHeight,0,0,targetWidth,targetHeight);
-    const dataUrl=canvas.toDataURL('image/jpeg',0.38);
+    const dataUrl=canvas.toDataURL('image/jpeg',0.28);
     clearTimeout(timeout);
     finish(dataUrl.slice(dataUrl.indexOf(',')+1));
    }catch(error){clearTimeout(timeout);finish('');}
   };
-  img.onerror=()=>{clearTimeout(timeout);finish('');};
-  img.src=imagePath(imageKey);
+  img.onerror=()=>{
+   clearTimeout(timeout);
+   console.warn('Não foi possível carregar a miniatura do exercício:',imageKey,imagePath(imageKey));
+   finish('');
+  };
+  try{
+   img.src=new URL(imagePath(imageKey),document.baseURI||window.location.href).href;
+  }catch(_){
+   img.src=imagePath(imageKey);
+  }
   if(img.complete&&img.naturalWidth>0)img.onload();
  });
  watchExerciseThumbnailCache.set(cacheKey,promise);
+ promise.then(value=>{if(!value)watchExerciseThumbnailCache.delete(cacheKey);});
  return promise;
 }
 async function syncWorkoutCatalogToWatch(){
@@ -1188,13 +1197,22 @@ async function syncWorkoutCatalogToWatch(){
   if(sequence!==watchCatalogSyncSequence)return;
   const payload={schemaVersion:1,updatedAt:Date.now(),todayWorkoutId:todayId,accentColor:String(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#4f8cff'),themeMode:prefs.theme==='light'?'light':'dark',workouts:planned};
   let json=JSON.stringify(payload);
+  // Preserve today's exercise thumbnails. Shrink secondary-day descriptions before
+  // dropping any visual asset so the Watch always receives the current workout guides.
   if(json.length>90000&&imageWorkout){
-   imageWorkout.items.forEach(item=>{item.thumbnailBase64='';});
+   payload.workouts.filter(workout=>workout.id!==imageWorkout.id).forEach(workout=>{
+    workout.items.forEach(item=>{
+     item.tip=String(item.tip||'').slice(0,100);
+     item.secondary='';
+     item.difficulty='';
+    });
+   });
    json=JSON.stringify(payload);
   }
   if(json.length>90000){
-   payload.workouts.forEach(workout=>workout.items.forEach(item=>{item.tip='';item.secondary='';}));
-   json=JSON.stringify(payload);
+   console.warn('Catálogo do Watch excedeu o limite de dados mesmo após compactação; miniaturas preservadas.');
+   showAppToast?.('Não foi possível sincronizar todos os detalhes do Watch. Sincronize novamente.','warning');
+   return;
   }
   window.NativeBridge.updateWorkoutCatalog(json);
  }catch(error){console.warn('Falha ao sincronizar a programação com o relógio.',error);}
