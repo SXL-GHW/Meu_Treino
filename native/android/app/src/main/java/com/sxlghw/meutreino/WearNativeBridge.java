@@ -1,6 +1,9 @@
 package com.sxlghw.meutreino;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.net.Uri;
@@ -9,6 +12,8 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
 
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -103,6 +108,89 @@ public final class WearNativeBridge {
                 null
             );
         });
+    }
+
+    @JavascriptInterface
+    public void requestGpsPermission() {
+        Activity activity = activityRef.get();
+        if (!(activity instanceof MainActivity)) return;
+        activity.runOnUiThread(() -> {
+            boolean granted = ContextCompat.checkSelfPermission(
+                activity, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED;
+            MainActivity main = (MainActivity) activity;
+            if (granted) {
+                main.dispatchGpsPermissionResult(true, null);
+            } else {
+                ActivityCompat.requestPermissions(
+                    activity,
+                    new String[] {
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    },
+                    MainActivity.GPS_PERMISSION_REQUEST_CODE
+                );
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void startGpsTracking(String activityType) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED) {
+            MainActivity activity = activityRef.get();
+            if (activity instanceof MainActivity) {
+                ((MainActivity) activity).dispatchGpsPermissionResult(
+                    false, "Permita a localização precisa antes de iniciar o monitoramento."
+                );
+            }
+            return;
+        }
+        Intent intent = new Intent(context, LocationTrackingService.class);
+        intent.setAction(LocationTrackingService.ACTION_START);
+        intent.putExtra("activityType", activityType == null ? "corrida" : activityType);
+        try {
+            ContextCompat.startForegroundService(context, intent);
+        } catch (Exception error) {
+            dispatchGpsError("Não foi possível iniciar o serviço de GPS: " +
+                (error.getMessage() == null ? "erro desconhecido" : error.getMessage()));
+        }
+    }
+
+    @JavascriptInterface
+    public void pauseGpsTracking() { sendGpsServiceAction(LocationTrackingService.ACTION_PAUSE); }
+
+    @JavascriptInterface
+    public void resumeGpsTracking() { sendGpsServiceAction(LocationTrackingService.ACTION_RESUME); }
+
+    @JavascriptInterface
+    public void finishGpsTracking() { sendGpsServiceAction(LocationTrackingService.ACTION_FINISH); }
+
+    @JavascriptInterface
+    public void discardGpsTracking() { sendGpsServiceAction(LocationTrackingService.ACTION_DISCARD); }
+
+    @JavascriptInterface
+    public void getGpsTrackingState() {
+        MainActivity.dispatchGpsTrackingUpdate(context, LocationTrackingService.readState(context));
+    }
+
+    private void sendGpsServiceAction(String action) {
+        try {
+            Intent intent = new Intent(context, LocationTrackingService.class);
+            intent.setAction(action);
+            context.startService(intent);
+        } catch (Exception error) {
+            dispatchGpsError(error.getMessage() == null ? "Não foi possível controlar o monitoramento GPS." : error.getMessage());
+        }
+    }
+
+    private void dispatchGpsError(String message) {
+        try {
+            JSONObject error = new JSONObject();
+            error.put("status", "error");
+            error.put("message", message);
+            MainActivity.dispatchGpsTrackingUpdate(context, error.toString());
+        } catch (Exception ignored) { }
     }
 
     @JavascriptInterface
