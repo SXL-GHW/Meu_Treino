@@ -1150,16 +1150,23 @@ function watchExerciseThumbnail(item){
     finish(dataUrl.slice(dataUrl.indexOf(',')+1));
    }catch(error){clearTimeout(timeout);finish('');}
   };
+  let triedGenericImage=false;
+  const absoluteAssetUrl=path=>{
+   try{return new URL(path,document.baseURI||window.location.href).href;}
+   catch(_){return path;}
+  };
   img.onerror=()=>{
+   if(!triedGenericImage){
+    triedGenericImage=true;
+    const genericPath=imagePath(imageKey,'');
+    const genericUrl=absoluteAssetUrl(genericPath);
+    if(img.src!==genericUrl){img.src=genericUrl;return;}
+   }
    clearTimeout(timeout);
    console.warn('Não foi possível carregar a miniatura do exercício:',imageKey,imagePath(imageKey));
    finish('');
   };
-  try{
-   img.src=new URL(imagePath(imageKey),document.baseURI||window.location.href).href;
-  }catch(_){
-   img.src=imagePath(imageKey);
-  }
+  img.src=absoluteAssetUrl(imagePath(imageKey));
   if(img.complete&&img.naturalWidth>0)img.onload();
  });
  watchExerciseThumbnailCache.set(cacheKey,promise);
@@ -1196,10 +1203,11 @@ async function syncWorkoutCatalogToWatch(){
   }
   if(sequence!==watchCatalogSyncSequence)return;
   const payload={schemaVersion:1,updatedAt:Date.now(),todayWorkoutId:todayId,accentColor:String(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#4f8cff'),themeMode:prefs.theme==='light'?'light':'dark',workouts:planned};
+  const encodedSize=jsonValue=>new TextEncoder().encode(jsonValue).length;
   let json=JSON.stringify(payload);
-  // Preserve today's exercise thumbnails. Shrink secondary-day descriptions before
-  // dropping any visual asset so the Watch always receives the current workout guides.
-  if(json.length>90000&&imageWorkout){
+  const maxPayloadBytes=85000;
+  // Preserve today's full instructions and thumbnails. Compact only other days first.
+  if(encodedSize(json)>maxPayloadBytes&&imageWorkout){
    payload.workouts.filter(workout=>workout.id!==imageWorkout.id).forEach(workout=>{
     workout.items.forEach(item=>{
      item.tip=String(item.tip||'').slice(0,100);
@@ -1209,9 +1217,17 @@ async function syncWorkoutCatalogToWatch(){
    });
    json=JSON.stringify(payload);
   }
-  if(json.length>90000){
-   console.warn('Catálogo do Watch excedeu o limite de dados mesmo após compactação; miniaturas preservadas.');
-   showAppToast?.('Não foi possível sincronizar todos os detalhes do Watch. Sincronize novamente.','warning');
+  if(encodedSize(json)>maxPayloadBytes){
+   // These fields are not displayed on the Watch; remove their repeated catalog overhead.
+   payload.workouts.forEach(workout=>workout.items.forEach(item=>{
+    delete item.muscle;
+    delete item.secondary;
+    delete item.difficulty;
+   }));
+   json=JSON.stringify(payload);
+  }
+  if(encodedSize(json)>maxPayloadBytes){
+   console.warn('Catálogo do Watch excedeu o limite seguro de transferência; miniaturas e descrições do treino atual foram preservadas.');
    return;
   }
   window.NativeBridge.updateWorkoutCatalog(json);
