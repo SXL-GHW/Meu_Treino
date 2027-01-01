@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,14 +20,10 @@ for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandIn
 }
 
 cpSync(wearSource, wearTarget, { recursive: true });
-const exerciseAssets = resolve(root, 'assets/exercises');
+// Os guias visuais e as imagens dos exercícios ficam somente no app do celular.
 const watchDrawables = resolve(wearTarget, 'src/main/res/drawable-nodpi');
+rmSync(watchDrawables, { recursive: true, force: true });
 mkdirSync(watchDrawables, { recursive: true });
-for (const file of readdirSync(exerciseAssets).filter(name => name.toLowerCase().endsWith('.webp'))) {
-  let drawableName = file.replace(/\.webp$/i, '').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
-  if (/^[0-9]/.test(drawableName)) drawableName = `ex_${drawableName}`;
-  cpSync(resolve(exerciseAssets, file), resolve(watchDrawables, drawableName + '.webp'));
-}
 
 // O ícone copiado é um fallback; PrepareAndroidIcons.java aplica a marca monocromática específica do Wear OS.
 const watchIconBase64 = resolve(wearTarget, 'icons/ic_launcher.png.b64');
