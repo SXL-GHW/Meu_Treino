@@ -1227,7 +1227,8 @@ function finishWorkoutFromWatch(command){
   const doneIndices=Array.isArray(item.doneSets)?item.doneSets.map(Number).filter(Number.isInteger):[];
   const seriesCount=Math.max(1,Number(item.series)||records.length||doneIndices.length||1);
   const completedSeries=doneIndices.length?doneIndices:[...recordsBySeries.keys()].map(series=>series-1).filter(x=>x>=0);
-  const sets=[...new Set(completedSeries)].filter(x=>x>=0&&x<seriesCount).sort((a,b)=>a-b).map(setIndex=>{
+  const isCardio=String(item.kind||'')==='cardio';
+  const sets=isCardio?[]:[...new Set(completedSeries)].filter(x=>x>=0&&x<seriesCount).sort((a,b)=>a-b).map(setIndex=>{
    const record=recordsBySeries.get(setIndex+1)||{};
    const bodyweight=record.bodyweight===true||item.bodyweight===true;
    const rawLoad=Object.prototype.hasOwnProperty.call(record,'load')?record.load:item.load;
@@ -1239,15 +1240,37 @@ function finishWorkoutFromWatch(command){
     bodyweight
    };
   });
+  const rawCardioDetails=isCardio&&item.cardioDetails&&typeof item.cardioDetails==='object'?item.cardioDetails:null;
+  let cardioDetails=rawCardioDetails?{...rawCardioDetails}:null;
+  if(cardioDetails){
+   const durationMinutes=Number(cardioDetails.durationMinutes)||0;
+   const distanceKm=Number(cardioDetails.distanceKm)||0;
+   const speedKmh=durationMinutes>0&&distanceKm>0?Number((distanceKm/durationMinutes*60).toFixed(2)):0;
+   const effortField=String(cardioDetails.effortField||'');
+   const effortValue=cardioDetails.effortValue??cardioDetails[effortField]??'';
+   const cardioEstimate=durationMinutes>0
+    ?estimateCardioSession({name:String(item.name||''),equipment:String(item.equipment||'')},durationMinutes,speedKmh,effortValue)
+    :null;
+   cardioDetails={
+    ...cardioDetails,
+    speedKmh:speedKmh>0?speedKmh:null,
+    caloriesActive:cardioEstimate?.caloriesActive??cardioDetails.caloriesActive??null,
+    met:cardioEstimate?.met??cardioDetails.met??null,
+    caloriesEstimated:cardioEstimate?.caloriesActive!=null,
+    caloriesEstimateBasis:cardioEstimate?.caloriesEstimateBasis??cardioDetails.caloriesEstimateBasis??'not-estimated',
+    assumption:cardioEstimate?.assumption??cardioDetails.assumption??''
+   };
+  }
   return {
    uid:String(item.uid||('watch-exercise-'+index)),
    name:String(item.name||'Exercício'),
    series:seriesCount,
-   reps:String(item.reps||''),
+   reps:isCardio?'':String(item.reps||''),
    kind:String(item.kind||'strength'),
    bodyweight:Boolean(item.bodyweight),
+   doneSets:completedSeries,
    sets,
-   cardioDetails:item.cardioDetails&&typeof item.cardioDetails==='object'?item.cardioDetails:null
+   cardioDetails
   };
  });
  const providedMinutes=Number(command.durationMinutes);
@@ -1285,13 +1308,18 @@ function finishWorkoutFromWatch(command){
  localStorage.setItem('activityLogV1',JSON.stringify(activityLog));
  exerciseSnapshot.forEach(item=>{
   const series=Array.isArray(item.sets)?item.sets:[];
-  checks[item.uid]=series.map(row=>Number(row.series)-1).filter(index=>Number.isInteger(index)&&index>=0);
-  setDetails[item.uid]=Object.fromEntries(series.map(row=>[Number(row.series)-1,{
-   reps:String(row.reps||item.reps||''),
-   load:row.load===null||row.load===undefined?null:Number(row.load),
-   bodyweight:row.bodyweight===true,
-   updatedAt:new Date(finishedAtMs).toISOString()
-  }]).filter(([index])=>Number.isInteger(index)&&index>=0));
+  checks[item.uid]=(Array.isArray(item.doneSets)?item.doneSets:series.map(row=>Number(row.series)-1))
+   .map(Number).filter(index=>Number.isInteger(index)&&index>=0);
+  if(item.kind==='cardio'&&item.cardioDetails){
+   setDetails[item.uid]={0:{...item.cardioDetails,updatedAt:new Date(finishedAtMs).toISOString()}};
+  }else{
+   setDetails[item.uid]=Object.fromEntries(series.map(row=>[Number(row.series)-1,{
+    reps:String(row.reps||item.reps||''),
+    load:row.load===null||row.load===undefined?null:Number(row.load),
+    bodyweight:row.bodyweight===true,
+    updatedAt:new Date(finishedAtMs).toISOString()
+   }]).filter(([index])=>Number.isInteger(index)&&index>=0));
+  }
  });
  saveChecks();saveSetDetails();
  if(!completed.includes(workoutId))completed.push(workoutId);
@@ -2178,13 +2206,14 @@ function exerciseSnapshotForWorkout(row){
 }
 function workoutExerciseSnapshot(item){
  const completedSets=checks[item.uid]||[],saved=setDetails[item.uid]||{},expected=Math.max(1,Number(effectiveSeries(item))||1);
- const sets=Array.from({length:expected},(_,index)=>{
+ const cardio=isCardioExercise(item);
+ const sets=cardio?[]:Array.from({length:expected},(_,index)=>{
   const detail=saved[index];
   if(!completedSets.includes(index)&&!detail)return null;
   return {series:index+1,reps:String(detail?.reps||effectiveReps(item)||''),load:detail&&Object.prototype.hasOwnProperty.call(detail,'load')?detail.load:(exerciseLoads[item.uid]??null),bodyweight:detail?.bodyweight===true||item.bodyweight===true};
  }).filter(Boolean);
- const cardioDetails=saved[0]&&isCardioExercise(item)?JSON.parse(JSON.stringify(saved[0])):null;
- return {uid:String(item.uid||''),name:String(item.name||'Exercício'),series:expected,reps:String(effectiveReps(item)||''),kind:String(item.kind||''),bodyweight:Boolean(item.bodyweight),sets,cardioDetails};
+ const cardioDetails=saved[0]&&cardio?JSON.parse(JSON.stringify(saved[0])):null;
+ return {uid:String(item.uid||''),name:String(item.name||'Exercício'),series:expected,reps:cardio?'':String(effectiveReps(item)||''),kind:String(item.kind||''),bodyweight:Boolean(item.bodyweight),sets,cardioDetails};
 }
 function activityDayDetailsMarkup(date,rows,{includeMeals=false}={}){
  const dayRows=(rows||activityRows()).filter(row=>activityDateKey(row.date)===date);
@@ -2196,7 +2225,7 @@ function activityDayDetailsMarkup(date,rows,{includeMeals=false}={}){
   const exerciseMarkup=isWorkout?(exerciseRows.length?`<div class="day-detail-exercise-list">${exerciseRows.map(item=>{
    const setRows=Array.isArray(item.sets)?item.sets:[];
    const setMarkup=setRows.length?`<div class="day-detail-set-list">${setRows.map(set=>{const load=Number(set.load)>0?`${Number(set.load).toLocaleString('pt-BR',{maximumFractionDigits:2})} kg`:set.bodyweight?'Peso corporal':'';return `<small>Série ${Number(set.series)||'—'} · ${escapeHtml(String(set.reps||'—'))}${load?` · ${escapeHtml(load)}`:''}</small>`;}).join('')}</div>`:'';
-   const summary=`${item.series?`${Number(item.series)} séries`:''}${item.reps?` · ${escapeHtml(String(item.reps))}`:''}`;
+   const summary=item.kind==='cardio'?'':`${item.series?`${Number(item.series)} séries`:''}${item.reps?` · ${escapeHtml(String(item.reps))}`:''}`;
    const cardio=item.cardioDetails&&typeof item.cardioDetails==='object'?item.cardioDetails:null;
    const cardioFields=cardio?[['durationMinutes','Duração',' min'],['distanceKm','Distância',' km'],['speedKmh','Velocidade',' km/h'],['incline','Inclinação','%'],['floors','Andares',''],['level','Nível',''],['resistance','Resistência','']].filter(([key])=>cardio[key]!==undefined&&cardio[key]!==null&&String(cardio[key]).trim()!=='').map(([key,label,unit])=>`<small>${label}: ${escapeHtml(String(cardio[key]))}${unit}</small>`).join(''):'';
    return `<div class="day-detail-exercise"><span><strong>${escapeHtml(item.name||'Exercício')}</strong>${summary?`<small>${summary}</small>`:''}${setMarkup}${cardioFields?`<div class="day-detail-cardio-list">${cardioFields}</div>`:''}</span></div>`;
