@@ -17,6 +17,8 @@ data class WatchExercise(
     val kind: String,
     val setRecords: List<WatchSetRecord> = emptyList(),
     val equipment: String = "",
+    val tip: String = "",
+    val thumbnailBase64: String = "",
     val cardioStartedAtMs: Long? = null,
     val cardioDistanceKm: String = "",
     val cardioEffort: String = "",
@@ -258,7 +260,9 @@ object WatchStateStore {
                 cardioStartedAtMs = localItem.cardioStartedAtMs ?: remoteItem.cardioStartedAtMs,
                 cardioDistanceKm = localItem.cardioDistanceKm.ifBlank { remoteItem.cardioDistanceKm },
                 cardioEffort = localItem.cardioEffort.ifBlank { remoteItem.cardioEffort },
-                cardioDetails = localItem.cardioDetails ?: remoteItem.cardioDetails
+                cardioDetails = localItem.cardioDetails ?: remoteItem.cardioDetails,
+                tip = remoteItem.tip.ifBlank { localItem.tip },
+                thumbnailBase64 = remoteItem.thumbnailBase64.ifBlank { localItem.thumbnailBase64 }
             )
         }
         // Keep the most recently updated list order, but always merge completion data by stable exercise UID.
@@ -374,6 +378,8 @@ object WatchStateStore {
                     kind = item.optString("kind", "strength"),
                     setRecords = setRecords,
                     equipment = item.optString("equipment", ""),
+                    tip = item.optString("tip", ""),
+                    thumbnailBase64 = item.optString("thumbnailBase64", ""),
                     cardioStartedAtMs = if (item.isNull("cardioStartedAtMs")) null
                         else item.optLong("cardioStartedAtMs").takeIf { it > 0L },
                     cardioDistanceKm = item.optString("cardioDistanceKm", ""),
@@ -459,6 +465,8 @@ object WatchStateStore {
                     .put("restSeconds", exercise.restSeconds)
                     .put("kind", exercise.kind)
                     .put("equipment", exercise.equipment)
+                    .put("tip", exercise.tip)
+                    .put("thumbnailBase64", exercise.thumbnailBase64)
                     .put("cardioStartedAtMs", exercise.cardioStartedAtMs ?: JSONObject.NULL)
                     .put("cardioDistanceKm", exercise.cardioDistanceKm)
                     .put("cardioEffort", exercise.cardioEffort)
