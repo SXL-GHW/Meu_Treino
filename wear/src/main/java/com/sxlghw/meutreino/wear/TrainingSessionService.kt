@@ -39,7 +39,9 @@ import kotlinx.coroutines.launch
 class TrainingSessionService : Service() {
     companion object {
         private const val CHANNEL_ID = "meu_treino_active_session"
+        private const val REST_ALERT_CHANNEL_ID = "meu_treino_rest_alerts"
         private const val NOTIFICATION_ID = 2417
+        private const val REST_ALERT_NOTIFICATION_ID = 2418
         private const val ACTION_SYNC = "com.sxlghw.meutreino.wear.SYNC_SESSION"
 
         fun sync(context: Context) {
@@ -171,6 +173,7 @@ class TrainingSessionService : Service() {
             }
 
             vibrate()
+            notifyRestFinished(current)
             val currentItem = current.items.getOrNull(current.exerciseIndex)
             val currentStillPending = currentItem != null &&
                 currentItem.doneSets.distinct().size < currentItem.series
@@ -268,7 +271,53 @@ class TrainingSessionService : Service() {
             description = "Mantém o treino ou atividade acessível durante a sessão."
             setShowBadge(false)
         }
-        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+        val restAlertChannel = NotificationChannel(
+            REST_ALERT_CHANNEL_ID,
+            "Fim do descanso",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Alerta vibratório quando o descanso entre séries termina."
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 260, 120, 260, 120, 420)
+            setShowBadge(false)
+        }
+        getSystemService(NotificationManager::class.java)?.apply {
+            createNotificationChannel(channel)
+            createNotificationChannel(restAlertChannel)
+        }
+    }
+
+    private fun notifyRestFinished(session: WatchWorkoutSession) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            REST_ALERT_NOTIFICATION_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val exercise = session.items.getOrNull(session.exerciseIndex)?.name ?: session.workoutName
+        val notification = NotificationCompat.Builder(this, REST_ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_meutreino)
+            .setContentTitle("Descanso concluído")
+            .setContentText("Pronto para continuar: $exercise")
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setVibrate(longArrayOf(0, 260, 120, 260, 120, 420))
+            .build()
+        try {
+            getSystemService(NotificationManager::class.java)?.notify(REST_ALERT_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // Direct haptic alert above remains available when notification access is denied.
+        }
     }
 
     private fun activityLabel(type: String): String = when (type) {
