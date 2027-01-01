@@ -65,6 +65,8 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: meu-treino-debug-signing-v1-${{ github.ref_name }}
+          restore-keys: |
+            meu-treino-debug-signing-v1-patch/stability-session-restart-2026-12-31
 
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund --no-progress
