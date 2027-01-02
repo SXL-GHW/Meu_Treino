@@ -221,10 +221,13 @@ private fun HomePager(
         }
     }
 
-    val pager = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val pager = rememberPagerState(initialPage = 0, pageCount = { 3 })
     var returnToWorkoutPage by remember { mutableStateOf(false) }
+    var returnToActivityHome by remember { mutableStateOf(false) }
+    var openActivitySelection by remember { mutableStateOf(false) }
     val handleSystemBack: () -> Unit = {
-        if (pager.currentPage > 0) returnToWorkoutPage = true
+        if (pager.currentPage > 1) returnToActivityHome = true
+        else if (pager.currentPage > 0) returnToWorkoutPage = true
         else when {
             activeWorkout != null -> onResumeWorkout()
             activeActivity != null -> onResumeActivity()
@@ -232,7 +235,9 @@ private fun HomePager(
         }
     }
     val handleHomeSwipeRight: () -> Unit = {
-        if (pager.currentPage > 0) {
+        if (pager.currentPage > 1) {
+            returnToActivityHome = true
+        } else if (pager.currentPage > 0) {
             returnToWorkoutPage = true
         } else {
             (context as? android.app.Activity)?.finishAndRemoveTask()
@@ -243,6 +248,18 @@ private fun HomePager(
         if (returnToWorkoutPage) {
             pager.scrollToPage(0)
             returnToWorkoutPage = false
+        }
+    }
+    LaunchedEffect(returnToActivityHome) {
+        if (returnToActivityHome) {
+            pager.scrollToPage(1)
+            returnToActivityHome = false
+        }
+    }
+    LaunchedEffect(openActivitySelection) {
+        if (openActivitySelection) {
+            pager.animateScrollToPage(2)
+            openActivitySelection = false
         }
     }
     HorizontalPager(
@@ -330,6 +347,25 @@ private fun HomePager(
                                 fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
+                }
+            }
+        } else if (page == 1) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                WatchInfoCard {
+                    Text("ATIVIDADES LIVRES", fontSize = 9.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("Atividades monitoradas", fontSize = 17.sp, lineHeight = 20.sp,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text("Registre corrida, caminhada, ciclismo e outras atividades pelo relógio.",
+                        fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center)
+                    Button(
+                        onClick = { openActivitySelection = true },
+                        modifier = Modifier.fillMaxWidth().padding(top = 3.dp)
+                    ) { Text("Iniciar atividades", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         } else {

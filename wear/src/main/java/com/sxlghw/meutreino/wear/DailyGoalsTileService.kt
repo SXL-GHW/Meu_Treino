@@ -23,12 +23,12 @@ class DailyGoalsTileService : TileService() {
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val data = readTodayPayload(this)
         val root = LayoutElementBuilders.Column.Builder()
-            .addContent(text("METAS DE HOJE", 11f, WHITE))
-            .addContent(spacer(6f))
+            .addContent(text("METAS DIÁRIAS", 12f, WHITE))
+            .addContent(spacer(8f))
             .addContent(metricBlock("PASSOS", data.steps, data.stepsGoal, GREEN))
-            .addContent(spacer(7f))
+            .addContent(spacer(9f))
             .addContent(metricBlock("TEMPO ATIVO", data.activeMinutes, data.activeMinutesGoal, BLUE))
-            .addContent(spacer(7f))
+            .addContent(spacer(9f))
             .addContent(metricBlock("CALORIAS ATIVAS", data.activeCalories, data.activeCaloriesGoal, ORANGE))
             .build()
 
@@ -64,10 +64,13 @@ class DailyGoalsTileService : TileService() {
         val percent = if (value == null) 0
             else ((value / safeGoal) * 100.0).roundToInt().coerceIn(0, 100)
 
+        val percentText = if (value == null) "—" else "$percent%"
         val heading = LayoutElementBuilders.Row.Builder()
-            .addContent(text(label, 9f, color))
-            .addContent(spacerWidth(5f))
+            .addContent(text(label, 8.5f, color))
+            .addContent(spacerWidth(4f))
             .addContent(text(valueText, if (value == null) 8f else 12f, if (value == null) MUTED else WHITE))
+            .addContent(spacerWidth(4f))
+            .addContent(text(percentText, 8f, color))
             .build()
 
         return LayoutElementBuilders.Column.Builder()
@@ -79,7 +82,7 @@ class DailyGoalsTileService : TileService() {
 
     private fun progressBar(percent: Int, color: Int): LayoutElementBuilders.Row {
         // Narrow horizontal bar stays inside the circular display's readable center area.
-        val totalWidth = 112f
+        val totalWidth = 128f
         val filledWidth = totalWidth * percent.coerceIn(0, 100) / 100f
         val row = LayoutElementBuilders.Row.Builder()
         if (filledWidth > 0f) row.addContent(segment(filledWidth, color))
@@ -93,7 +96,7 @@ class DailyGoalsTileService : TileService() {
         val modifiers = ModifiersBuilders.Modifiers.Builder().setBackground(background).build()
         return LayoutElementBuilders.Box.Builder()
             .setWidth(dp(width.coerceAtLeast(1f)))
-            .setHeight(dp(7f))
+            .setHeight(dp(8f))
             .setModifiers(modifiers)
             .build()
     }

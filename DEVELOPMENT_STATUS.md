@@ -47,12 +47,16 @@ Os arquivos acima foram validados como APKs/ZIPs e gerados pelo workflow. Isso n
 - As etapas de preparação e validação JavaScript passaram. A etapa Gradle `Build debug APK` foi cancelada; validação dos APKs, empacotamento e upload foram ignorados.
 - A execução 160 começou enquanto a 159 ainda estava em andamento. O workflow usa concorrência por branch com `cancel-in-progress: true`, o que explica o cancelamento.
 
-### Build 161 — estado na revisão deste documento
+### Build 161 — alterações preparadas nesta retomada
 
-- **Ainda não havia uma execução 161 identificada na branch**.
-- O HEAD da branch ainda era o commit da Build 160, `67712bf4de3fd3352dac0f3605a5ed4641bc1e84`.
-- Portanto, na revisão deste registro, não havia commit de alterações da Build 161 publicado nessa branch nem APK 161 confirmado.
-- **A lista de ajustes solicitados na conversa separada precisa ser recuperada dessa conversa e comparada com o código atual.** Não presumir que esses ajustes já foram aplicados. Não inventar nem descartar requisitos ausentes.
+- HEAD anterior à implementação: `54376f45b9a9d7e72d69d813c211f47b488da84b` (commit documental sobre a Build 160; nenhum código alterado desde a Build 160).
+- Ajustes recuperados da conversa:
+  1. Remover os textos explicativos da área principal de Metas diárias e mantê-los no modal **Editar metas**.
+  2. No Watch, separar a entrada **Atividades** da lista de atividades: tela inicial no padrão visual do treino, botão **Iniciar atividades**, tela seguinte com a lista; selecionar uma atividade inicia o contador e mostra as ações de concluir/descartar.
+  3. Redesenhar o Tile de metas para melhorar leitura e uso da área circular.
+- Comparação com o código: a tela de seleção de atividades já existia, mas estava diretamente na segunda página do pager, sem uma tela inicial de Atividades. O contador e as ações de concluir/descartar já existiam e foram preservados. O Tile já tinha barras horizontais; a alteração melhora hierarquia, largura, espessura e leitura dos valores/percentuais.
+- As alterações foram preparadas para `app.js`, `wear/.../MainActivity.kt` e `wear/.../DailyGoalsTileService.kt`. A compilação/validação ainda depende da execução do Actions.
+- APK 161 ainda não confirmado; manter a Build 160 como última build entregue até a validação final.
 
 ## 3. Workflow de compilação
 
@@ -175,11 +179,12 @@ Observações:
 ## 8. Pendências e campos para a próxima atualização
 
 ### Build 161
-- [ ] Recuperar da conversa anterior a lista exata de ajustes solicitados.
-- [ ] Conferir quais desses ajustes já foram aplicados no código da branch.
-- [ ] Implementar somente o que ainda estiver pendente.
-- [ ] Validar e gerar APKs Android e Watch.
-- [ ] Registrar aqui os resultados e os links/IDs dos artefatos.
+- [x] Recuperar os três ajustes solicitados na conversa anterior.
+- [x] Comparar com a implementação da Build 160 e preservar os recursos existentes.
+- [x] Implementar ajustes de metas diárias, navegação de atividades no Watch e Tile.
+- [ ] Revisar o diff e aguardar o workflow do commit consolidado.
+- [ ] Validar APKs Android e Watch, assinatura e ZIP do Android Studio.
+- [ ] Registrar run ID, artifact ID, checksums e links após sucesso.
 
 ### Preencher após cada build
 - Número da build:
