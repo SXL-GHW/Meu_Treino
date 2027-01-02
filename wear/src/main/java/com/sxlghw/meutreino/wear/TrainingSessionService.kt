@@ -1,5 +1,6 @@
 package com.sxlghw.meutreino.wear
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,16 +11,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import android.os.VibrationEffect
-import android.os.VibrationAttributes
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -43,6 +39,9 @@ class TrainingSessionService : Service() {
         private const val NOTIFICATION_ID = 2417
         private const val REST_ALERT_NOTIFICATION_ID = 2418
         private const val ACTION_SYNC = "com.sxlghw.meutreino.wear.SYNC_SESSION"
+        private const val ACTION_REST_ALARM = "com.sxlghw.meutreino.wear.REST_ALARM"
+        private const val EXTRA_REST_END_AT_MS = "restEndAtMs"
+        private const val REST_ALARM_REQUEST_CODE = 2419
 
         fun sync(context: Context) {
             val intent = Intent(context, TrainingSessionService::class.java).setAction(ACTION_SYNC)
@@ -164,16 +163,17 @@ class TrainingSessionService : Service() {
         scheduledRestEndAtMs = restEndAtMs
         val remainingMs = (restEndAtMs - System.currentTimeMillis()).coerceAtLeast(0L)
         acquireRestWakeLock(remainingMs + 8_000L)
+        scheduleRestAlarm(restEndAtMs)
         val task = Runnable {
             scheduledRestEndAtMs = null
+            cancelRestAlarm()
             val current = WatchStateStore.state.value.workout
             if (current?.restEndAtMs != restEndAtMs) {
                 releaseRestWakeLock()
                 return@Runnable
             }
 
-            vibrate()
-            notifyRestFinished(current)
+            RestAlertDispatcher.fire(this, current, restEndAtMs)
             val currentItem = current.items.getOrNull(current.exerciseIndex)
             val currentStillPending = currentItem != null &&
                 currentItem.doneSets.distinct().size < currentItem.series
@@ -204,7 +204,46 @@ class TrainingSessionService : Service() {
         restRunnable?.let(handler::removeCallbacks)
         restRunnable = null
         scheduledRestEndAtMs = null
+        cancelRestAlarm()
         releaseRestWakeLock()
+    }
+
+    private fun alarmPendingIntent(restEndAtMs: Long? = null, noCreate: Boolean = false): PendingIntent? {
+        val intent = Intent(this, RestAlertReceiver::class.java).setAction(ACTION_REST_ALARM)
+        if (restEndAtMs != null) intent.putExtra(EXTRA_REST_END_AT_MS, restEndAtMs)
+        val flags = if (noCreate) PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            else PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getBroadcast(this, REST_ALARM_REQUEST_CODE, intent, flags)
+    }
+
+    private fun scheduleRestAlarm(restEndAtMs: Long) {
+        val alarmManager = getSystemService(AlarmManager::class.java) ?: return
+        val pendingIntent = alarmPendingIntent(restEndAtMs) ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, restEndAtMs, pendingIntent)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, restEndAtMs, pendingIntent)
+            } else {
+                alarmManager.setExact(AlarmManager.RTC_WAKEUP, restEndAtMs, pendingIntent)
+            }
+        } catch (_: SecurityException) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, restEndAtMs, pendingIntent)
+                } else {
+                    alarmManager.set(AlarmManager.RTC_WAKEUP, restEndAtMs, pendingIntent)
+                }
+            } catch (_: Exception) {
+                // The foreground-service timer and partial wake lock remain available.
+            }
+        }
+    }
+
+    private fun cancelRestAlarm() {
+        val pendingIntent = alarmPendingIntent(noCreate = true) ?: return
+        try { getSystemService(AlarmManager::class.java)?.cancel(pendingIntent) } catch (_: Exception) { }
+        pendingIntent.cancel()
     }
 
     private fun acquireRestWakeLock(timeoutMs: Long) {
@@ -232,47 +271,6 @@ class TrainingSessionService : Service() {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun legacyVibrator(): Vibrator? =
-        getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-
-    private fun vibrate() {
-        val vibrator: Vibrator? = try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                getSystemService(VibratorManager::class.java)?.defaultVibrator ?: legacyVibrator()
-            } else {
-                legacyVibrator()
-            }
-        } catch (_: Exception) {
-            null
-        }
-        if (vibrator?.hasVibrator() != true) return
-        try { vibrator.cancel() } catch (_: Exception) { }
-
-        val effect = VibrationEffect.createWaveform(
-            longArrayOf(0, 420, 160, 420, 160, 620),
-            intArrayOf(0, 255, 0, 255, 0, 255),
-            -1
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            try {
-                val attributes = VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_ALARM)
-                    .build()
-                vibrator.vibrate(effect, attributes)
-                return
-            } catch (_: Exception) {
-                // Try the default haptic route if alarm usage is rejected by the device.
-            }
-        }
-        try {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(effect)
-        } catch (_: Exception) {
-            // A haptic failure must never interrupt the session.
-        }
-    }
-
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
@@ -296,39 +294,6 @@ class TrainingSessionService : Service() {
         getSystemService(NotificationManager::class.java)?.apply {
             createNotificationChannel(channel)
             createNotificationChannel(restAlertChannel)
-        }
-    }
-
-    private fun notifyRestFinished(session: WatchWorkoutSession) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        val openIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            REST_ALERT_NOTIFICATION_ID,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val exercise = session.items.getOrNull(session.exerciseIndex)?.name ?: session.workoutName
-        val notification = NotificationCompat.Builder(this, REST_ALERT_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_meutreino)
-            .setContentTitle("Descanso concluído")
-            .setContentText("Pronto para continuar: $exercise")
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(false)
-            .setVibrate(longArrayOf(0, 260, 120, 260, 120, 420))
-            .build()
-        try {
-            getSystemService(NotificationManager::class.java)?.notify(REST_ALERT_NOTIFICATION_ID, notification)
-        } catch (_: SecurityException) {
-            // Direct haptic alert above remains available when notification access is denied.
         }
     }
 

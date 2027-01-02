@@ -36,6 +36,9 @@
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/meutreino" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".RestAlertReceiver"
+            android:exported="false" />
         <service
             android:name=".TrainingSessionService"
             android:exported="false"
