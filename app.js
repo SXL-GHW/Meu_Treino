@@ -393,7 +393,7 @@ function gpsActivityIconMarkup(type){
   caminhada:'<circle cx="12.8" cy="4.5" r="2"/><path d="m11.8 7.5-2.3 4.8 3.9 2.8 1.2 4.9M10 12.2l-4.1 1.1-2.1 3.2M13.4 10l3.4 1.9 3.1-.7M8.9 12.4l-.2 5.1-2.3 2.4"/>',
   bicicleta:'<circle cx="5.2" cy="17.2" r="3.3"/><circle cx="18.8" cy="17.2" r="3.3"/><path d="m5.2 17.2 4.1-7h4.1l5.4 7H10l-2.8-4.8M11.1 7.5h3"/>',
   trilha:'<path d="m2.5 19 6.2-9.8 3.2 4.4 3.2-6.1L21.5 19H2.5Z"/><path d="m7 19 3.8-5.7 2.4 3.2M15.1 7.5l1.2-2.3 1.1 2.3"/>',
-  patins:'<path d="M4 5.5v8.7c0 1.7 1.4 3.1 3.1 3.1h10.4c1.4 0 2.5-1.1 2.5-2.5v-1.1H9.2c-1.6 0-2.7-.8-3.2-2.1L4 5.5Z"/><path d="M7.5 17.3v1.1M11.5 17.3v1.1M16 17.3v1.1M4 9h5"/>
+  patins:'<path d="M4 5.5v8.7c0 1.7 1.4 3.1 3.1 3.1h10.4c1.4 0 2.5-1.1 2.5-2.5v-1.1H9.2c-1.6 0-2.7-.8-3.2-2.1L4 5.5Z"/><path d="M7.5 17.3v1.1M11.5 17.3v1.1M16 17.3v1.1M4 9h5"/>',
  };
  if(type==='passeio_pet')return '🐾';
  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+(paths[type]||paths.caminhada)+'</g></svg>';
