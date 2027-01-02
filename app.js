@@ -350,7 +350,7 @@ let gpsTrackingStartedFromWatch=false,gpsTrackingAutoSaveFromWatch=false;
 if(!activityStopwatchSession||typeof activityStopwatchSession!=='object'||!Number.isFinite(Number(activityStopwatchSession.startedAtMs)))activityStopwatchSession=null;
 let activityStopwatchInterval=null;
 function gpsActivityLabel(type){
- const labels={corrida:'Corrida',caminhada:'Caminhada',bicicleta:'Ciclismo',trilha:'Trilha',patins:'Patins'};
+ const labels={corrida:'Corrida',caminhada:'Caminhada',bicicleta:'Ciclismo',trilha:'Trilha',patins:'Patins',passeio_pet:'Passeio com pet'};
  return labels[type]||'Atividade monitorada';
 }
 function gpsTrackingElapsedSeconds(session=gpsTrackingSession){
@@ -397,13 +397,14 @@ function openGpsActivityPicker(){
   {id:'caminhada',title:'Caminhada',description:'Percurso e distância ao ar livre'},
   {id:'bicicleta',title:'Ciclismo',description:'Distância e velocidade média'},
   {id:'trilha',title:'Trilha',description:'Percurso e ganho de altitude'},
-  {id:'patins',title:'Patins',description:'Distância e velocidade'}
+  {id:'patins',title:'Patins',description:'Distância e velocidade'},
+  {id:'passeio_pet',title:'Passeio com pet',description:'Ritmo leve com pausas frequentes'}
  ];
  const modal=document.createElement('div');modal.className='app-modal app-dialog-overlay gps-activity-picker-modal is-visible';
  modal.innerHTML=`<section class="modal-sheet app-dialog-sheet gps-activity-picker-sheet" role="dialog" aria-modal="true" aria-label="Iniciar atividade monitorada">
   <div class="modal-head"><div><small>MONITORAMENTO POR GPS</small><h2>Qual atividade você vai fazer?</h2></div><button type="button" class="modal-close" aria-label="Fechar">×</button></div>
   <p class="note gps-picker-intro">Escolha uma atividade ao ar livre. O celular registrará o percurso mesmo com a tela bloqueada.</p>
-  <div class="gps-activity-choice-list">${choices.map((choice,index)=>`<button type="button" class="gps-activity-choice ${index===0?'is-selected':''}" data-gps-activity-type="${choice.id}" aria-pressed="${index===0?'true':'false'}"><span class="gps-activity-choice-icon">${choice.id==='corrida'?'↗':choice.id==='caminhada'?'⌁':choice.id==='bicicleta'?'⌖':choice.id==='trilha'?'⌁':'⌁'}</span><span><b>${choice.title}</b><small>${choice.description}</small></span><span class="gps-choice-check">✓</span></button>`).join('')}</div>
+  <div class="gps-activity-choice-list">${choices.map((choice,index)=>`<button type="button" class="gps-activity-choice ${index===0?'is-selected':''}" data-gps-activity-type="${choice.id}" aria-pressed="${index===0?'true':'false'}"><span class="gps-activity-choice-icon">${choice.id==='corrida'?'↗':choice.id==='caminhada'?'⌁':choice.id==='bicicleta'?'⌖':choice.id==='passeio_pet'?'🐾':choice.id==='trilha'?'⌁':'⌁'}</span><span><b>${choice.title}</b><small>${choice.description}</small></span><span class="gps-choice-check">✓</span></button>`).join('')}</div>
   <button type="button" class="primary-btn gps-picker-start" id="gpsPickerStart">Continuar</button>
   <p class="note gps-picker-permission-note">O Meu Treino solicitará localização precisa apenas para esta atividade. Não é necessário liberar localização permanente em segundo plano.</p>
  </section>`;
@@ -433,18 +434,23 @@ function saveGpsActivityToHistory(){
  const activityType=String(session.activityType||'corrida');
  const estimateType=activityType==='trilha'?'caminhada':activityType;
  const durationMinutes=durationSeconds/60;
- const estimate=estimateFreeActivity(estimateType,durationMinutes,speedKmh);
+ const activeElapsedMs=Math.max(0,Number(session.activeElapsedMs)||0);
+ const movingMinutes=activityType==='passeio_pet'?Math.min(durationMinutes,activeElapsedMs/60000):durationMinutes;
+ const estimate=estimateFreeActivity(estimateType,activityType==='passeio_pet'?movingMinutes:durationMinutes,speedKmh);
+ const stepsEstimated=activityType==='passeio_pet'&&distanceKm>0?Math.round(distanceKm*1250):null;
  const name=gpsActivityLabel(activityType);
  const startedAt=Number(session.startedAtMs)||Date.now();
  const routePoints=Array.isArray(session.routePoints)?session.routePoints:[];
  const record={
   id:uid('activity-gps'),date:localDateValue(new Date(startedAt)),activityType:activityType==='trilha'?'caminhada':activityType,
   name,environment:'outdoor',equipment:'',durationMinutes:Math.max(1,Math.round(durationSeconds/60)),
+  ...(activityType==='passeio_pet'?{activeMinutes:Math.round(movingMinutes*10)/10,stepsEstimated}:{}),
   durationSeconds,distanceKm:distanceKm>0?Math.round(distanceKm*1000)/1000:null,distanceEstimated:false,
   speedKmh:speedKmh>0?Math.round(speedKmh*100)/100:null,
   caloriesActive:estimate.caloriesActive,caloriesEstimated:estimate.caloriesActive!=null,
-  caloriesMet:estimate.met||null,caloriesEstimateBasis:'gps-session',caloriesEstimateAssumption:'',
-  weightAtEstimate:estimate.weightKg||null,notes:'Atividade monitorada pelo GPS.',
+  caloriesMet:estimate.met||null,caloriesEstimateBasis:activityType==='passeio_pet'?'gps-moving-time':'gps-session',
+  caloriesEstimateAssumption:activityType==='passeio_pet'?'MET 2,3 aplicado ao tempo estimado em movimento pelo GPS':'',
+  weightAtEstimate:estimate.weightKg||null,notes:activityType==='passeio_pet'?'Passeio com pet: duração total inclui pausas; tempo ativo e calorias são estimados pelos trechos em movimento.':'Atividade monitorada pelo GPS.',
   trackingSource:'gps',startedFromWatch:gpsTrackingStartedFromWatch===true,routePoints,gpsAccuracyMeters:Number(session.accuracyMeters)||null,
   gpsStartedAtMs:startedAt,gpsFinishedAtMs:Number(session.finishedAtMs)||Date.now()
  };
@@ -473,6 +479,7 @@ window.handleGpsTrackingUpdate=raw=>{
  const oldStatus=gpsTrackingSession?.status||'none';
  if(incoming.status==='none'){
   gpsTrackingSession=null;localStorage.removeItem('gpsTrackingSessionV1');
+  if(incoming.discardedFromWatch===true){gpsTrackingStartedFromWatch=false;gpsTrackingAutoSaveFromWatch=false;pendingGpsActivityType=null;}
  }else{
   const previous=gpsTrackingSession||{};
   gpsTrackingSession={...previous,...incoming};
@@ -936,7 +943,21 @@ const DAILY_ACTIVITY_GOAL_DEFAULTS=Object.freeze({steps:8000,activeMinutes:60,ac
 function dailyActivityGoals(){const saved=prefs.dailyActivityGoals&&typeof prefs.dailyActivityGoals==='object'?prefs.dailyActivityGoals:{};const n=(key,min,max)=>{const v=Number(saved[key]);return Number.isFinite(v)?Math.min(max,Math.max(min,Math.round(v))):DAILY_ACTIVITY_GOAL_DEFAULTS[key];};return {steps:n('steps',100,100000),activeMinutes:n('activeMinutes',1,1440),activeCalories:n('activeCalories',1,20000)};}
 function getDailyActivitySnapshot(){const s=safeRead('dailyActivitySnapshotV1',null);return s&&typeof s==='object'&&s.date===localDateValue()?s:null;}
 function activityRecordLocalDate(row){const raw=row?.date||row?.startedDate||'';if(/^\d{4}-\d{2}-\d{2}$/.test(String(raw)))return String(raw);const d=new Date(raw);return Number.isNaN(d.getTime())?'':localDateValue(d);}
-function getDailyAppActivityTotals(dateKey=localDateValue()){const rows=[...activityLog,...runLog,...freeActivityLog],seen=new Set();let activeMinutes=0,activeCalories=0;rows.forEach(row=>{if(activityRecordLocalDate(row)!==dateKey)return;const id=String(row.sourceSessionId||row.id||'');if(id&&seen.has(id))return;if(id)seen.add(id);const minutes=Number(row.durationMinutes)>0?Number(row.durationMinutes):(Number(row.durationSeconds)>0?Number(row.durationSeconds)/60:0);activeMinutes+=Math.max(0,minutes);activeCalories+=Math.max(0,Number(row.caloriesActive)||0);});return {activeMinutes:Math.round(activeMinutes),activeCalories:Math.round(activeCalories)};}
+function getDailyAppActivityTotals(dateKey=localDateValue()){
+ const rows=[...activityLog,...runLog,...freeActivityLog],seen=new Set();
+ let activeMinutes=0,activeCalories=0;
+ rows.forEach(row=>{
+  if(activityRecordLocalDate(row)!==dateKey)return;
+  const id=String(row.sourceSessionId||row.id||'');
+  if(id&&seen.has(id))return;
+  if(id)seen.add(id);
+  const hasActiveMinutes=row.activeMinutes!==undefined&&row.activeMinutes!==null&&row.activeMinutes!=='';
+  const minutes=hasActiveMinutes?Math.max(0,Number(row.activeMinutes)||0):(Number(row.durationMinutes)>0?Number(row.durationMinutes):(Number(row.durationSeconds)>0?Number(row.durationSeconds)/60:0));
+  activeMinutes+=minutes;
+  activeCalories+=Math.max(0,Number(row.caloriesActive)||0);
+ });
+ return {activeMinutes:Math.round(activeMinutes),activeCalories:Math.round(activeCalories)};
+}
 function getDailyActivityMetrics(){
  const recorded=getDailyAppActivityTotals(),snapshot=getDailyActivitySnapshot(),raw=snapshot?.metrics?.steps??snapshot?.steps;
  const steps=raw!==null&&raw!==undefined&&raw!==''&&Number.isFinite(Number(raw))?Math.max(0,Number(raw)):null;
@@ -979,7 +1000,7 @@ function dailyActivityGoalsMarkup(now=new Date()){
  const enable=sensor.active
   ?`<small class="daily-activity-steps-sync-log" role="status">Última sincronização: ${syncLabel}</small>`
   :`<button type="button" class="daily-activity-steps-enable" data-enable-step-counter>Ativar sensor de passos</button>`;
- return `<section class="home-daily-goals" aria-labelledby="homeDailyGoalsTitle"><div class="home-daily-goals-head"><div><span class="eyebrow">ACOMPANHAMENTO DIÁRIO · ${dateLabel}</span><h2 id="homeDailyGoalsTitle">Metas diárias</h2></div><button type="button" class="home-daily-goals-edit" data-edit-daily-goals>Definir metas</button></div><div class="home-daily-goals-list">
+ return `<section class="home-daily-goals" aria-labelledby="homeDailyGoalsTitle"><div class="home-daily-goals-head"><div><span class="eyebrow">ACOMPANHAMENTO DIÁRIO · ${dateLabel}</span><h2 id="homeDailyGoalsTitle">Metas diárias</h2></div><button type="button" class="home-daily-goals-edit" data-edit-daily-goals>Definir<br>metas</button></div><div class="home-daily-goals-list">
  ${dailyActivityMetricCard({key:'steps',title:'Passos',unit:'passos',goal:goals.steps,value:metrics.steps,formatter:v=>Math.round(v).toLocaleString('pt-BR'),color:'#31df58',icon:'<svg viewBox="0 0 24 24"><path d="M7.2 3.5c1.2 1.1 1.4 3.1.5 4.6-.8 1.4-2.4 2-3.4 1.3-1-.7-.9-2.6.2-4.3 1-1.5 1.8-2.1 2.7-1.6ZM17 11.2c1.4.1 2.8 1.4 3.1 3 .3 1.5-.6 2.8-1.8 2.7-1.2-.1-2.2-1.6-2.3-3.4-.1-1.4.2-2.4 1-2.3ZM9.7 9.5c1.5.2 2.6 1.7 2.5 3.3-.1 1.5-1.2 2.5-2.4 2.2-1.2-.3-1.9-2-1.5-3.7.3-1.3.8-2 1.4-1.8Z"/></svg>'})}
  ${dailyActivityMetricCard({key:'activeMinutes',title:'Tempo ativo',unit:'min/dia',goal:goals.activeMinutes,value:metrics.activeMinutes,formatter:minuteLabel,color:'#12aef0',icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg>'})}
  ${dailyActivityMetricCard({key:'activeCalories',title:'Calorias ativas',unit:'kcal',goal:goals.activeCalories,value:metrics.activeCalories,formatter:v=>`${Math.round(v).toLocaleString('pt-BR')} kcal`,color:'#ff9900',icon:'<svg viewBox="0 0 24 24"><path d="M13.2 2.8c.6 3.1-1.1 4.3-2.3 5.8-1.1 1.4-1.5 2.6-.8 4.1.4-1.4 1.4-2.2 2.4-2.8-.1 2.2 2 3 2 5.1 0 1.5-1 2.7-2.5 2.7-1.9 0-3.1-1.4-3.1-3.3 0-.7.2-1.5.6-2.3-2.3 1.2-3.7 3.2-3.7 5.4 0 2.8 2.2 4.7 5.2 4.7 3.6 0 6-2.4 6-5.8-3.1-8-5.8-13.6Z"/></svg>'})}
@@ -1006,10 +1027,10 @@ window.handleStepCounterStatus=function(raw){
 window.handleDailyActivitySnapshot=function(raw){try{const p=typeof raw==='string'?JSON.parse(raw):raw;if(!p||typeof p!=='object'||p.date!==localDateValue())return false;const src=p.metrics&&typeof p.metrics==='object'?p.metrics:p,n=Number(src.steps);if(src.steps===null||src.steps===undefined||src.steps===''||!Number.isFinite(n)||n<0)return false;const readAt=Number(p.lastReadingAt)||Number(p.updatedAt)||Date.now(),counter=safeRead('dailyStepCounterStatusV1',null)||{};localStorage.setItem('dailyActivitySnapshotV1',JSON.stringify({date:localDateValue(),status:'partial',metrics:{steps:n},source:String(p.source||'device'),updatedAt:Number(p.updatedAt)||Date.now()}));localStorage.setItem('dailyStepCounterStatusV1',JSON.stringify({...counter,active:true,lastReadingAt:readAt,dailySteps:Math.round(n),sensorType:String(p.source||counter.sensorType||''),message:'Sensor ativo. Leitura atualizada.',updatedAt:readAt}));window.__meuTreinoDailyActivitySyncSignature='';syncDailyActivityGoalsToWatch();if(homeView&&!homeView.classList.contains('hidden'))renderHome();return true;}catch(e){console.warn('Não foi possível atualizar indicadores.',e);return false;}};
 (()=>{if(document.getElementById('daily-activity-goals-styles'))return;const style=document.createElement('style');style.id='daily-activity-goals-styles';style.textContent=
 '.home-daily-goals{margin:0 0 18px;padding:15px;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:19px;background:linear-gradient(145deg,var(--accent-soft),var(--panel) 78%);box-shadow:0 10px 28px #0002}'+
-'.home-daily-goals-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1px 13px}'+
+'.home-daily-goals-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 1px 13px}'+
 '.home-daily-goals-head .eyebrow{display:block;color:var(--accent);font-size:calc(9px * var(--font-scale,1));font-weight:900;letter-spacing:1.05px;line-height:1.3}'+
 '.home-daily-goals-head h2{font-size:calc(19px * var(--font-scale,1));line-height:1.15;margin:4px 0 0;color:var(--txt)}'+
-'.home-daily-goals-edit{flex:0 0 auto;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:calc(10px * var(--font-scale,1));font-weight:800;padding:7px 4px;min-height:32px;box-shadow:none}'+
+'.home-daily-goals-edit{flex:0 0 auto;align-self:flex-start;width:72px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:calc(11.5px * var(--font-scale,1));font-weight:850;line-height:1.08;text-align:right;white-space:normal;padding:3px 2px;min-height:34px;box-shadow:none}'+
 '.home-daily-goals-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:4px}'+
 '.home-daily-goal-metric{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}'+
 '.home-daily-goal-ring{position:relative;width:clamp(76px,23vw,104px);max-width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--daily-color) var(--daily-progress),var(--panel2) 0)}'+
@@ -1199,12 +1220,12 @@ function calculateMETCalories(met,weightKg,durationMinutes){
  return {gross:Math.round(gross),active:Math.round(active),met:m,weightKg:w,durationMinutes:minutes};
 }
 function activityTypeLabel(type){
- const labels={corrida:'Corrida',caminhada:'Caminhada',bicicleta:'Bicicleta',natacao:'Natação',eliptico:'Elíptico',patins:'Patins',trilha:'Trilha',outra:'Outra atividade'};
+ const labels={corrida:'Corrida',caminhada:'Caminhada',bicicleta:'Bicicleta',natacao:'Natação',eliptico:'Elíptico',patins:'Patins',trilha:'Trilha',passeio_pet:'Passeio com pet',outra:'Outra atividade'};
  return labels[type]||'Outra atividade';
 }
 function estimateFreeActivity(type,durationMinutes,speedKmh){
  const minutes=Number(durationMinutes)||0,speed=Number(speedKmh)||0,hasSpeed=Number.isFinite(speed)&&speed>0;
- const distanceTypes=['corrida','caminhada','bicicleta','natacao','eliptico','patins'];
+ const distanceTypes=['corrida','caminhada','bicicleta','natacao','eliptico','patins','passeio_pet'];
  const distance=distanceTypes.includes(type)&&hasSpeed&&minutes>0?Math.round(speed*minutes/60*100)/100:null;
  let met=null,assumption='';
  if(type==='corrida'){met=runMETFromSpeed(hasSpeed?speed:8);if(!hasSpeed)assumption='ritmo padrão de corrida de 8 km/h';}
@@ -1213,6 +1234,7 @@ function estimateFreeActivity(type,durationMinutes,speedKmh){
  else if(type==='natacao'){met=6;if(!hasSpeed)assumption='intensidade moderada de natação';}
  else if(type==='eliptico'){met=hasSpeed?(speed>=9?7.5:speed>=7?6.5:5):5.5;if(!hasSpeed)assumption='intensidade moderada de elíptico';}
  else if(type==='patins'){met=hasSpeed?(speed>=20?9.8:speed>=15?8:speed>=10?7:speed>=6?6:5):6.5;if(!hasSpeed)assumption='intensidade moderada de patins';}
+ else if(type==='passeio_pet'){met=2.3;assumption='ritmo leve com pausas frequentes; estimativa aplicada ao tempo em movimento';}
  const weight=Number(bodyProfile.weight)||0;
  const calories=met&&weight>0?calculateMETCalories(met,weight,minutes):null;
  return {distanceKm:distance,caloriesActive:calories?.active??null,met,weightKg:weight||null,caloriesEstimateBasis:hasSpeed?'speed-based':assumption?'moderate-default':'not-estimated',assumption};
@@ -1743,7 +1765,7 @@ window.handleWearCommand=function(raw){
   return;
  }
  if(action==='start_gps_activity'){
-   const type=['corrida','caminhada','bicicleta','trilha','patins'].includes(String(command.activityType||''))?String(command.activityType):'corrida';
+   const type=['corrida','caminhada','bicicleta','trilha','patins','passeio_pet'].includes(String(command.activityType||''))?String(command.activityType):'corrida';
    if(gpsTrackingSession&&['running','paused','finished'].includes(gpsTrackingSession.status)){showAppToast('Já existe uma atividade monitorada no celular.','warning');syncGpsActivityStateToWatch();return;}
    if(!window.NativeBridge||typeof window.NativeBridge.requestGpsPermission!=='function'){showAppToast('O monitoramento GPS está indisponível nesta versão do celular.','error');syncGpsActivityStateToWatch(true);return;}
    pendingGpsActivityType=type;gpsTrackingStartedFromWatch=true;gpsTrackingAutoSaveFromWatch=false;showMain('atividades');window.NativeBridge.requestGpsPermission();return;
@@ -5426,10 +5448,13 @@ function renderActivities(refreshNativeState=true){
  const runningEfforts=[{km:1,label:'1 km'},{km:5,label:'5 km'},{km:10,label:'10 km'}].map(target=>({ ...target,record:paceRows.filter(row=>Math.abs(Number(row.distanceKm)-target.km)<=target.km*.02).sort((a,b)=>runningSeconds(a)-runningSeconds(b))[0]||null }));
  const runningTrend=paceRows.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-8).map((row,index)=>({x:String(index+1),y:Number(row.distanceKm)}));
  const runningInsight=runningRows.length?`<div class="view-card activity-running-summary"><div class="run-records-heading"><span class="eyebrow">CORRIDAS</span><h3>Resumo de corrida</h3></div><div class="run-stats-grid"><div class="run-stat"><span>Distância registrada</span><strong>${runningDistance.toLocaleString('pt-BR',{maximumFractionDigits:1})} <small>km</small></strong></div><div class="run-stat"><span>Tempo em corridas com distância</span><strong>${runDurationLabel(runningTime)}</strong></div><div class="run-stat"><span>Ritmo médio</span><strong>${formatPace(runningAveragePace)}</strong></div><div class="run-stat"><span>Melhor ritmo de sessão</span><strong>${formatPace(runningBestPace)}</strong></div></div>${runningTrend.length?trendChart(runningTrend,'run-distance-chart','Registre distância em corridas para ver sua evolução.') : ''}<div class="run-record-grid">${runningEfforts.map(item=>`<div class="run-record-best"><span>${item.label}</span><strong>${item.record?runDurationLabel(runningSeconds(item.record)):'—'}</strong><small>${item.record?`${dateLabel(item.record.date)} · ${Number(item.record.distanceKm).toLocaleString('pt-BR',{maximumFractionDigits:2})} km`:'Sem registro compatível'}</small></div>`).join('')}</div><p class="note">O ritmo e as marcas consideram somente corridas com distância e duração preenchidas. Registros antigos continuam disponíveis no histórico.</p></div>`:'';
- const activityOptions=[['corrida','Corrida'],['caminhada','Caminhada'],['bicicleta','Bicicleta'],['patins','Patins'],['natacao','Natação'],['outra','Outra']];
+ const activityOptions=[['corrida','Corrida'],['caminhada','Caminhada'],['passeio_pet','Passeio com pet'],['bicicleta','Bicicleta'],['patins','Patins'],['natacao','Natação'],['outra','Outra']];
  const environmentLabel=value=>value==='equipment'?'Equipamento':'Ao ar livre';
  const history=rows.map(row=>{
-  const meta=[dateLabel(row.date),`${Number(row.durationMinutes)||0} min`,row.environment?environmentLabel(row.environment):null,row.equipment||null,Number(row.distanceKm)>0?`${Number(row.distanceKm).toLocaleString('pt-BR',{maximumFractionDigits:2})} km${row.distanceEstimated?' est.':''}`:null,Number(row.speedKmh)>0?`${Number(row.speedKmh).toLocaleString('pt-BR',{maximumFractionDigits:1})} km/h`:null].filter(Boolean).join(' · ');
+  const hasActiveMinutes=row.activeMinutes!==undefined&&row.activeMinutes!==null&&row.activeMinutes!=='';
+  const activeLabel=hasActiveMinutes?`${Math.max(0,Math.round(Number(row.activeMinutes)||0))} min ativo`:null;
+  const stepsLabel=Number(row.stepsEstimated)>0?`${Math.round(Number(row.stepsEstimated)).toLocaleString('pt-BR')} passos estimados`:null;
+  const meta=[dateLabel(row.date),`${Number(row.durationMinutes)||0} min`,activeLabel,stepsLabel,row.environment?environmentLabel(row.environment):null,row.equipment||null,Number(row.distanceKm)>0?`${Number(row.distanceKm).toLocaleString('pt-BR',{maximumFractionDigits:2})} km${row.distanceEstimated?' est.':''}`:null,Number(row.speedKmh)>0?`${Number(row.speedKmh).toLocaleString('pt-BR',{maximumFractionDigits:1})} km/h`:null].filter(Boolean).join(' · ');
   const extra=row.notes?`<small class="run-notes">${escapeHtml(row.notes)}</small>`:'';
   const calories=row.caloriesActive==null?'—':formatKcal(row.caloriesActive);
   const del=row.recordType==='legacy-run'?`<button type="button" class="danger-icon-btn" data-delete-run-index="${row.sourceIndex}" aria-label="Excluir corrida de ${dateLabel(row.date)}">×</button>`:row.recordType==='free-activity'?`<button type="button" class="danger-icon-btn" data-delete-activity-index="${row.sourceIndex}" aria-label="Excluir ${escapeHtml(row.name||row.sourceLabel)} de ${dateLabel(row.date)}">×</button>`:'';

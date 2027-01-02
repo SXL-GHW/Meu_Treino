@@ -378,7 +378,8 @@ private fun HomePager(
                     "caminhada" to "Caminhada",
                     "bicicleta" to "Ciclismo",
                     "trilha" to "Trilha",
-                    "patins" to "Patins"
+                    "patins" to "Patins",
+                    "passeio_pet" to "Passeio com pet"
                 ).forEach { (type, label) ->
                     Button(
                         onClick = {
@@ -1516,8 +1517,13 @@ private fun ActivityScreen(activity: WatchActivitySession, onNavigateBack: () ->
             Button(
                 onClick = {
                     WearCommandSender.send(context, JSONObject().put("action", "discard_gps_activity"))
-                    TrainingSessionService.stop(context)
-                    WatchStateStore.clearLocalActivity(context)
+                        .addOnSuccessListener {
+                            TrainingSessionService.stop(context)
+                            WatchStateStore.clearLocalActivity(context)
+                        }
+                        .addOnFailureListener {
+                            Toast.makeText(context, "Não foi possível descartar no celular. Verifique a conexão.", Toast.LENGTH_LONG).show()
+                        }
                 },
                 modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White)
@@ -1678,6 +1684,7 @@ private fun activityLabel(type: String): String = when (type) {
     "patins" -> "Patins"
     "natacao" -> "Natação"
     "eliptico" -> "Elíptico"
+    "passeio_pet" -> "Passeio com pet"
     else -> "Atividade"
 }
 

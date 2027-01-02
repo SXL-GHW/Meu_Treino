@@ -45,6 +45,16 @@ public final class LocationTrackingService extends Service implements LocationLi
         return value == null || value.trim().isEmpty() ? "{\"status\":\"none\"}" : value;
     }
 
+    public static void discardFromWatch(Context context) {
+        Context appContext = context.getApplicationContext();
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(SESSION_KEY).apply();
+        appContext.stopService(new Intent(appContext, LocationTrackingService.class));
+        MainActivity.dispatchGpsTrackingUpdate(
+            appContext,
+            "{\\"status\\":\\"none\\",\\"discardedFromWatch\\":true}"
+        );
+    }
+
     public static String readStateForUi(Context context) {
         String value = readState(context);
         try {
@@ -147,6 +157,8 @@ public final class LocationTrackingService extends Service implements LocationLi
             session.put("runningSinceMs", now);
             session.put("elapsedMs", 0L);
             session.put("elapsedSeconds", 0L);
+            session.put("activeElapsedMs", 0L);
+            session.put("activeElapsedSeconds", 0L);
             session.put("distanceMeters", 0.0);
             session.put("currentSpeedKmh", 0.0);
             session.put("accuracyMeters", JSONObject.NULL);
@@ -351,6 +363,12 @@ public final class LocationTrackingService extends Service implements LocationLi
                 if (segment >= 2.0 && segment <= 250.0) {
                     distanceMeters += segment;
                     if (currentSpeedKmh <= 0.1) currentSpeedKmh = segment / seconds * 3.6;
+                }
+                if ("passeio_pet".equals(session.optString("activityType")) && currentSpeedKmh >= 1.5) {
+                    long activeElapsedMs = session.optLong("activeElapsedMs", 0L)
+                        + Math.round(Math.min(seconds, 10.0) * 1000.0);
+                    session.put("activeElapsedMs", activeElapsedMs);
+                    session.put("activeElapsedSeconds", activeElapsedMs / 1000L);
                 }
             }
             session.put("lastCalcLat", location.getLatitude());

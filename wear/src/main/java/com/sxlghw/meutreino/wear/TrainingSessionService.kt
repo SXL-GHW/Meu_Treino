@@ -304,6 +304,7 @@ class TrainingSessionService : Service() {
         "patins" -> "Patins"
         "natacao" -> "Natação"
         "eliptico" -> "Elíptico"
+        "passeio_pet" -> "Passeio com pet"
         else -> "Atividade livre"
     }
 

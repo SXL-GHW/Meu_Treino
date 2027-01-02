@@ -281,3 +281,12 @@ Observações:
 ---
 
 **Orientação para a próxima conversa:** comece lendo este arquivo no repositório, verificando o HEAD e o último workflow da branch. A última build entregue é a 163. Comece pelo teste físico da vibração com a tela apagada e pela conferência das novas interfaces no celular e no Galaxy Watch; não recomece o desenvolvimento do zero.
+
+
+### Build 164 — melhorias solicitadas em 2027-01-02
+- **Definir metas:** rótulo em duas linhas, fonte ligeiramente maior e alinhamento no canto superior direito.
+- **Passeio com pet:** novo tipo na seleção do celular/Watch; duração total é preservada, tempo ativo é calculado por movimento GPS, calorias leves são estimadas apenas sobre o tempo em movimento e passos são estimados a partir da distância GPS. O histórico diferencia minutos totais, minutos ativos e passos estimados; metas diárias usam o campo de minutos ativos quando presente.
+- **Descarte no Watch:** comando tratado diretamente pelo listener nativo do telefone, limpando sessão/serviço GPS sem depender da WebView em primeiro plano; limpeza local do Watch ocorre após o envio do comando à Data Layer.
+- **Tile Metas diárias:** novo layout AMOLED em cartões compactos com valor, meta, percentual e barras; descrição e prévia para o seletor do Wear OS.
+- **Teste físico pendente:** confirmar que o Tile aparece ao adicionar/reordenar no relógio e no app Galaxy Wearable; testar descarte com o app do telefone fechado; fazer um Passeio com pet real com paradas para avaliar o tempo em movimento.
+- Código anterior da Build 163 preservado; a nova build depende da validação automática do workflow.
