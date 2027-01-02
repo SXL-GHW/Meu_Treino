@@ -302,3 +302,25 @@ Observações:
 - O processamento de recursos falhou porque `prepare-android-wear.mjs` limpa `res/drawable-nodpi` para excluir imagens dos guias. A prévia do Tile estava nessa pasta e foi removida pelo script antes do AAPT.
 - Correção: mover apenas a prévia do Tile para `res/drawable`, que é preservada pelo script, mantendo a limpeza das imagens grandes de exercícios.
 - Nenhum APK foi gerado pela execução 165.
+
+
+### Build 166 — concluída com sucesso (2027-01-02)
+- Run: [GitHub Actions #166](https://github.com/SXL-GHW/Meu_Treino/actions/runs/53302679593)
+- Run ID: `53302679593`
+- Commit de código: `a11bfebe935dbcf290aa533e98a9ecdb6a3a5c0f`
+- Resultado: **success**
+- Artifact: `meu-treino-android-debug`
+- Artifact ID: `18467791425`
+- Digest SHA-256 do ZIP do artifact: `3171b7d13dc95034e904e0f38ab0208db048b788c72a5717f515a966824e8ace`
+- Application ID: `com.sxlghw.meutreino` (Android e Wear OS)
+- versionCode: `166` nos dois APKs
+- versionName: `2.0.0-alpha.1`
+- Certificado SHA-256 Android/Watch: `ff4769dbd777448b4087d721fbc74efece8dc4808d9acbf3e4e855f534c35fed` (mesma identidade histórica)
+- Gradle: **BUILD SUCCESSFUL**; verificações de JavaScript, package/version, assinatura comum, exclusão das imagens grandes do APK Wear, empacotamento Android Studio e upload do artifact — todas passaram.
+- Arquivos extraídos e verificados com `unzip -t`:
+  - Android: `Meu-Treino-Android-Build166.apk`, 14.650.351 bytes; SHA-256 `0d9eb1d620cbdd415d3a16c841aa13c026397f63b67c4e290db97afc4a1f336f`.
+  - Watch: `Meu-Treino-Watch-Build166.apk`, 47.147.502 bytes; SHA-256 `2835eca08f2422d9efd464a8e6aa0a3a44cdc61550a16a562cd71ae67c1f7bca`.
+  - Android Studio: `Meu-Treino-Android-Studio-Build166.zip`, 98.517.730 bytes; SHA-256 `fe8ac6b1e3d5053df2423cdd8fd27ebcfedb36f88db28f7c4c7109b16e058528`.
+- Foi conferida a presença do recurso `res/drawable/tile_daily_goals_preview.png` no APK Watch. A prévia não é removida pelo script que exclui as imagens de exercícios.
+- **Teste físico ainda pendente:** verificar no Galaxy Watch a tela de seleção/adição do Tile, layout depois de aplicado, descarte de atividade com o app do celular fechado e comportamento real do Passeio com pet (especialmente a estimativa de tempo em movimento/passos).
+- A vibração do fim do descanso com a tela do relógio apagada, registrada como pendente desde Build 163, também ainda depende de confirmação física.
