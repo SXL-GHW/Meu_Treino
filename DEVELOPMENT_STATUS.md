@@ -324,3 +324,32 @@ Observações:
 - Foi conferida a presença do recurso `res/drawable/tile_daily_goals_preview.png` no APK Watch. A prévia não é removida pelo script que exclui as imagens de exercícios.
 - **Teste físico ainda pendente:** verificar no Galaxy Watch a tela de seleção/adição do Tile, layout depois de aplicado, descarte de atividade com o app do celular fechado e comportamento real do Passeio com pet (especialmente a estimativa de tempo em movimento/passos).
 - A vibração do fim do descanso com a tela do relógio apagada, registrada como pendente desde Build 163, também ainda depende de confirmação física.
+
+### Build 167–168 — sete ajustes solicitados (2027-01-02)
+
+- Build 167: primeira tentativa interrompida na verificação de sintaxe JavaScript por fechamento ausente no SVG do ícone de patins. Nenhum APK foi gerado.
+- Correção aplicada em commit separado; Build 168 validada com sucesso.
+- Run: [GitHub Actions #168](https://github.com/SXL-GHW/Meu_Treino/actions/runs/53325116650)
+- Run ID: `53325116650`
+- Commit de código: `56db72728f1d2a596706fdc3f61f1c15f700a96c`
+- Resultado: **success**
+- Artifact ID: `18477092159`
+- Digest SHA-256 do ZIP do artifact: `bf547fc49b6c0896cfcb2028b79402b67830d942369c12b73f8f78f716735f55`
+- Application ID: `com.sxlghw.meutreino` (Android e Wear OS)
+- versionCode: `168` nos dois APKs
+- versionName: `2.0.0-alpha.1`
+- Certificado SHA-256 dos dois APKs: `ff4769dbd777448b4087d721fbc74efece8dc4808d9acbf3e4e855f534c35fed` (identidade histórica preservada)
+- Gradle: **BUILD SUCCESSFUL in 2m 59s**. Verificações de sintaxe, compilação, package/version, assinatura, exclusão das imagens grandes de exercícios no APK Watch, empacotamento e upload passaram.
+- Alterações implementadas:
+  - Ícones vetoriais individuais para corrida, caminhada, ciclismo, trilha e patins; ícone de patinhas mantido para passeio com pet.
+  - Indicador circular de hidratação adicionado às metas diárias e conteúdo dos quatro círculos redimensionado.
+  - Meta de hidratação configurável, registro de ml por confirmação e lembretes Android com início, fim e intervalo; notificação oferece ação direta para registrar o volume.
+  - Conquistas existentes redistribuídas em marcos menores, com migração dos IDs desbloqueados para manter conquistas já obtidas; adicionadas conquistas nominais de janeiro a dezembro com progresso por mês de calendário.
+  - Personalização dos cards da tela inicial com persistência das preferências.
+  - Telas circulares do Watch ajustadas para título em duas linhas e rolagem adicional; seletor de carga/repetições expande para a área útil e reaproveita valores da série anterior.
+  - Tile Metas diárias do Watch atualizado para incluir hidratação.
+- Arquivos extraídos e validados:
+  - Android: `Meu-Treino-Android-Build168.apk`, 14.660.347 bytes; SHA-256 `b35c44dbe4209b3d544170e65659cf29ca86f39f958d379fba23a819c1b16cd4`.
+  - Watch: `Meu-Treino-Watch-Build168.apk`, 47.147.502 bytes; SHA-256 `31d72844f190f1a1f67703dbf81811f5af2ecccd80b7844d75e0d86dfe80aaa5`.
+- ZIP principal do artifact (128.332.709 bytes) e ambos os APKs passaram em `unzip -t`; digest do ZIP conferido com a metadata do GitHub.
+- **Teste físico pendente:** validar notificações de hidratação (incluindo ação de confirmar com app fechado e após reinício do aparelho), exibição/rolagem nos ecrãs circulares, seleção de carga/repetições e Tile com hidratação. A compilação confirma integração técnica, não substitui teste real nos dispositivos.
