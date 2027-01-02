@@ -20,6 +20,13 @@ for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandIn
 }
 
 cpSync(wearSource, wearTarget, { recursive: true });
+// A miniatura do Tile deve permanecer em drawable (não em drawable-nodpi, que é limpa abaixo).
+const tilePreview = resolve(wearTarget, 'src/main/res/drawable/tile_daily_goals_preview.png');
+const wearManifest = readFileSync(resolve(wearTarget, 'src/main/AndroidManifest.xml'), 'utf8');
+if (!existsSync(tilePreview) || !wearManifest.includes('androidx.wear.tiles.PREVIEW') ||
+    !wearManifest.includes('@drawable/tile_daily_goals_preview')) {
+  throw new Error('Prévia do bloco Metas diárias ausente ou sem metadados no módulo Wear OS.');
+}
 // Os guias visuais e as imagens dos exercícios ficam somente no app do celular.
 const watchDrawables = resolve(wearTarget, 'src/main/res/drawable-nodpi');
 rmSync(watchDrawables, { recursive: true, force: true });
@@ -133,7 +140,7 @@ if (!manifest.includes('WearCommandListenerService')) {
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
-                <data android:scheme="wear" android:host="*" android:pathPrefix="/meutreino/commands/" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/meutreino/" />
             </intent-filter>
         </service>
 `;

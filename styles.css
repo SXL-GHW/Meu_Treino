@@ -7405,3 +7405,12 @@ html body .diet-option-favorite.is-favorite svg{fill:#f2c94c!important;stroke:#f
 .gps-activity-choice-icon svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 .gps-activity-choice-icon{flex:0 0 40px;}
 .gps-activity-choice-icon svg *{vector-effect:non-scaling-stroke;}
+
+
+/* Build 169 — alinhamento global dos calendários e campos iniciais de atividade em largura total. */
+.app-date-control{display:flex;align-items:center;gap:8px;min-width:0}
+.app-date-control .app-date-text{min-width:0;flex:1 1 auto;align-self:stretch}
+.app-date-trigger svg,.app-date-icon-trigger svg,.activity-date-field .app-date-trigger svg,.profile-birth-date-field .app-date-trigger svg,.run-form-field .app-date-trigger svg{display:block;align-self:center;flex:0 0 18px;width:18px;height:18px;min-width:18px;max-width:18px;margin:0;vertical-align:middle}
+.app-date-trigger,.app-date-icon-trigger{align-items:center;justify-content:center;box-sizing:border-box}
+.activity-form-grid .activity-field-leading{grid-column:1/-1!important}
+@media(max-width:390px){.activity-form-grid .activity-field-leading{grid-column:1/-1!important}}

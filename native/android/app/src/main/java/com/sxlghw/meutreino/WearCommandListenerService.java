@@ -14,8 +14,14 @@ public class WearCommandListenerService extends WearableListenerService {
         for (DataEvent event : dataEvents) {
             if (event.getType() != DataEvent.TYPE_CHANGED) continue;
             String path = event.getDataItem().getUri().getPath();
-            if (path == null || !path.startsWith("/meutreino/commands/")) continue;
+            if (path == null) continue;
             String json = DataMapItem.fromDataItem(event.getDataItem()).getDataMap().getString("json");
+            if ("/meutreino/watch-steps".equals(path)) {
+                if (json != null && !json.isEmpty()) MainActivity.receiveWatchDailySteps(this, json);
+                Wearable.getDataClient(this).deleteDataItems(event.getDataItem().getUri());
+                continue;
+            }
+            if (!path.startsWith("/meutreino/commands/")) continue;
             if (json == null || json.isEmpty()) continue;
             String action;
             try { action = new JSONObject(json).optString("action", ""); }

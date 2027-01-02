@@ -76,6 +76,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.health.services.client.HealthServices
+import androidx.health.services.client.data.DataType
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.wear.compose.material3.Button
@@ -89,16 +93,60 @@ import org.json.JSONObject
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    companion object { private const val STEP_RECOGNITION_PERMISSION_REQUEST = 7416 }
+    private var stepPermissionRequested = false
+    private var stepMonitoringInFlight = false
+    private var stepMonitoringRegistered = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WatchStateStore.initialize(this)
         setContent { MeuTreinoWatchApp() }
         syncPersistedSession()
+        registerWatchStepMonitoring()
     }
 
     override fun onResume() {
         super.onResume()
         syncPersistedSession()
+        registerWatchStepMonitoring()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == STEP_RECOGNITION_PERMISSION_REQUEST && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) registerWatchStepMonitoring()
+    }
+
+    private fun registerWatchStepMonitoring() {
+        if (stepMonitoringRegistered || stepMonitoringInFlight) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+            if (!stepPermissionRequested) { stepPermissionRequested = true; requestPermissions(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), STEP_RECOGNITION_PERMISSION_REQUEST) }
+            return
+        }
+        stepMonitoringInFlight = true
+        val client = HealthServices.getClient(this).passiveMonitoringClient
+        val capabilitiesFuture = client.getCapabilitiesAsync()
+        capabilitiesFuture.addListener({
+            try {
+                val capabilities = capabilitiesFuture.get()
+                if (DataType.STEPS_DAILY !in capabilities.supportedDataTypesPassiveMonitoring) {
+                    stepMonitoringInFlight = false
+                    android.util.Log.i("MeuTreinoWatch", "Contagem passiva de passos não suportada neste relógio.")
+                    return@addListener
+                }
+                val config = androidx.health.services.client.data.PassiveListenerConfig.builder().setDataTypes(setOf(DataType.STEPS_DAILY)).build()
+                val registration = client.setPassiveListenerServiceAsync(DailyStepsPassiveService::class.java, config)
+                registration.addListener({
+                    stepMonitoringInFlight = false
+                    stepMonitoringRegistered = try { registration.get(); true } catch (error: Exception) {
+                        android.util.Log.w("MeuTreinoWatch", "Falha ao registrar contador passivo de passos.", error); false
+                    }
+                }, mainExecutor)
+            } catch (error: Exception) {
+                stepMonitoringInFlight = false
+                android.util.Log.w("MeuTreinoWatch", "Health Services não iniciou a contagem de passos.", error)
+            }
+        }, mainExecutor)
     }
 
     private fun syncPersistedSession() {
@@ -224,9 +272,10 @@ private fun HomePager(
     val pager = rememberPagerState(initialPage = 0, pageCount = { 3 })
     var returnToWorkoutPage by remember { mutableStateOf(false) }
     var returnToActivityHome by remember { mutableStateOf(false) }
-    var openActivitySelection by remember { mutableStateOf(false) }
+    var showActivityPicker by remember { mutableStateOf(false) }
     val handleSystemBack: () -> Unit = {
-        if (pager.currentPage > 1) returnToActivityHome = true
+        if (showActivityPicker) showActivityPicker = false
+        else if (pager.currentPage > 1) returnToActivityHome = true
         else if (pager.currentPage > 0) returnToWorkoutPage = true
         else when {
             activeWorkout != null -> onResumeWorkout()
@@ -235,7 +284,8 @@ private fun HomePager(
         }
     }
     val handleHomeSwipeRight: () -> Unit = {
-        if (pager.currentPage > 1) {
+        if (showActivityPicker) showActivityPicker = false
+        else if (pager.currentPage > 1) {
             returnToActivityHome = true
         } else if (pager.currentPage > 0) {
             returnToWorkoutPage = true
@@ -256,12 +306,7 @@ private fun HomePager(
             returnToActivityHome = false
         }
     }
-    LaunchedEffect(openActivitySelection) {
-        if (openActivitySelection) {
-            pager.animateScrollToPage(2)
-            openActivitySelection = false
-        }
-    }
+
     HorizontalPager(
         state = pager,
         userScrollEnabled = true,
@@ -360,56 +405,147 @@ private fun HomePager(
                     Text("Atividades\nmonitoradas", modifier = Modifier.fillMaxWidth(0.84f), fontSize = 16.sp, lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Button(
-                        onClick = { openActivitySelection = true },
+                        onClick = { showActivityPicker = true },
                         modifier = Modifier.fillMaxWidth().padding(top = 3.dp)
                     ) { Text("Iniciar atividade", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                 }
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp).padding(bottom = 26.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("ATIVIDADES\nMONITORADAS", modifier = Modifier.fillMaxWidth(0.82f), fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
-                Text("Escolha uma atividade", modifier = Modifier.fillMaxWidth(0.9f), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                listOf(
-                    "corrida" to "Corrida",
-                    "caminhada" to "Caminhada",
-                    "bicicleta" to "Ciclismo",
-                    "trilha" to "Trilha",
-                    "patins" to "Patins",
-                    "passeio_pet" to "Passeio com pet"
-                ).forEach { (type, label) ->
+            DailyGoalsScreen(snapshot.updatedAtMs)
+        }
+    }
+
+    if (showActivityPicker) {
+        ActivityPickerDialog(
+            onDismissRequest = { showActivityPicker = false },
+            onSelect = { type ->
+                showActivityPicker = false
+                startAfterNotificationPermission {
+                    val startedAt = System.currentTimeMillis()
+                    onResumeActivity()
+                    WatchStateStore.setLocalActivity(context, WatchActivitySession(true, type, startedAt, null))
+                    TrainingSessionService.sync(context)
+                    WearCommandSender.send(context, JSONObject().put("action", "start_gps_activity")
+                        .put("activityType", type).put("startedAtMs", startedAt)
+                    ).addOnFailureListener {
+                        WatchStateStore.clearLocalActivity(context)
+                        TrainingSessionService.stop(context)
+                        Toast.makeText(context, "Não foi possível iniciar o GPS no celular. Verifique a conexão.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        )
+    }
+
+}
+
+
+@Composable
+private fun ActivityPickerDialog(onDismissRequest: () -> Unit, onSelect: (String) -> Unit) {
+    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            modifier = Modifier.fillMaxSize().background(Color.Black)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 13.dp, vertical = 15.dp).padding(bottom = 34.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("ATIVIDADES\nMONITORADAS", modifier = Modifier.fillMaxWidth(0.82f),
+                fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+            Text("Escolha uma atividade", modifier = Modifier.fillMaxWidth(0.9f),
+                fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            listOf("corrida" to "Corrida", "caminhada" to "Caminhada", "bicicleta" to "Ciclismo",
+                "trilha" to "Trilha", "patins" to "Patins", "passeio_pet" to "Passeio com pet")
+                .forEach { (type, label) ->
                     Button(
-                        onClick = {
-                            startAfterNotificationPermission {
-                                val startedAt = System.currentTimeMillis()
-                                onResumeActivity()
-                                WatchStateStore.setLocalActivity(context, WatchActivitySession(true, type, startedAt, null))
-                                TrainingSessionService.sync(context)
-                                WearCommandSender.send(
-                                    context,
-                                    JSONObject().put("action", "start_gps_activity")
-                                        .put("activityType", type)
-                                        .put("startedAtMs", startedAt)
-                                ).addOnFailureListener {
-                                    WatchStateStore.clearLocalActivity(context)
-                                    TrainingSessionService.stop(context)
-                                    Toast.makeText(context, "Não foi possível iniciar o GPS no celular. Verifique a conexão.", Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 42.dp),
+                        onClick = { onSelect(type) },
+                        modifier = Modifier.fillMaxWidth(0.88f).heightIn(min = 46.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
-                    ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    ) { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                 }
-                Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun DailyGoalsScreen(updatedAtMs: Long) {
+    val context = LocalContext.current
+    val payload = remember(updatedAtMs) {
+        try {
+            val raw = context.getSharedPreferences("meu_treino_watch_state", Context.MODE_PRIVATE)
+                .getString("daily_goals", null)
+            val root = JSONObject(raw ?: "{}")
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(java.util.Date())
+            if (root.optString("date") != today) null
+            else {
+                val goals = root.optJSONObject("goals") ?: JSONObject()
+                val metrics = root.optJSONObject("metrics") ?: JSONObject()
+                listOf(
+                    Triple("PASSOS", metrics.optDouble("steps", 0.0), goals.optDouble("steps", 6000.0)),
+                    Triple("TEMPO ATIVO", metrics.optDouble("activeMinutes", 0.0), goals.optDouble("activeMinutes", 60.0)),
+                    Triple("CALORIAS ATIVAS", metrics.optDouble("activeCalories", 0.0), goals.optDouble("activeCalories", 500.0)),
+                    Triple("HIDRATAÇÃO", metrics.optDouble("hydrationMl", 0.0), goals.optDouble("hydrationMl", 2500.0))
+                )
+            }
+        } catch (_: Exception) { null }
+    }
+    val goalColors = listOf(Color(0xFF31DF58), Color(0xFFFF6B75), Color(0xFFFF9900), Color(0xFF36B9F5))
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 10.dp, vertical = 10.dp).padding(bottom = 38.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Text("METAS\nDIÁRIAS", modifier = Modifier.fillMaxWidth(0.82f),
+            fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary)
+        if (payload == null) {
+            Text("Aguardando sincronização com o celular", modifier = Modifier.fillMaxWidth(0.86f),
+                fontSize = 10.sp, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text("PROGRESSO DE HOJE", fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            payload.forEachIndexed { index, item ->
+                val value = item.second.coerceAtLeast(0.0)
+                val goal = item.third.coerceAtLeast(1.0)
+                val progress = (value / goal).coerceIn(0.0, 1.0).toFloat()
+                val percent = (value / goal * 100.0).toInt()
+                val valueLabel = when (index) {
+                    0 -> String.format(Locale.getDefault(), "%,d / %,d", value.toLong(), goal.toLong())
+                    1 -> "${value.toInt()} / ${goal.toInt()} min"
+                    2 -> "${value.toInt()} / ${goal.toInt()} kcal"
+                    else -> "${String.format(Locale.getDefault(), "%.1f", value / 1000.0)} / ${String.format(Locale.getDefault(), "%.1f", goal / 1000.0)} L"
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(0.91f).clip(RoundedCornerShape(21.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .border(1.dp, goalColors[index].copy(alpha = 0.48f), RoundedCornerShape(21.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.first, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = goalColors[index])
+                        Spacer(Modifier.weight(1f))
+                        Text("\$percent%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = goalColors[index])
+                    }
+                    Text(valueLabel, fontSize = 13.sp, lineHeight = 15.sp,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Box(modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape)
+                        .background(goalColors[index].copy(alpha = 0.18f))) {
+                        Box(modifier = Modifier.fillMaxWidth(progress).height(7.dp)
+                            .clip(CircleShape).background(goalColors[index]))
+                    }
+                }
             }
         }
+        Spacer(Modifier.height(18.dp))
     }
 }
 

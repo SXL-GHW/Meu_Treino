@@ -168,10 +168,10 @@ object WatchStateStore {
                 }
             }
             "/meutreino/daily-goals" -> {
-                prefs.edit().putString(KEY_DAILY_GOALS, json).apply()
+                val mergedJson = mergePhoneDailyGoalsWithWatchSteps(prefs, json)
+                prefs.edit().putString(KEY_DAILY_GOALS, mergedJson).apply()
                 state.value = state.value.copy(updatedAtMs = System.currentTimeMillis())
-                try { TileService.getUpdater(context.applicationContext).requestUpdate(DailyGoalsTileService::class.java) }
-                catch (error: Exception) { android.util.Log.w("MeuTreinoWatch", "Falha ao atualizar Tile de metas.", error) }
+                requestDailyGoalsTileUpdate(context)
             }
             "/meutreino/activity" -> {
                 val incoming = parseActivitySession(json)
@@ -188,6 +188,63 @@ object WatchStateStore {
                     )
                 }
             }
+        }
+    }
+
+    fun updateLocalDailySteps(context: Context, date: String, steps: Long) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val safeSteps = steps.coerceIn(0L, 100000L)
+        val storedDate = prefs.getString("watch_steps_date", "")
+        val storedSteps = if (storedDate == date) prefs.getLong("watch_daily_steps", 0L) else 0L
+        val nextSteps = maxOf(storedSteps, safeSteps)
+        prefs.edit().putString("watch_steps_date", date).putLong("watch_daily_steps", nextSteps).apply()
+        val raw = prefs.getString(KEY_DAILY_GOALS, null)
+        if (raw != null) {
+            try {
+                val root = JSONObject(raw)
+                if (root.optString("date") == date) {
+                    val metrics = root.optJSONObject("metrics") ?: JSONObject()
+                    val current = metrics.optLong("steps", 0L)
+                    metrics.put("steps", maxOf(current, nextSteps))
+                    metrics.put("watchSteps", nextSteps)
+                    root.put("metrics", metrics).put("updatedAt", System.currentTimeMillis())
+                    prefs.edit().putString(KEY_DAILY_GOALS, root.toString()).apply()
+                    state.value = state.value.copy(updatedAtMs = System.currentTimeMillis())
+                    requestDailyGoalsTileUpdate(context)
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("MeuTreinoWatch", "Falha ao atualizar os passos locais.", error)
+            }
+        }
+    }
+
+    private fun mergePhoneDailyGoalsWithWatchSteps(prefs: android.content.SharedPreferences, rawJson: String): String {
+        return try {
+            val root = JSONObject(rawJson)
+            val date = root.optString("date", "")
+            val storedDate = prefs.getString("watch_steps_date", "")
+            if (date.isBlank() || storedDate != date) return rawJson
+            val watchSteps = prefs.getLong("watch_daily_steps", 0L).coerceAtLeast(0L)
+            val metrics = root.optJSONObject("metrics") ?: JSONObject()
+            val phoneSteps = metrics.optLong("steps", 0L).coerceAtLeast(0L)
+            metrics.put("phoneSteps", phoneSteps)
+            metrics.put("watchSteps", watchSteps)
+            metrics.put("steps", maxOf(phoneSteps, watchSteps))
+            root.put("metrics", metrics)
+            root.put("stepsMergeStrategy", "max-daily-cumulative")
+            root.put("updatedAt", System.currentTimeMillis())
+            root.toString()
+        } catch (error: Exception) {
+            android.util.Log.w("MeuTreinoWatch", "Falha ao conciliar passos do telefone e relógio.", error)
+            rawJson
+        }
+    }
+
+    private fun requestDailyGoalsTileUpdate(context: Context) {
+        try {
+            TileService.getUpdater(context.applicationContext).requestUpdate(DailyGoalsTileService::class.java)
+        } catch (error: Exception) {
+            android.util.Log.w("MeuTreinoWatch", "Falha ao atualizar Tile de metas.", error)
         }
     }
 

@@ -27,38 +27,41 @@ class DailyGoalsTileService : TileService() {
             .setBackground(ModifiersBuilders.Background.Builder().setColor(argb(BLACK)).build())
             .build()
         val root = LayoutElementBuilders.Column.Builder()
-            .addContent(text("METAS DIÁRIAS", 11f, WHITE))
-            .addContent(text("HOJE · $date", 7.5f, MUTED))
-            .addContent(spacer(5f))
+            .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
+            .addContent(text("METAS", 13f, WHITE))
+            .addContent(text("DIÁRIAS", 13f, WHITE))
+            .addContent(text("HOJE · $date", 8.5f, MUTED))
+            .addContent(spacer(9f))
             .addContent(metricCard("PASSOS", data.steps, data.stepsGoal, GREEN, "passos"))
             .addContent(spacer(5f))
-            .addContent(metricCard("TEMPO ATIVO", data.activeMinutes, data.activeMinutesGoal, BLUE, "min"))
+            .addContent(metricCard("TEMPO ATIVO", data.activeMinutes, data.activeMinutesGoal, ACTIVE_TIME, "min"))
             .addContent(spacer(5f))
             .addContent(metricCard("CALORIAS ATIVAS", data.activeCalories, data.activeCaloriesGoal, ORANGE, "kcal"))
             .addContent(spacer(5f))
             .addContent(metricCard("HIDRATAÇÃO", data.hydrationMl, data.hydrationGoalMl, WATER, "ml"))
+            .addContent(spacer(24f))
             .setModifiers(rootMods)
             .build()
         val layout = LayoutElementBuilders.Layout.Builder().setRoot(root).build()
         val timeline = TimelineBuilders.Timeline.Builder()
             .addTimelineEntry(TimelineBuilders.TimelineEntry.Builder().setLayout(layout).build()).build()
         return Futures.immediateFuture(TileBuilders.Tile.Builder()
-            .setResourcesVersion("daily-goals-tile-v5")
+            .setResourcesVersion("daily-goals-tile-v6")
             .setTileTimeline(timeline)
             .setFreshnessIntervalMillis(600000L)
             .build())
     }
 
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> =
-        Futures.immediateFuture(ResourceBuilders.Resources.Builder().setVersion("daily-goals-tile-v5").build())
+        Futures.immediateFuture(ResourceBuilders.Resources.Builder().setVersion("daily-goals-tile-v6").build())
 
     private fun metricCard(label: String, value: Double?, goal: Int, color: Int, unit: String): LayoutElementBuilders.Column {
         val safeGoal = goal.coerceAtLeast(1)
         val percent = value?.let { ((it / safeGoal) * 100.0).roundToInt().coerceIn(0, 100) }
         val heading = LayoutElementBuilders.Row.Builder()
-            .addContent(text(label, 8f, color))
+            .addContent(text(label, 9.5f, color))
             .addContent(spacerWidth(4f))
-            .addContent(text(percent?.let { "$it%" } ?: "—", 8f, color))
+            .addContent(text(percent?.let { "$it%" } ?: "—", 10f, color))
             .build()
         val amount = value?.let { formatNumber(it.roundToInt()) } ?: "Aguardando"
         val display = if (value == null) amount else when (unit) {
@@ -68,21 +71,21 @@ class DailyGoalsTileService : TileService() {
             else -> amount
         }
         val valueRow = LayoutElementBuilders.Row.Builder()
-            .addContent(text(display, if (value == null) 9f else 13f, if (value == null) MUTED else WHITE))
+            .addContent(text(display, if (value == null) 10f else 15f, if (value == null) MUTED else WHITE))
             .addContent(spacerWidth(5f))
-            .addContent(text("Meta " + formatNumber(safeGoal), 7f, MUTED))
+            .addContent(text("Meta " + formatNumber(safeGoal), 8f, MUTED))
             .build()
-        val corner = ModifiersBuilders.Corner.Builder().setRadius(dp(12f)).build()
+        val corner = ModifiersBuilders.Corner.Builder().setRadius(dp(16f)).build()
         val bg = ModifiersBuilders.Background.Builder().setColor(argb(CARD)).setCorner(corner).build()
         val mods = ModifiersBuilders.Modifiers.Builder().setBackground(bg).build()
         return LayoutElementBuilders.Column.Builder()
             .addContent(heading).addContent(spacer(2f)).addContent(valueRow)
-            .addContent(spacer(3f)).addContent(progressBar(percent ?: 0, color))
+            .addContent(spacer(5f)).addContent(progressBar(percent ?: 0, color))
             .setModifiers(mods).build()
     }
 
     private fun progressBar(percent: Int, color: Int): LayoutElementBuilders.Row {
-        val width = 145f
+        val width = 154f
         val filled = width * percent.coerceIn(0, 100) / 100f
         val row = LayoutElementBuilders.Row.Builder()
         if (filled > 0f) row.addContent(segment(filled, color))
@@ -94,7 +97,7 @@ class DailyGoalsTileService : TileService() {
         val corner = ModifiersBuilders.Corner.Builder().setRadius(dp(4f)).build()
         val bg = ModifiersBuilders.Background.Builder().setColor(argb(color)).setCorner(corner).build()
         return LayoutElementBuilders.Box.Builder().setWidth(dp(width.coerceAtLeast(1f)))
-            .setHeight(dp(6f))
+            .setHeight(dp(8f))
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setBackground(bg).build())
             .build()
     }
@@ -153,7 +156,7 @@ class DailyGoalsTileService : TileService() {
         private const val WHITE = 0xFFF4F7FB.toInt()
         private const val MUTED = 0xFF9AA4B2.toInt()
         private const val GREEN = 0xFF31DF58.toInt()
-        private const val BLUE = 0xFF12AEF0.toInt()
+        private const val ACTIVE_TIME = 0xFFFF6B75.toInt()
         private const val ORANGE = 0xFFFF9900.toInt()
         private const val WATER = 0xFF36B9F5.toInt()
         private const val TRACK = 0xFF39434F.toInt()

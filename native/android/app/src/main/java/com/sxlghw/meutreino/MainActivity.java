@@ -155,13 +155,23 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void dispatchDailyStepSnapshot(String date, int dailySteps, long readAt) {
+        SharedPreferences prefs = getSharedPreferences(STEP_PREFS, MODE_PRIVATE);
+        int watchSteps = prefs.getString("watch_steps_date", "").equals(date)
+            ? prefs.getInt("watch_daily_steps", 0) : 0;
+        int phoneSteps = Math.max(0, dailySteps);
+        int consolidatedSteps = Math.max(phoneSteps, watchSteps);
+        long consolidatedReadingAt = Math.max(readAt, prefs.getLong("watch_last_reading_at", 0L));
         JSONObject snapshot = new JSONObject();
         try {
+            JSONObject metrics = new JSONObject()
+                .put("steps", consolidatedSteps)
+                .put("phoneSteps", phoneSteps)
+                .put("watchSteps", watchSteps);
             snapshot.put("date", date);
-            snapshot.put("metrics", new JSONObject().put("steps", dailySteps));
-            snapshot.put("source", "android-step-sensor");
+            snapshot.put("metrics", metrics);
+            snapshot.put("source", "phone-and-watch-max-daily-cumulative");
             snapshot.put("updatedAt", System.currentTimeMillis());
-            snapshot.put("lastReadingAt", readAt);
+            snapshot.put("lastReadingAt", consolidatedReadingAt);
         } catch (Exception ignored) { return; }
         final String payload = JSONObject.quote(snapshot.toString());
         runOnUiThread(() -> {
@@ -170,6 +180,31 @@ public class MainActivity extends BridgeActivity {
             currentBridge.getWebView().evaluateJavascript(
                 "if(typeof window.handleDailyActivitySnapshot==='function'){window.handleDailyActivitySnapshot(" + payload + ");}", null);
         });
+    }
+
+    public static void receiveWatchDailySteps(android.content.Context context, String rawJson) {
+        if (context == null || rawJson == null || rawJson.isEmpty()) return;
+        try {
+            JSONObject incoming = new JSONObject(rawJson);
+            String date = incoming.optString("date", "");
+            if (date.isEmpty()) return;
+            int received = Math.max(0, Math.min(100000, incoming.optInt("steps", 0)));
+            long updatedAt = incoming.optLong("updatedAtMs", System.currentTimeMillis());
+            SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(STEP_PREFS, MODE_PRIVATE);
+            String savedDate = prefs.getString("watch_steps_date", "");
+            int savedSteps = savedDate.equals(date) ? prefs.getInt("watch_daily_steps", 0) : 0;
+            int nextSteps = Math.max(savedSteps, received);
+            prefs.edit()
+                .putString("watch_steps_date", date)
+                .putInt("watch_daily_steps", nextSteps)
+                .putLong("watch_last_reading_at", Math.max(updatedAt, prefs.getLong("watch_last_reading_at", 0L)))
+                .apply();
+            MainActivity activity = activeActivity.get();
+            if (activity != null) activity.dispatchStoredDailySteps();
+        } catch (Exception error) {
+            android.util.Log.w("MeuTreino", "Falha ao receber passos diários do relógio.", error);
+        }
     }
 
     private void dispatchStepCounterStatus(boolean available, boolean permissionGranted, boolean active, String message) {
