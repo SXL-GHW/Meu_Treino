@@ -51,7 +51,7 @@ public final class LocationTrackingService extends Service implements LocationLi
         appContext.stopService(new Intent(appContext, LocationTrackingService.class));
         MainActivity.dispatchGpsTrackingUpdate(
             appContext,
-            "{\\"status\\":\\"none\\",\\"discardedFromWatch\\":true}"
+            "{\"status\":\"none\",\"discardedFromWatch\":true}"
         );
     }
 

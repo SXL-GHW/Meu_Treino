@@ -290,3 +290,9 @@ Observações:
 - **Tile Metas diárias:** novo layout AMOLED em cartões compactos com valor, meta, percentual e barras; descrição e prévia para o seletor do Wear OS.
 - **Teste físico pendente:** confirmar que o Tile aparece ao adicionar/reordenar no relógio e no app Galaxy Wearable; testar descarte com o app do telefone fechado; fazer um Passeio com pet real com paradas para avaliar o tempo em movimento.
 - Código anterior da Build 163 preservado; a nova build depende da validação automática do workflow.
+
+
+### Build 164 — primeira tentativa
+- O commit inicial da atualização foi enviado, mas o workflow #164 falhou na compilação Java por um escape duplicado na string JSON do helper nativo de descarte.
+- O erro foi identificado no log da etapa `compileDebugJavaWithJavac`; a linha foi corrigida para usar escapes Java convencionais.
+- Esta correção será validada no próximo workflow automático. Nenhum APK foi produzido pela execução 164.
