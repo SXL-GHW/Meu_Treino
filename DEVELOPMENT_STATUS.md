@@ -56,7 +56,27 @@ Os arquivos acima foram validados como APKs/ZIPs e gerados pelo workflow. Isso n
   3. Redesenhar o Tile de metas para melhorar leitura e uso da área circular.
 - Comparação com o código: a tela de seleção de atividades já existia, mas estava diretamente na segunda página do pager, sem uma tela inicial de Atividades. O contador e as ações de concluir/descartar já existiam e foram preservados. O Tile já tinha barras horizontais; a alteração melhora hierarquia, largura, espessura e leitura dos valores/percentuais.
 - As alterações foram preparadas para `app.js`, `wear/.../MainActivity.kt` e `wear/.../DailyGoalsTileService.kt`. A compilação/validação ainda depende da execução do Actions.
-- APK 161 ainda não confirmado; manter a Build 160 como última build entregue até a validação final.
+### Resultado confirmado da Build 161
+
+- Run: [GitHub Actions #161](https://github.com/SXL-GHW/Meu_Treino/actions/runs/53261921614)
+- Run ID: `53261921614`
+- Commit de código: `583ab0be6e04a4ade21660ca07d29ec7cd177796`
+- Resultado: **success**
+- Artifact: `meu-treino-android-debug`
+- Artifact ID: `18451377308`
+- Digest SHA-256 do artefato ZIP: `57b56f6b891ad51d09749259cec1b6139a711385acd47726882b4f500b0ddad1`
+- Application ID dos dois APKs: `com.sxlghw.meutreino`
+- versionCode: `161` nos dois APKs
+- versionName: `2.0.0-alpha.1`
+- Certificado SHA-256 dos dois APKs (igual ao histórico): `ff4769dbd777448b4087d721fbc74efece8dc4808d9acbf3e4e855f534c35fed`
+- Build Gradle: **BUILD SUCCESSFUL**
+- Validações: sintaxe JS, build Android/Wear, package/version, certificado histórico idêntico, ausência de imagens dos guias de exercícios no APK Watch e empacotamento do projeto Android Studio — todas passaram.
+- Arquivos extraídos do artefato e conferidos como ZIP/APKs:
+  - Android: `Meu-Treino-Android-Build161.apk`, 14,649,327 bytes; SHA-256 `979c900fa524f5cb3ebde615eafb0895bf74987a7324ff660aa8df485c6360ed`.
+  - Watch: `Meu-Treino-Watch-Build161.apk`, 47,123,059 bytes; SHA-256 `3301acf7e5cb4630bf24e33a15a9a78db4b69814cbb4b5abcd71924fc78c4b8b`.
+  - Android Studio: `Meu-Treino-Android-Studio-Build161.zip`, 98,432,020 bytes; SHA-256 `ceef9fe14bfe1182db598271b745db410bfd7ae12ed1fc5a71261d7a07849608`.
+- O ZIP do projeto Android Studio passou em `unzip -t`, sem erros.
+- Não foi realizado teste físico em celular/relógio nesta execução; a validação é de compilação, integridade, metadados e assinatura.
 
 ## 3. Workflow de compilação
 
@@ -182,22 +202,24 @@ Observações:
 - [x] Recuperar os três ajustes solicitados na conversa anterior.
 - [x] Comparar com a implementação da Build 160 e preservar os recursos existentes.
 - [x] Implementar ajustes de metas diárias, navegação de atividades no Watch e Tile.
-- [ ] Revisar o diff e aguardar o workflow do commit consolidado.
-- [ ] Validar APKs Android e Watch, assinatura e ZIP do Android Studio.
-- [ ] Registrar run ID, artifact ID, checksums e links após sucesso.
+- [x] Revisar e publicar o diff consolidado na branch oficial.
+- [x] Workflow #161 concluído com sucesso para o commit esperado.
+- [x] Validar APKs Android e Watch, applicationId, versionCode e assinatura histórica.
+- [x] Validar ZIP do projeto Android Studio e calcular SHA-256 dos três arquivos.
+- [x] Registrar run ID, artifact ID, checksums e pendência de teste físico.
 
 ### Preencher após cada build
-- Número da build:
-- Run ID / link:
-- Commit SHA:
-- Resultado:
-- Artifact ID:
-- SHA-256 do APK Android:
-- SHA-256 do APK Watch:
-- SHA-256 do ZIP Android Studio:
-- Alterações incluídas:
-- Testes físicos realizados:
-- Pendências conhecidas:
+- Número da build: 161
+- Run ID / link: 53261921614 — https://github.com/SXL-GHW/Meu_Treino/actions/runs/53261921614
+- Commit SHA: 583ab0be6e04a4ade21660ca07d29ec7cd177796
+- Resultado: success
+- Artifact ID: 18451377308
+- SHA-256 do APK Android: 979c900fa524f5cb3ebde615eafb0895bf74987a7324ff660aa8df485c6360ed
+- SHA-256 do APK Watch: 3301acf7e5cb4630bf24e33a15a9a78db4b69814cbb4b5abcd71924fc78c4b8b
+- SHA-256 do ZIP Android Studio: ceef9fe14bfe1182db598271b745db410bfd7ae12ed1fc5a71261d7a07849608
+- Alterações incluídas: explicações de metas movidas para Editar metas; nova tela inicial de Atividades no Watch; Tile de metas com valores/percentuais e barras mais legíveis.
+- Testes físicos realizados: nenhum nesta execução.
+- Pendências conhecidas: validar navegação/legibilidade em aparelho físico celular e Galaxy Watch.
 
 ---
 
