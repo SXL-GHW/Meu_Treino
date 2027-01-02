@@ -8,8 +8,8 @@
 - Repositório: https://github.com/SXL-GHW/Meu_Treino
 - Branch oficial de desenvolvimento: `patch/stability-session-restart-2026-12-31`
 - Branch `main`: **não usar para desenvolvimento nem para publicar correções deste ciclo**.
-- Último commit de código/build confirmado quando este status foi preparado (Build 160):
-  `67712bf4de3fd3352dac0f3605a5ed4641bc1e84`
+- Último commit de código/build confirmado: Build 163 —
+  `692a7b0d048a99184d3dde3e8032091f277f6bb1`
 - Último commit confirmado na branch antes da criação deste documento: o mesmo SHA acima.
 - Este documento está na raiz do repositório: `DEVELOPMENT_STATUS.md`.
 
@@ -77,6 +77,42 @@ Os arquivos acima foram validados como APKs/ZIPs e gerados pelo workflow. Isso n
   - Android Studio: `Meu-Treino-Android-Studio-Build161.zip`, 98,432,020 bytes; SHA-256 `ceef9fe14bfe1182db598271b745db410bfd7ae12ed1fc5a71261d7a07849608`.
 - O ZIP do projeto Android Studio passou em `unzip -t`, sem erros.
 - Não foi realizado teste físico em celular/relógio nesta execução; a validação é de compilação, integridade, metadados e assinatura.
+
+### Build 162 — melhorias implementadas e compiladas
+
+- Run: [GitHub Actions #162](https://github.com/SXL-GHW/Meu_Treino/actions/runs/53282999562)
+- Run ID: `53282999562`
+- Commit de código: `2b835bce8ac50240e4390b3ab1f7cf06a18bc097`
+- Resultado: **success**
+- Alterações implementadas:
+  - Alerta de fim do descanso do Watch reforçado com um alarme de despertar (`AlarmManager`) como caminho de reserva, mantendo o serviço em primeiro plano, o bloqueio parcial de CPU e o alerta vibratório direto.
+  - Caminhos de alerta do serviço e do alarme usam um único despachante com proteção contra vibração/notificação duplicada para o mesmo fim de descanso.
+  - Metas diárias: remoção do botão de atualização manual após ativação do sensor e substituição por registro discreto de última leitura/sincronização; contador mensal sem barra/separador; ação renomeada para **Definir metas** e visual mais sutil; explicações recolhidas em **Ver mais**.
+  - Watch: tela inicial de Atividades sem texto detalhado; lista de atividades com botões diretos nomeados, sem cartões individuais; botões **Concluir atividade** e **Descartar atividade** com dimensões iguais às ações de encerramento do treino.
+- A compilação Android/Wear OS e as verificações automáticas da execução passaram. Os APKs deste run não foram entregues porque o feedback do sensor ainda precisava de uma pequena correção de toast, incorporada na Build 163.
+
+### Build 163 — última build com APKs confirmados
+
+- Run: [GitHub Actions #163](https://github.com/SXL-GHW/Meu_Treino/actions/runs/53283397072)
+- Run ID: `53283397072`
+- Commit de código: `692a7b0d048a99184d3dde3e8032091f277f6bb1`
+- Resultado: **success**
+- Artifact: `meu-treino-android-debug`
+- Artifact ID: `18459393909`
+- Digest SHA-256 do artefato ZIP: `8874fc92706d4a2c12bd347aa6f223f7c0a7c0ca983cbc91d76835968fdbe0b6`
+- Application ID dos dois APKs: `com.sxlghw.meutreino`
+- versionCode: `163` nos dois APKs
+- versionName: `2.0.0-alpha.1`
+- Certificado SHA-256 dos dois APKs (igual ao histórico): `ff4769dbd777448b4087d721fbc74efece8dc4808d9acbf3e4e855f534c35fed`
+- Build Gradle: **BUILD SUCCESSFUL in 2m 29s**
+- Verificações automáticas: sintaxe JavaScript, build Android/Wear OS, identidade de pacote/versão, assinatura dos dois APKs, ausência de imagens dos guias de exercícios no APK Watch e empacotamento do projeto Android Studio — todas passaram.
+- Arquivos extraídos do artefato e conferidos:
+  - Android: `Meu-Treino-Android-Build163.apk`, 14,649,351 bytes; SHA-256 `c814d77f45a77ccd61e5b7ffa4efa9698ddb0241e5fbcf099861e3ba0ede717d`.
+  - Watch: `Meu-Treino-Watch-Build163.apk`, 47,139,467 bytes; SHA-256 `1790b603f6fa324a6dbdb1f7c0548c9822487bcf7113658174edc59dd4a91c64`.
+  - Android Studio: `Meu-Treino-Android-Studio-Build163.zip`, 98,454,341 bytes; SHA-256 `4e130f8fe03fbeae654ee8a2be20d634f54df32585fbc2026948603b766250b4`.
+- O ZIP principal do artefato, os dois APKs e o ZIP do Android Studio passaram na verificação de integridade (`unzip -t`).
+- A última correção nesta build garante que o handler do sensor não mostre toast de sucesso/informação quando o sensor já está ativo; o horário permanece apenas no log pequeno do card.
+- Teste físico desta build: **pendente**, especialmente confirmar a vibração de fim do descanso com a tela do Galaxy Watch apagada.
 
 ## 3. Workflow de compilação
 
@@ -178,7 +214,7 @@ Não declarar que a build está pronta apenas porque o commit foi publicado. É 
 - **Falha na validação de assinatura:** não trocar a chave; verificar cache/branch e recuperar a identidade histórica.
 - **Execução bem-sucedida sem artefato:** conferir a etapa `Upload APK and Android Studio project` e a lista de artifacts do run.
 
-## 7. Estado funcional conhecido da Build 160
+## 7. Estado funcional conhecido da Build 163
 
 As seguintes mudanças estavam incorporadas e passaram pelo workflow da Build 160:
 
@@ -190,6 +226,16 @@ As seguintes mudanças estavam incorporadas e passaram pelo workflow da Build 16
 - Tela Watch de seleção de atividades organizada em cartões temáticos arredondados, cada um com botão “Iniciar atividade”.
 - Painel de configurações/perfil com título “Meu Treino Watch”, referência ao Wear OS, explicação expansível “Ver mais/Ver menos” e ícone de relógio no estilo visual do app.
 - Recursos existentes de contador de passos, metas e sincronização com Wear OS mantidos.
+
+
+
+### Alterações adicionais vigentes na Build 163
+
+- Card de Metas diárias do celular apresenta data/hora da última leitura/sincronização do sensor em texto discreto, sem botão manual de atualização depois de ativado e sem popup de sucesso quando o sensor está ativo.
+- Contador mensal conserva apenas o rótulo e o valor, sem barra de progresso/separador visual.
+- Ação **Definir metas** é secundária e discreta; textos explicativos do modal estão em **Ver mais**.
+- Watch: entrada de Atividades com CTA no padrão do treino; lista de atividades em botões diretos com o nome da atividade; ações de concluir/descartar seguem dimensões padronizadas das ações do treino.
+- Alerta de descanso combina o timer mantido pelo serviço em primeiro plano com um alarme de despertar de reserva; o despachante impede o mesmo alerta de vibrar duas vezes.
 
 Observações:
 - O workflow confirma compilação e verificações automatizadas, mas não comprova o funcionamento em aparelho físico.
@@ -208,19 +254,31 @@ Observações:
 - [x] Validar ZIP do projeto Android Studio e calcular SHA-256 dos três arquivos.
 - [x] Registrar run ID, artifact ID, checksums e pendência de teste físico.
 
-### Preencher após cada build
-- Número da build: 161
-- Run ID / link: 53261921614 — https://github.com/SXL-GHW/Meu_Treino/actions/runs/53261921614
-- Commit SHA: 583ab0be6e04a4ade21660ca07d29ec7cd177796
+
+### Build 162–163
+- [x] Reforçar o alerta vibratório de fim do descanso com caminho de despertar de reserva e proteção contra duplicidade.
+- [x] Ajustar o card de metas diárias, log de sincronização, contador mensal, ação Definir metas e explicação expansível.
+- [x] Simplificar a navegação de atividades e padronizar os botões no Watch.
+- [x] Corrigir o toast informativo do sensor ativo para que a atualização de estado não exiba popup de sucesso.
+- [x] Workflow #162 concluído com sucesso; workflow #163 concluído com sucesso para o commit final.
+- [x] Validar pacote, versionCode, certificado histórico e integridade dos três arquivos da Build 163.
+- [ ] Testar fisicamente a vibração quando a tela do Galaxy Watch estiver apagada.
+- [ ] Testar no aparelho o novo layout do card de metas e as três telas de Atividades do Watch.
+
+### Última build confirmada
+- Número da build: 163
+- Run ID / link: 53283397072 — https://github.com/SXL-GHW/Meu_Treino/actions/runs/53283397072
+- Commit SHA: 692a7b0d048a99184d3dde3e8032091f277f6bb1
 - Resultado: success
-- Artifact ID: 18451377308
-- SHA-256 do APK Android: 979c900fa524f5cb3ebde615eafb0895bf74987a7324ff660aa8df485c6360ed
-- SHA-256 do APK Watch: 3301acf7e5cb4630bf24e33a15a9a78db4b69814cbb4b5abcd71924fc78c4b8b
-- SHA-256 do ZIP Android Studio: ceef9fe14bfe1182db598271b745db410bfd7ae12ed1fc5a71261d7a07849608
-- Alterações incluídas: explicações de metas movidas para Editar metas; nova tela inicial de Atividades no Watch; Tile de metas com valores/percentuais e barras mais legíveis.
-- Testes físicos realizados: nenhum nesta execução.
-- Pendências conhecidas: validar navegação/legibilidade em aparelho físico celular e Galaxy Watch.
+- Artifact ID: 18459393909
+- Digest SHA-256 do artefato: 8874fc92706d4a2c12bd347aa6f223f7c7a0c7ca983cbc91d76835968fdbe0b6
+- SHA-256 APK Android: c814d77f45a77ccd61e5b7ffa4efa9698ddb0241e5fbcf099861e3ba0ede717d
+- SHA-256 APK Watch: 1790b603f6fa324a6dbdb1f7c0548c9822487bcf7113658174edc59dd4a91c64
+- SHA-256 ZIP Android Studio: 4e130f8fe03fbeae654ee8a2be20d634f54df32585fbc2026948603b766250b4
+- Certificado SHA-256: ff4769dbd777448b4087d721fbc74efece8dc4808d9acbf3e4e855f534c35fed
+- Pendência principal: confirmação física da vibração de descanso com tela apagada no Galaxy Watch.
+
 
 ---
 
-**Orientação para a próxima conversa:** comece lendo este arquivo no repositório e verificando o estado atual da branch/Actions. Em seguida, peça/recupere o checklist de alterações da conversa anterior (Build 161). Não comece do zero e não trate o status histórico deste documento como substituto da verificação do HEAD e do último workflow no GitHub.
+**Orientação para a próxima conversa:** comece lendo este arquivo no repositório, verificando o HEAD e o último workflow da branch. A última build entregue é a 163. Comece pelo teste físico da vibração com a tela apagada e pela conferência das novas interfaces no celular e no Galaxy Watch; não recomece o desenvolvimento do zero.
