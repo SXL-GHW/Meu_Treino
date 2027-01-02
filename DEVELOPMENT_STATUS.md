@@ -296,3 +296,9 @@ Observações:
 - O commit inicial da atualização foi enviado, mas o workflow #164 falhou na compilação Java por um escape duplicado na string JSON do helper nativo de descarte.
 - O erro foi identificado no log da etapa `compileDebugJavaWithJavac`; a linha foi corrigida para usar escapes Java convencionais.
 - Esta correção será validada no próximo workflow automático. Nenhum APK foi produzido pela execução 164.
+
+### Build 165 — primeira tentativa corrigida
+- A compilação Java passou e o Kotlin do Watch também compilou.
+- O processamento de recursos falhou porque `prepare-android-wear.mjs` limpa `res/drawable-nodpi` para excluir imagens dos guias. A prévia do Tile estava nessa pasta e foi removida pelo script antes do AAPT.
+- Correção: mover apenas a prévia do Tile para `res/drawable`, que é preservada pelo script, mantendo a limpeza das imagens grandes de exercícios.
+- Nenhum APK foi gerado pela execução 165.
