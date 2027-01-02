@@ -10,7 +10,6 @@
 - Branch `main`: **não usar para desenvolvimento nem para publicar correções deste ciclo**.
 - Último commit de código/build confirmado: Build 163 —
   `692a7b0d048a99184d3dde3e8032091f277f6bb1`
-- Último commit confirmado na branch antes da criação deste documento: o mesmo SHA acima.
 - Este documento está na raiz do repositório: `DEVELOPMENT_STATUS.md`.
 
 **Regra de retomada:** sempre consultar o HEAD atual da branch diretamente no GitHub antes de editar qualquer arquivo. Não assumir que o SHA registrado aqui ainda é o HEAD, pois pode ter ocorrido uma nova atualização depois desta revisão.
@@ -271,7 +270,7 @@ Observações:
 - Commit SHA: 692a7b0d048a99184d3dde3e8032091f277f6bb1
 - Resultado: success
 - Artifact ID: 18459393909
-- Digest SHA-256 do artefato: 8874fc92706d4a2c12bd347aa6f223f7c7a0c7ca983cbc91d76835968fdbe0b6
+- Digest SHA-256 do artefato: 8874fc92706d4a2c12bd347aa6f223f7c0a7c0ca983cbc91d76835968fdbe0b6
 - SHA-256 APK Android: c814d77f45a77ccd61e5b7ffa4efa9698ddb0241e5fbcf099861e3ba0ede717d
 - SHA-256 APK Watch: 1790b603f6fa324a6dbdb1f7c0548c9822487bcf7113658174edc59dd4a91c64
 - SHA-256 ZIP Android Studio: 4e130f8fe03fbeae654ee8a2be20d634f54df32585fbc2026948603b766250b4
