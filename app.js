@@ -994,9 +994,11 @@ function requestStepCounterActivation(){
 window.handleStepCounterStatus=function(raw){
  try{const state=typeof raw==='string'?JSON.parse(raw):raw;if(!state||typeof state!=='object')return false;
  localStorage.setItem('dailyStepCounterStatusV1',JSON.stringify({available:!!state.available,permissionGranted:!!state.permissionGranted,active:!!state.active,message:String(state.message||''),sensorType:String(state.sensorType||''),lastReadingAt:Number(state.lastReadingAt)||0,dailySteps:Number(state.dailySteps)||0,updatedAt:Number(state.updatedAt)||Date.now()}));
- if(!state.active&&!state.available)showAppToast(state.message||'Este aparelho não disponibiliza um sensor de passos compatível.','warning');
- else if(!state.permissionGranted)showAppToast(state.message||'Permita o acesso à atividade física para contar os passos.','info');
- else if(state.message)showAppToast(state.message,'info');
+ if(!state.active){
+  if(!state.available)showAppToast(state.message||'Este aparelho não disponibiliza um sensor de passos compatível.','warning');
+  else if(!state.permissionGranted)showAppToast(state.message||'Permita o acesso à atividade física para contar os passos.','info');
+  else if(state.message)showAppToast(state.message,'info');
+ }
  if(homeView&&!homeView.classList.contains('hidden'))renderHome();return true;
  }catch(error){console.warn('Não foi possível atualizar o estado do sensor de passos.',error);return false;}
 };
