@@ -219,6 +219,25 @@ public final class WearNativeBridge {
     public void updateDailyActivityState(String json) { publish("/meutreino/daily-goals", json); }
 
     @JavascriptInterface
+    public void configureHydrationReminders(String json) {
+        Activity activity = activityRef.get();
+        if (!(activity instanceof MainActivity)) return;
+        activity.runOnUiThread(() -> ((MainActivity) activity).configureHydrationReminders(json));
+    }
+
+    @JavascriptInterface
+    public void updateHydrationIntake(String json) {
+        HydrationReminderReceiver.updateDailyIntake(context, json);
+    }
+
+    @JavascriptInterface
+    public void getHydrationReminderState() {
+        MainActivity.dispatchHydrationState(context);
+    }
+
+
+
+    @JavascriptInterface
     public void setSystemBarsStyle(String style) {
         Activity activity = activityRef.get();
         if (activity == null) return;

@@ -32,6 +32,8 @@ public class MainActivity extends BridgeActivity {
     private static volatile WeakReference<MainActivity> activeActivity = new WeakReference<>(null);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean dispatchInProgress = false;
+    private String pendingHydrationConfig = null;
+    private static final int HYDRATION_NOTIFICATION_REQUEST_CODE = 7415;
 
     public static final int STEP_PERMISSION_REQUEST_CODE = 7414;
     private static final String STEP_PREFS = "meu_treino_step_counter_v2";
@@ -59,6 +61,7 @@ public class MainActivity extends BridgeActivity {
         activeActivity = new WeakReference<>(this);
         ensureStepCounterMonitoring();
         scheduleCommandDelivery(500);
+        mainHandler.postDelayed(() -> dispatchHydrationState(this), 1200);
     }
 
     @Override
@@ -67,6 +70,7 @@ public class MainActivity extends BridgeActivity {
         activeActivity = new WeakReference<>(this);
         ensureStepCounterMonitoring();
         scheduleCommandDelivery(350);
+        mainHandler.postDelayed(() -> dispatchHydrationState(this), 500);
     }
 
     @Override
@@ -218,6 +222,16 @@ public class MainActivity extends BridgeActivity {
                 "Permissão não concedida. Ative Atividade física em Configurações > Apps > Meu Treino > Permissões.");
             return;
         }
+        if (requestCode == HYDRATION_NOTIFICATION_REQUEST_CODE) {
+            boolean granted = Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            String pending = pendingHydrationConfig;
+            pendingHydrationConfig = null;
+            if (granted && pending != null) HydrationReminderReceiver.configure(this, pending);
+            else if (!granted) android.widget.Toast.makeText(this, "Permita notificações para receber lembretes de hidratação.", android.widget.Toast.LENGTH_LONG).show();
+            dispatchHydrationState(this);
+            return;
+        }
         if (requestCode != GPS_PERMISSION_REQUEST_CODE) return;
         boolean preciseGranted = androidx.core.content.ContextCompat.checkSelfPermission(
             this, android.Manifest.permission.ACCESS_FINE_LOCATION
@@ -226,6 +240,34 @@ public class MainActivity extends BridgeActivity {
             preciseGranted,
             preciseGranted ? null : "O monitoramento precisa da permissão de localização precisa. Ative a opção de localização exata nas permissões do Meu Treino."
         );
+    }
+
+    public void configureHydrationReminders(String json) {
+        JSONObject config;
+        try { config = new JSONObject(json == null ? "{}" : json); }
+        catch (Exception error) { dispatchHydrationState(this); return; }
+        boolean enabled = config.optBoolean("enabled", false);
+        if (enabled && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingHydrationConfig = config.toString();
+            ActivityCompat.requestPermissions(this,
+                new String[]{Manifest.permission.POST_NOTIFICATIONS}, HYDRATION_NOTIFICATION_REQUEST_CODE);
+            return;
+        }
+        HydrationReminderReceiver.configure(this, config.toString());
+        dispatchHydrationState(this);
+    }
+
+    public static void dispatchHydrationState(android.content.Context context) {
+        MainActivity activity = activeActivity.get();
+        if (activity == null) return;
+        final String payload = JSONObject.quote(HydrationReminderReceiver.readState(context).toString());
+        activity.runOnUiThread(() -> {
+            Bridge currentBridge = activity.getBridge();
+            if (currentBridge == null) return;
+            currentBridge.getWebView().evaluateJavascript(
+                "if(typeof window.handleHydrationReminderState==='function'){window.handleHydrationReminderState(" + payload + ");}", null);
+        });
     }
 
     public static void dispatchGpsTrackingUpdate(android.content.Context context, String json) {

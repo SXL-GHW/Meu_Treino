@@ -35,20 +35,22 @@ class DailyGoalsTileService : TileService() {
             .addContent(metricCard("TEMPO ATIVO", data.activeMinutes, data.activeMinutesGoal, BLUE, "min"))
             .addContent(spacer(5f))
             .addContent(metricCard("CALORIAS ATIVAS", data.activeCalories, data.activeCaloriesGoal, ORANGE, "kcal"))
+            .addContent(spacer(5f))
+            .addContent(metricCard("HIDRATAÇÃO", data.hydrationMl, data.hydrationGoalMl, WATER, "ml"))
             .setModifiers(rootMods)
             .build()
         val layout = LayoutElementBuilders.Layout.Builder().setRoot(root).build()
         val timeline = TimelineBuilders.Timeline.Builder()
             .addTimelineEntry(TimelineBuilders.TimelineEntry.Builder().setLayout(layout).build()).build()
         return Futures.immediateFuture(TileBuilders.Tile.Builder()
-            .setResourcesVersion("daily-goals-tile-v4")
+            .setResourcesVersion("daily-goals-tile-v5")
             .setTileTimeline(timeline)
             .setFreshnessIntervalMillis(600000L)
             .build())
     }
 
     override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> =
-        Futures.immediateFuture(ResourceBuilders.Resources.Builder().setVersion("daily-goals-tile-v4").build())
+        Futures.immediateFuture(ResourceBuilders.Resources.Builder().setVersion("daily-goals-tile-v5").build())
 
     private fun metricCard(label: String, value: Double?, goal: Int, color: Int, unit: String): LayoutElementBuilders.Column {
         val safeGoal = goal.coerceAtLeast(1)
@@ -62,6 +64,7 @@ class DailyGoalsTileService : TileService() {
         val display = if (value == null) amount else when (unit) {
             "min" -> "$amount min"
             "kcal" -> "$amount kcal"
+            "ml" -> "$amount ml"
             else -> amount
         }
         val valueRow = LayoutElementBuilders.Row.Builder()
@@ -118,9 +121,11 @@ class DailyGoalsTileService : TileService() {
                 steps = metric(metrics, "steps"),
                 activeMinutes = metric(metrics, "activeMinutes"),
                 activeCalories = metric(metrics, "activeCalories"),
+                hydrationMl = metric(metrics, "hydrationMl"),
                 stepsGoal = goals.optInt("steps", 8000).coerceAtLeast(1),
                 activeMinutesGoal = goals.optInt("activeMinutes", 60).coerceAtLeast(1),
-                activeCaloriesGoal = goals.optInt("activeCalories", 500).coerceAtLeast(1)
+                activeCaloriesGoal = goals.optInt("activeCalories", 500).coerceAtLeast(1),
+                hydrationGoalMl = goals.optInt("hydrationMl", 2500).coerceAtLeast(1)
             )
         } catch (_: Exception) { Payload() }
     }
@@ -135,9 +140,11 @@ class DailyGoalsTileService : TileService() {
         val steps: Double? = null,
         val activeMinutes: Double? = null,
         val activeCalories: Double? = null,
+        val hydrationMl: Double? = null,
         val stepsGoal: Int = 8000,
         val activeMinutesGoal: Int = 60,
-        val activeCaloriesGoal: Int = 500
+        val activeCaloriesGoal: Int = 500,
+        val hydrationGoalMl: Int = 2500
     )
 
     companion object {
@@ -148,6 +155,7 @@ class DailyGoalsTileService : TileService() {
         private const val GREEN = 0xFF31DF58.toInt()
         private const val BLUE = 0xFF12AEF0.toInt()
         private const val ORANGE = 0xFFFF9900.toInt()
+        private const val WATER = 0xFF36B9F5.toInt()
         private const val TRACK = 0xFF39434F.toInt()
     }
 }

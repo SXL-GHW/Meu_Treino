@@ -15,7 +15,7 @@ for (const required of [resolve(android, 'settings.gradle'), resolve(android, 'b
 for (const required of ['build.gradle', 'src/main/AndroidManifest.xml', 'src/main/java/com/sxlghw/meutreino/wear/MainActivity.kt']) {
   if (!existsSync(resolve(wearSource, required))) throw new Error(`Fonte Wear OS ausente: wear/${required}`);
 }
-for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java', 'LocationTrackingService.java']) {
+for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java', 'LocationTrackingService.java', 'HydrationReminderReceiver.java']) {
   if (!existsSync(resolve(nativeSource, file))) throw new Error(`Integração nativa ausente: native/android/app/src/main/java/com/sxlghw/meutreino/${file}`);
 }
 
@@ -55,7 +55,7 @@ function applyAndroidVersion(filePath) {
 applyAndroidVersion(resolve(android, 'app/build.gradle'));
 applyAndroidVersion(resolve(wearTarget, 'build.gradle'));
 mkdirSync(javaTarget, { recursive: true });
-for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java', 'LocationTrackingService.java']) {
+for (const file of ['MainActivity.java', 'WearNativeBridge.java', 'WearCommandInbox.java', 'WearCommandListenerService.java', 'LocationTrackingService.java', 'HydrationReminderReceiver.java']) {
   cpSync(resolve(nativeSource, file), resolve(javaTarget, file));
 }
 
@@ -93,6 +93,8 @@ const gpsPermissions = [
   'android.permission.FOREGROUND_SERVICE_LOCATION',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.ACTIVITY_RECOGNITION',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
 ];
 for (const permission of gpsPermissions) {
   if (!manifest.includes(`android:name="${permission}"`)) {
@@ -108,6 +110,20 @@ if (!manifest.includes('android:name=".LocationTrackingService"')) {
             android:stopWithTask="false" />
 `;
   manifest = manifest.replace('</application>', gpsService + '    </application>');
+}
+
+if (!manifest.includes('android:name=".HydrationReminderReceiver"')) {
+  const hydrationReceiver = `
+        <receiver
+            android:name=".HydrationReminderReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+`;
+  manifest = manifest.replace('</application>', hydrationReceiver + '    </application>');
 }
 
 if (!manifest.includes('WearCommandListenerService')) {

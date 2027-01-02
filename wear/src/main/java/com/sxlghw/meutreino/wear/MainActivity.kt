@@ -140,7 +140,7 @@ private fun MeuTreinoWatchApp() {
         // Safe content area for the circular display: keep headings, labels and actions
         // away from the upper/lower and lateral curved edges on all watch screens.
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize().background(background).padding(horizontal = 8.dp, vertical = 10.dp)
+            Modifier.fillMaxSize().background(background).padding(horizontal = 10.dp, vertical = 12.dp)
         ) {
             var showHomeForActiveSession by remember { mutableStateOf(true) }
             LaunchedEffect(activeWorkout?.active, activeActivity?.active) {
@@ -357,7 +357,7 @@ private fun HomePager(
             ) {
                 WatchInfoCard {
                     Text("ATIVIDADES LIVRES", fontSize = 9.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("Atividades monitoradas", fontSize = 17.sp, lineHeight = 20.sp,
+                    Text("Atividades\nmonitoradas", modifier = Modifier.fillMaxWidth(0.84f), fontSize = 16.sp, lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Button(
                         onClick = { openActivitySelection = true },
@@ -367,12 +367,12 @@ private fun HomePager(
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 8.dp).padding(bottom = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("ATIVIDADES MONITORADAS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Text("Escolha uma atividade", fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text("ATIVIDADES\nMONITORADAS", modifier = Modifier.fillMaxWidth(0.82f), fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+                Text("Escolha uma atividade", modifier = Modifier.fillMaxWidth(0.9f), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 listOf(
                     "corrida" to "Corrida",
                     "caminhada" to "Caminhada",
@@ -407,6 +407,7 @@ private fun HomePager(
                         )
                     ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                 }
+                Spacer(Modifier.height(30.dp))
             }
         }
     }
@@ -872,9 +873,9 @@ private fun completeSeries(
         restEndAtMs = if (workoutComplete) null else restEnd,
         restPaused = false,
         restRemainingSeconds = 0,
-        activeSetIndex = null,
-        activeSetReps = null,
-        activeSetLoad = null,
+        activeSetIndex = if (!exerciseComplete && !workoutComplete) (0 until item.series).firstOrNull { it !in done } else null,
+        activeSetReps = if (!exerciseComplete && !workoutComplete && !isCardio) current.activeSetReps ?: item.reps else null,
+        activeSetLoad = if (!exerciseComplete && !workoutComplete && !isCardio) current.activeSetLoad ?: item.load else null,
         awaitingExerciseStart = exerciseComplete && !workoutComplete
     )
     WatchStateStore.setLocalWorkout(context, updatedSession)
@@ -1126,17 +1127,17 @@ private fun ExerciseSetScreen(
                 else -> if (currentLoad.isBlank()) "Sem carga" else currentLoad + " kg"
             }
             Box(
-                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.88f)),
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.96f)),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(0.86f).widthIn(max = 260.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(22.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), RoundedCornerShape(24.dp))
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 7.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         fieldTitle,
@@ -1154,7 +1155,7 @@ private fun ExerciseSetScreen(
                         },
                         values = values,
                         selectedIndex = selectedIndex,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         onSelect = { optionIndex ->
                             when (field) {
                                 "distance" -> currentReps = distanceOptions[optionIndex]
@@ -1283,7 +1284,7 @@ private fun WatchValueWheel(
         Text(label, fontSize = 7.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().height(158.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             items(values.size) { optionIndex ->
