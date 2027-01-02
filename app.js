@@ -1135,7 +1135,8 @@ window.handleDailyActivitySnapshot=function(raw){try{const p=typeof raw==='strin
 '.home-card-option input:checked+.home-card-option-switch:before{transform:translateX(18px)}'+
 '.home-card-option input:focus-visible+.home-card-option-switch{outline:2px solid var(--accent);outline-offset:3px}'+
 '@media(max-width:390px){.home-daily-goals-layout{grid-template-columns:minmax(98px,.72fr) minmax(0,1.48fr);gap:8px}.home-daily-goals-bars{gap:9px}.home-daily-goal-row-copy strong{font-size:calc(9.8px * var(--font-scale,1))}.home-daily-goal-row-copy span{font-size:calc(7.6px * var(--font-scale,1))}.home-daily-goal-progress{height:6px}}'+
-'@media(min-width:700px){.home-daily-goals-layout{grid-template-columns:minmax(140px,.8fr) minmax(0,1.4fr);gap:18px}.home-daily-goal-row-copy strong{font-size:12px}.home-daily-goal-row-copy span{font-size:10px}}';document.head.appendChild(style);})();\nfunction saveWorkouts(){localStorage.setItem('workoutsV4',JSON.stringify(workouts));syncWorkoutCatalogToWatch();}
+'@media(min-width:700px){.home-daily-goals-layout{grid-template-columns:minmax(140px,.8fr) minmax(0,1.4fr);gap:18px}.home-daily-goal-row-copy strong{font-size:12px}.home-daily-goal-row-copy span{font-size:10px}}';document.head.appendChild(style);})();
+function saveWorkouts(){localStorage.setItem('workoutsV4',JSON.stringify(workouts));syncWorkoutCatalogToWatch();}
 function saveWeekSchedule(){localStorage.setItem('weekScheduleV1',JSON.stringify(weekSchedule));syncWorkoutCatalogToWatch();}
 function saveChecks(){localStorage.setItem('sets',JSON.stringify(checks));}
 function saveLoads(){localStorage.setItem('exerciseLoadsV4',JSON.stringify(exerciseLoads));}
